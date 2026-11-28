@@ -277,10 +277,10 @@ function boChart(series, animate) {
 function boOrdersTable(rows, opt = {}) {
   const O = BO.orders;
   const th = (k, label, cls = '') => opt.compact ? `<th class="${cls}">${label}</th>` : `<th class="${cls}"><button class="bo-sort" data-sort="${k}" aria-sort="${O.sort === k ? (O.dir === 'asc' ? 'ascending' : 'descending') : 'none'}">${label}${O.sort === k ? (O.dir === 'asc' ? ' ▲' : ' ▼') : ''}</button></th>`;
-  return `<div class="sp-tw"><table class="sp-table bo-t bo-orders"><thead><tr>${th('number', 'הזמנה')}<th>סטטוס הזמנה</th>${th('created_at', 'תאריך')}${opt.noCustomer ? '' : th('customer_name', 'לקוח')}<th class="hm">פריטים</th>${th('discount', 'קופון')}<th>תשלום</th>${th('paid_at', 'שולם ב-', 'hm')}${th('total', 'סה"כ', 'num')}</tr></thead><tbody>
+  return `<div class="sp-tw"><table class="sp-table bo-t bo-orders${opt.noCustomer ? ' bo-orders-thumbs' : ''}"><thead><tr>${th('number', 'הזמנה')}<th>סטטוס הזמנה</th>${th('created_at', 'תאריך')}${opt.noCustomer ? '' : th('customer_name', 'לקוח')}<th class="hm">פריטים</th>${th('discount', 'קופון')}<th>תשלום</th>${th('paid_at', 'שולם ב-', 'hm')}${th('total', 'סה"כ', 'num')}</tr></thead><tbody>
     ${rows.map(o => `<tr data-order="${esc(o.id)}" tabindex="0"><td class="bo-num"><span dir="ltr">${esc(o.number)}</span>${boSrc(o)}</td><td class="bo-stc">${boStatusSelect(o)}</td><td class="mute bo-nw bo-dt">${boWhen(o.created_at)}</td>
       ${opt.noCustomer ? '' : `<td class="bo-cu"><div class="bo-name">${esc(o.customer_name)}</div><div class="mute" dir="ltr" style="text-align:end">${esc(o.phone)}</div></td>`}
-      <td class="hm mute">${(o.thumbs || []).length ? `<span class="bo-thumbs">${o.thumbs.map(t => boImg(t, 'bo-th')).join('')}</span>` : ''}${o.items != null ? o.items + ' יח׳' : ''}${o.delivery === 'pickup' ? '<div>איסוף עצמי</div>' : ''}</td>
+      <td class="hm mute bo-it">${(o.thumbs || []).length ? `<span class="bo-thumbs">${o.thumbs.map(t => boImg(t, 'bo-th')).join('')}</span>` : ''}${o.items != null ? o.items + ' יח׳' : ''}${o.delivery === 'pickup' ? '<div>איסוף עצמי</div>' : ''}</td>
       <td class="bo-cp${o.coupon_code ? '' : ' bo-cp-none'}">${o.coupon_code ? `<span class="bo-code" dir="ltr">${esc(o.coupon_code)}</span><div class="neg">−${boMoney(o.discount)}</div>` : '<span class="mute">—</span>'}</td>
       <td class="bo-pay">${boBadge(o.status)}${o.payment_provider ? `<div class="mute">${esc(o.payment_provider === 'payplus' ? 'PayPlus' : o.payment_provider)}</div>` : ''}</td>
       <td class="hm mute bo-nw">${o.paid_at ? boWhen(o.paid_at) : '—'}</td><td class="num bo-tot"><b>${boMoney(o.total)}</b></td></tr>`).join('')}
@@ -432,7 +432,7 @@ async function boOrder(id, back) {
     <div>
       <section class="sp-card sp-pad"><h2>לקוח</h2>
         <button class="bo-cust-l" id="bo-cust">${esc(o.customer_name)}</button>
-        <div class="mute">${c.paid} הזמנות ששולמו · ${boMoney(c.spent)}${c.orders > 1 ? ` · לקוח מ-${boDate(c.first)}` : ' · לקוח חדש'}</div>
+        ${c.orders > 1 ? `<button class="bo-cust-more" id="bo-cust-prev">📦 ${c.orders - 1} ${c.orders - 1 === 1 ? 'הזמנה קודמת' : 'הזמנות קודמות'} · ${c.paid} ששולמו · ${boMoney(c.spent)}<span>לקוח מ-${boDate(c.first)} · לצפייה בהזמנות ←</span></button>` : `<div class="mute">${c.paid} הזמנות ששולמו · ${boMoney(c.spent)} · לקוח חדש</div>`}
         <div class="bo-kv bo-kv1"><div><span>טלפון</span><a href="tel:${esc(o.phone)}" dir="ltr">${esc(o.phone)}</a> · <a href="${esc(boWa(o.phone))}" target="_blank" rel="noopener">וואטסאפ</a></div>
           ${o.email ? `<div><span>אימייל</span><a href="mailto:${esc(o.email)}" dir="ltr">${esc(o.email)}</a></div>` : ''}
           <div><span>${o.delivery === 'pickup' ? 'מסירה' : 'כתובת למשלוח'}</span>${o.delivery === 'pickup' ? 'איסוף עצמי מהחנות' : esc(o.address || '—')}</div>
@@ -452,6 +452,7 @@ async function boOrder(id, back) {
   const P = pane();
   document.getElementById('bo-print').onclick = () => window.print();
   P.querySelector('#bo-cust').onclick = () => boCustomer(boPhone(o.phone), o.customer_name, { view: 'order', id: o.id });
+  const prevBtn = P.querySelector('#bo-cust-prev'); if (prevBtn) prevBtn.onclick = () => boCustomer(boPhone(o.phone), o.customer_name, { view: 'order', id: o.id });
   P.querySelectorAll('[data-coupon]').forEach(b => b.onclick = () => b.dataset.coupon && boCoupon(b.dataset.coupon, { view: 'order', id: o.id }));
   P.querySelector('#bo-ship-save').onclick = async e => {
     const fulfillment = P.querySelector('#bo-ful').value || null, tracking_number = P.querySelector('#bo-trk').value.trim() || null;
@@ -552,6 +553,7 @@ async function boCustomer(key, name, back) {
       ${c.email ? `<div><span>אימייל</span><a href="mailto:${esc(c.email)}" dir="ltr">${esc(c.email)}</a></div>` : ''}${c.address ? `<div><span>כתובת אחרונה</span>${esc(c.address)}</div>` : ''}
       ${(c.coupons || []).length ? `<div><span>קופונים שהשתמש בהם</span>${c.coupons.map(x => `<button class="bo-code" dir="ltr" data-coupon="${esc(x)}">${esc(x)}</button>`).join(' ')}</div>` : ''}</div></section></div>`;
   boBindOrderRows(pane());
+  if (back && back.view === 'order') { const cur = pane().querySelector(`tr[data-order="${CSS.escape(String(back.id))}"]`); if (cur) cur.classList.add('bo-cur'); }
   pane().querySelectorAll('[data-coupon]').forEach(b => b.onclick = () => boCoupon(b.dataset.coupon, { view: 'customer', key, name }));
 }
 
