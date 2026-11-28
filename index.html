@@ -96,11 +96,15 @@ document.getElementById('catband').innerHTML=SHOP_CATS.map(c=>`<a class="chip-bt
 /* brand logos, scrolling, right under the categories (Niv 24.11); the brands section further down stays a grid */
 document.getElementById('brandtop').innerHTML=BRAND_ORDER.filter(b=>BRAND_LOGOS[b]).map(b=>brandTile(b,'brand-tile sm')).join('');
 /* category cards: faded photos of products from that category behind the text (the text side stays white) */
+/* candy-store backgrounds (made with ChatGPT for these cards: splash on the left, calm space on the right for the text) */
+const CAT_ART={'over-20g-protein':['protein20','#0d47c9'],'protein-snacks':['snacks','#e35a00'],'protein-cookies':['cookies','#d0106e'],'protein-beverages':['drinks','#7a12c9']};
 const CAT_TINT={'over-20g-protein':['#e6effb','#1565c0'],'protein-snacks':['#fdeedd','#c2610c'],'protein-cookies':['#f5ebe0','#8a5a2b'],'protein-beverages':['#fbe7ef','#b0306a'],'energy-drinks':['#e9f6e7','#2e7d32'],_:['#eef2f7','#0b2545']};
 function paintCats(){
   document.getElementById('cats').innerHTML=SHOP_CATS.slice(0,4).map(c=>{
     const imgs=[]; const seen=new Set();
     for(const p of PRODUCTS){ if(imgs.length>=3) break; if(!p.img||p.out||!inCat(p,c.id)) continue; const k=p.brand||p.id; if(seen.has(k)&&PRODUCTS.length>imgs.length*4) continue; seen.add(k); imgs.push(thumb(p.img)); }
+    const art = CAT_ART[c.id];
+    if (art) return `<a class="cat cat3" href="category/${c.id}" style="--bg:url('/img/cats/${art[0]}.webp');--accent:${art[1]}"><div class="cat-txt"><h3>${c.name}</h3><p>${c.desc}</p><span class="go">לכל המוצרים ←</span></div></a>`;
     const tint = CAT_TINT[c.id] || CAT_TINT._;
     return `<a class="cat cat2" href="category/${c.id}" style="--tint:${tint[0]};--accent:${tint[1]}"><div class="cat-txt"><div class="ic" aria-hidden="true">${c.icon}</div><h3>${c.name}</h3><p>${c.desc}</p><span class="go">לכל ה${c.name}</span></div>${imgs.length?`<div class="cat-pic" aria-hidden="true">${imgs.slice(0,2).map(u=>`<img src="${u}" alt="" loading="lazy">`).join('')}</div>`:''}</a>`;
   }).join('');
