@@ -1004,3 +1004,16 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 @media(max-width:620px){.why{grid-template-columns:1fr}.cat-bg img{width:38%}}
 
 @media(min-width:621px){.cats:has(.cat2){grid-template-columns:repeat(2,1fr)}.cat.cat2{grid-template-columns:minmax(0,1fr) 40%}}
+
+/* home: candy-store category cards — a bold splash background, white text on the calm side, a tilted product sticker */
+.cat.cat3{position:relative;min-height:240px;padding:0;border:0;overflow:hidden;isolation:isolate;
+  background:var(--accent) var(--bg) left center/cover no-repeat;box-shadow:0 14px 30px -18px rgba(10,25,41,.6);border-radius:18px}
+.cat3::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(to left,rgba(0,0,0,.28),rgba(0,0,0,0) 62%)}
+.cat3 .cat-txt{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;padding:24px 22px;max-width:58%;margin-inline-end:auto;height:100%}
+.cat3 h3{color:#fff;font-size:1.55rem;font-weight:900;line-height:1.15;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.cat3 p{color:rgba(255,255,255,.95);font-size:.95rem;flex:1;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.cat3 .go{align-self:flex-start;background:#fff;color:var(--accent);border:0;border-radius:999px;padding:8px 18px;font-weight:800;box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
+.cat3:hover .go{background:#fff;color:var(--accent);transform:translateX(-3px)}
+.cat3:hover{transform:translateY(-4px);box-shadow:0 22px 36px -20px rgba(10,25,41,.7)}
+@media(min-width:621px){.cats:has(.cat3){grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.cat.cat3{min-height:210px}.cat3 .cat-txt{max-width:64%;padding:20px 18px}.cat3 h3{font-size:1.35rem}}
