@@ -40,11 +40,24 @@ function shipGap(after, list) {
   const needList = SHIP.free_over_list > 0 ? Math.max(0, SHIP.free_over_list - list) * ratio : 0;
   return Math.ceil(Math.max(needAfter, needList) * 100) / 100;
 }
+/* what the customer sees: one headline — "free shipping over 500" (the cart before discounts).
+   The 400-after-discount minimum is mentioned only when it is what is still missing. */
+const freeShipFrom = () => (SHIP.free_over_list > 0 ? SHIP.free_over_list : SHIP.free_over);
+function shipMsg(after, list) {
+  list = list ?? after;
+  if (!(SHIP.free_over > 0) || shipCost(after, list) === 0) return '';
+  const needList = SHIP.free_over_list > 0 ? Math.max(0, SHIP.free_over_list - list) : 0;   // at the prices in the cart
+  const ratio = list > 0 ? after / list : 1;
+  const needAfter = Math.max(0, SHIP.free_over - after);                                    // to pay, after the discount
+  if (after < list && needAfter > needList * ratio + 0.005)
+    return `למשלוח חינם צריך לפחות ${money(SHIP.free_over)} לתשלום אחרי ההנחה — חסרים עוד ${money(Math.ceil(needAfter * 100 - 1e-6) / 100)}`;
+  return `עוד ${money(Math.ceil((needList || needAfter) * 100 - 1e-6) / 100)} ומקבלים משלוח חינם`;
+}
 async function loadShipping(){
   try{
     const a = await apiRead('site_settings', 'value', [['eq','key','shipping']]);
     if(!a) return; const v = a[0] && a[0].value;
-    if(v){ SHIP.free_over = Number(v.free_over) || 0; SHIP.free_over_list = Number(v.free_over_list) || 0; SHIP.fee = Number(v.fee) || 0; SHIP.pickup = v.pickup !== false; if(SHIP.free_over>0) SITE.freeShip = SHIP.free_over; }
+    if(v){ SHIP.free_over = Number(v.free_over) || 0; SHIP.free_over_list = Number(v.free_over_list) || 0; SHIP.fee = Number(v.fee) || 0; SHIP.pickup = v.pickup !== false; if(SHIP.free_over>0) SITE.freeShip = freeShipFrom(); }
     Cart.render(); if(window.__rerender) window.__rerender();
   }catch(e){}
 }
@@ -90,7 +103,7 @@ const Cart = {
     body.innerHTML=this.items.map((i,k)=>{const p=byId(i.id);return `<div class="ci"><img src="${thumb(p.img)}" alt="" loading="lazy"><div><h4>${esc(p.name)}</h4>${i.v?`<small class="ci-v">הרכב: ${esc(i.v)}</small>`:''}<div class="q"><button aria-label="הפחת" data-q="${k}:-1">−</button><span>${i.q}</span><button aria-label="הוסף" data-q="${k}:1">+</button></div><button class="rm" data-q="${k}:rm">הסר</button></div><b>${money(p.price*i.q)}</b></div>`}).join('');
     const t=this.total(); const left=shipGap(t,t);
     document.getElementById('d-total').textContent=money(t);
-    document.getElementById('d-ship').textContent= SHIP.free_over<=0 ? '' : left>0 ? `עוד ${money(left)} למשלוח חינם` : '🎉 המשלוח אצלנו!';
+    document.getElementById('d-ship').textContent= SHIP.free_over<=0 ? '' : left>0 ? shipMsg(t,t) : '🎉 המשלוח אצלנו!';
     paintPay();
   }
 };

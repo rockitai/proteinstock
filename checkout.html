@@ -201,7 +201,7 @@ function setMethod(m, silent) {
 function paintShipLabels() {
   const c = shipCost(totals().sub - totals().disc, totals().sub);
   const row = document.getElementById('ck-shiprow'); if (row) row.textContent = c ? money(c) : 'חינם';
-  const nt = document.getElementById('ck-shipnote'); if (nt) nt.textContent = SHIP.free_over > 0 ? ((SHIP.free_over_list > 0 ? 'חינם בהזמנה מעל ' + money(SHIP.free_over_list) + ' ולפחות ' + money(SHIP.free_over) + ' אחרי הנחה' : 'חינם בהזמנה מעל ' + money(SHIP.free_over)) + ' · זמן האספקה יאושר בעת אישור ההזמנה') : 'זמן האספקה יאושר בעת אישור ההזמנה';
+  const nt = document.getElementById('ck-shipnote'); if (nt) { const m = shipMsg(totals().sub - totals().disc, totals().sub); nt.textContent = SHIP.free_over > 0 ? ('חינם בהזמנה מעל ' + money(freeShipFrom()) + (m ? ' · ' + m : '') + ' · זמן האספקה יאושר בעת אישור ההזמנה') : 'זמן האספקה יאושר בעת אישור ההזמנה'; }
   const po = document.getElementById('ck-pickopt'); if (po) po.hidden = SHIP.pickup === false;
   if (SHIP.pickup === false && method === 'pickup') method = 'shipping';
 }

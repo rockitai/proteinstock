@@ -58,7 +58,7 @@ function draw() {
   const disc = qt ? qt.discount : 0, after = Cart.total() - disc;
   const sub = Cart.total(), ship = shipCost(after, sub), left = shipGap(after, sub);
   const pct = SHIP.free_over > 0 ? Math.min(100, Math.round(after / (after + left) * 100)) : 100;
-  const bar = SHIP.free_over > 0 ? `<div class="ct-ship"><p>${left > 0 ? `עוד <b>${money(left)}</b> ומקבלים משלוח חינם` : '🎉 מגיע לך משלוח חינם'}</p><div class="ct-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div></div>` : '';
+  const bar = SHIP.free_over > 0 ? `<div class="ct-ship"><p>${left > 0 ? esc(shipMsg(after, sub)) : '🎉 מגיע לך משלוח חינם'}</p><div class="ct-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div></div>` : '';
   const rows = items.map(i => {
     const p = byId(i.id);
     return `<div class="ct-row" data-id="${esc(p.id)}">
@@ -102,7 +102,7 @@ function shipNudge(left, after, sub, items, disc) {
   box.innerHTML = `<div class="sn-box" role="dialog" aria-modal="true" aria-labelledby="sn-t">
     <button type="button" class="sn-x" aria-label="סגירה">✕</button>
     <div class="sn-i" aria-hidden="true">🚚</div>
-    <h2 id="sn-t">רק עוד ${money(left)} ומקבלים משלוח חינם</h2>
+    <h2 id="sn-t">${esc(shipMsg(after, sub).replace(/^עוד/, 'רק עוד'))}</h2>
     <p>המשלוח עולה ${money(SHIP.fee)}. מוסיפים מוצר וחוסכים אותו${disc ? ' (הסכום נספר אחרי ההנחה)' : ''}.</p>
     ${sugg.length ? `<div class="sn-grid">${sugg.map(card).join('')}</div>` : ''}
     <div class="sn-act"><a class="btn btn-primary" href="products">לבחירת מוצרים</a><button type="button" class="sn-skip">להמשיך בלי</button></div></div>`;
