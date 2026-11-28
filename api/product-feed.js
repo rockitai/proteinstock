@@ -13,6 +13,20 @@ const abs = (p) => (!p ? '' : /^https?:\/\//.test(p) ? p : SITE + '/' + String(p
 // 1600px copies of the product photos (img/p/hd, made for Google's high-resolution image check); photos without one go as they are
 const hd = (u) => { const n = String(u || '').split('/').pop(); if (/^\/?img\/p\/[^/]+$/.test(u || '') && HD.has(n)) return 'img/p/hd/' + n; if ((/\/product-media\/gallery\//.test(u || '') || /^\/?img\/p\/g\/[^/]+$/.test(u || '')) && HD.has('g/' + n)) return 'img/p/hd/g/' + n; return u; };
 const money = (n) => Number(n).toFixed(2) + ' ILS';
+// Merchant Center / Meta allow 150 characters. Titles look like "name | size | protein | pack | brand": drop whole
+// "| …" parts from the end until it fits, and only if the first part alone is too long cut it at a word boundary.
+const fitTitle = (t, max = 150) => {
+  let s = String(t || '').replace(/\s+/g, ' ').trim();
+  if (s.length <= max) return s;
+  const parts = s.split(' | ');
+  while (parts.length > 1 && parts.join(' | ').length > max) parts.pop();
+  s = parts.join(' | ');
+  if (s.length > max) {
+    s = s.slice(0, max); const sp = s.lastIndexOf(' '); if (sp > max * 0.6) s = s.slice(0, sp);
+    const op = s.lastIndexOf('('); if (op > s.lastIndexOf(')') && op > max * 0.5) s = s.slice(0, op);   // no half "(English name"
+  }
+  return s.replace(/[\s|,–-]+$/, '');
+};
 
 async function slugs() {
   try {
@@ -44,7 +58,7 @@ export default async function handler(req, res) {
       const gtin = /^\d{8,14}$/.test(String(p.sku || '')) ? p.sku : '';
       return `<item>
 <g:id>${x(p.zappy_id || p.id)}</g:id>
-<g:title>${x(String(p.zappy_title || p.title).slice(0, 150))}</g:title>
+<g:title>${x(fitTitle(p.zappy_title || p.title))}</g:title>
 <g:description>${x((text(p.description) || p.title).slice(0, 4990))}</g:description>
 <g:link>${x(link)}</g:link>
 <g:image_link>${x(abs(hd(p.image)))}</g:image_link>
@@ -65,6 +79,7 @@ ${p.category ? `<g:product_type>${x(p.category)}</g:product_type>` : ''}
 <title>פרוטאין סטוק - PROTEIN STOCK</title>
 <link>${SITE}</link>
 <description>Product feed</description>
+<lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
 ${items.join('\n')}
 </channel>
 </rss>`;
