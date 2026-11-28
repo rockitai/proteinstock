@@ -916,7 +916,7 @@ async function boLeads() {
 /* ---------- settings: Store API keys (create with chosen permissions, see once, revoke) ---------- */
 const API_SCOPES = [['orders:read', 'קריאת הזמנות'], ['orders:write', 'עדכון מספר משלוח וסטטוס משלוח'], ['products:read', 'קריאת מוצרים ומלאי'], ['stock:write', 'עדכון מלאי']];
 async function boApiKeysCard(host) {
-  if (!(window.PSDB && (await PSDB.mode()) === 'sb')) return;
+  if (!window.PSDB) return;   // works on both: Supabase (legacy) and the server database (/api/rpc ps_api_key_*)
   const sec = document.createElement('div'); sec.className = 'card bo-keys'; sec.style.marginTop = '16px';
   host.appendChild(sec);
   const ERR = { forbidden: 'אין הרשאה.', no_scopes: 'בחרו לפחות הרשאה אחת.', no_name: 'תנו שם למפתח (למשל "בוט וואטסאפ").' };
