@@ -511,3 +511,20 @@ button.bo-tile:not(:disabled):hover{transform:translateY(-3px);box-shadow:var(--
 .bo-dnsform .o{display:flex;gap:6px;align-items:center;grid-column:1/-1}
 .bo-dnsform > div{grid-column:1/-1}
 @media(max-width:700px){.bo-dnsform{grid-template-columns:1fr 1fr}.bo-dnsform #dn-content{grid-column:1/-1}}
+
+/* ===== mobile: orders list as compact cards (number + total / customer + date / status + payment / coupon) ===== */
+@media (max-width:700px){
+  table.bo-cards.bo-orders tbody tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"num tot" "cu dt" "st pay" "cp cp";gap:6px 12px;padding:12px 14px;align-items:center}
+  table.bo-cards.bo-orders td::before{display:none}
+  table.bo-cards.bo-orders td.bo-num{grid-area:num;grid-column:auto;flex-direction:row;align-items:center;font-size:15px;font-weight:750;letter-spacing:.02em}
+  table.bo-cards.bo-orders td.bo-tot{grid-area:tot;align-items:flex-end;text-align:end!important;font-size:16px}
+  table.bo-cards.bo-orders td.bo-cu{grid-area:cu;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+  table.bo-cards.bo-orders td.bo-cu .bo-name{font-weight:650;font-size:14px}
+  table.bo-cards.bo-orders td.bo-cu .mute{font-size:12px;text-align:start!important}
+  table.bo-cards.bo-orders td.bo-dt{grid-area:dt;align-items:flex-end;text-align:end!important;font-size:12px}
+  table.bo-cards.bo-orders td.bo-stc{grid-area:st;grid-column:auto;align-items:flex-start}
+  table.bo-cards.bo-orders td.bo-stc .bo-stsel{width:auto;min-width:0;max-width:100%}
+  table.bo-cards.bo-orders td.bo-pay{grid-area:pay;flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;font-size:12px}
+  table.bo-cards.bo-orders td.bo-cp{grid-area:cp;flex-direction:row;align-items:center;gap:8px;font-size:12px}
+  table.bo-cards.bo-orders td.bo-cp-none{display:none}
+}
