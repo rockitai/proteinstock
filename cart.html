@@ -118,7 +118,8 @@ function shipNudge(left, after, sub, items, disc) {
 }
 draw(); window.__rerender = draw; if (window.__liveReady) draw();
 /* qty buttons are handled by the shared click handler in app.js; redraw after it runs */
-document.addEventListener('click', e => { if (e.target.closest('[data-q]')) setTimeout(draw, 0); });
+// quantity buttons, and '+' on a suggested product below the cart: redraw the cart right away (not only after a refresh)
+document.addEventListener('click', e => { if (e.target.closest('[data-q]') || e.target.closest('[data-add]')) setTimeout(draw, 0); });
 </script>
 </body>
 </html>
