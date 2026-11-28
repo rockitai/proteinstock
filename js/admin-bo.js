@@ -132,7 +132,7 @@ async function boHome(opt = {}) {
   const [{ data, error }, inv, ab] = await Promise.all([
     boApi('summary', { from, to }),
     sb.from('products').select('quantity,low_stock_threshold,status').then(r => r, () => ({ data: null })),
-    (window.PSDB && PSDB.mode ? PSDB.mode().then(m => (m === 'sb' ? PSDB.rpc('admin_abandoned', { p: { show: 'open' } }) : { data: null })) : Promise.resolve({ data: null })).catch(() => ({ data: null })),
+    (window.PSDB ? PSDB.rpc('admin_abandoned', { p: { show: 'open' } }) : Promise.resolve({ data: null })).catch(() => ({ data: null })),
   ]);
   const body = document.getElementById('bo-body'); if (!body) return;
   if (error) { if (!silent) body.innerHTML = boError(error); return; }
@@ -619,7 +619,7 @@ async function boAbandoned() {
   document.getElementById('panel').classList.add('gray');
   boHash('');
   const R = pane();
-  if (!(window.PSDB && (await PSDB.mode()) === 'sb')) { R.innerHTML = boError('עגלות נטושות זמינות כרגע רק כשהנתונים ב-Supabase.'); return; }
+  if (!window.PSDB) { R.innerHTML = boError('עגלות נטושות לא זמינות כרגע.'); return; }   // Supabase (legacy) or the server database (/api/rpc admin_abandoned)
   const show = BO.abShow || 'open';
   R.innerHTML = boLoading();
   const { data, error } = await PSDB.rpc('admin_abandoned', { p: { show } });
