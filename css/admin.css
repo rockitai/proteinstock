@@ -558,3 +558,8 @@ button.bo-tile:not(:disabled):hover{transform:translateY(-3px);box-shadow:var(--
 /* abandoned carts: the order a cart turned into */
 button.bo-ab-ord{border:0;font:inherit;font-size:12px;cursor:pointer}
 button.bo-ab-ord:hover{text-decoration:underline}
+
+/* dashboard: top products with their photo */
+.bo-topp{min-width:0}
+.bo-topp>div{flex:1;min-width:0}
+.bo-topp .bo-pimg{width:44px;height:44px}
