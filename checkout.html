@@ -68,7 +68,7 @@ function totals() {
 
 /* coupon: priced by the same server function that creates the order ({ action: 'quote' } stores nothing) */
 async function quote(code) {
-  const body = JSON.stringify({ action: 'quote', coupon: code, delivery: method, items: mergedItems() });
+  const body = JSON.stringify({ action: 'quote', coupon: code, delivery: method, items: mergedItems(), phone: val('phone'), email: val('email') });   // phone/email only so the customer's own unpaid order doesn't block their coupon
   let r, d = {};
   try {
     r = await fetch('/api/create-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
