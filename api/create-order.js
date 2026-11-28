@@ -13,6 +13,25 @@ const cents = (n) => Math.round(Number(n) * 100);
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newNumber = () => 'PS' + Array.from(crypto.randomBytes(6), (x) => ALPHABET[x % ALPHABET.length]).join('');
 
+// A limited coupon counts unpaid orders from the last 2 hours as "taken". When the only ones holding it belong to
+// this same customer (same phone or email: they started paying, came back and are trying again), they don't block
+// that customer. Returns the coupon (same shape as coupon_check) or null when it is really used up.
+async function ownHold(code, phone, email) {
+  const ph = String(phone || '').replace(/\D/g, '').slice(-9), em = String(email || '').trim().toLowerCase();
+  if (ph.length < 9 && !em) return null;
+  const r = await one(
+    `select c.code, c.type, c.value, c.applies_to, to_jsonb(c.category_ids) category_ids, to_jsonb(c.product_ids) product_ids,
+            c.min_order_amount, c.max_uses, c.uses_count,
+            (select count(*)::int from orders o where o.coupon_code = c.code and o.status = 'pending'
+               and o.created_at > now() - interval '2 hours'
+               and not ((length($2::text) = 9 and right(regexp_replace(coalesce(o.phone, ''), '[^0-9]', '', 'g'), 9) = $2::text)
+                        or ($3::text <> '' and lower(trim(coalesce(o.email, ''))) = $3::text))) held
+       from coupons c where c.code = $1`, [code, ph, em]);
+  if (!r || r.max_uses == null || r.uses_count + r.held >= r.max_uses) return null;
+  const { max_uses, uses_count, held, ...coupon } = r;
+  return coupon;
+}
+
 export default handler(['POST'], async (req, res) => {
   const body = await readJson(req, 20000);
   const quote = body.action === 'quote';
@@ -75,7 +94,8 @@ export default handler(['POST'], async (req, res) => {
   const code = normCode(body.coupon);
   let discountC = 0, perLine = new Map(), couponCode = null;
   if (code) {
-    const c = (await one('select coupon_check($1) r', [code])).r;
+    let c = (await one('select coupon_check($1) r', [code])).r;
+    if (c.error === 'coupon_used_up') c = (await ownHold(code, phone, email)) || c;
     if (c.error) return json(res, { error: c.error }, 400);
     const pr = priceCoupon(c, lines, subtotalC);
     if (pr.error) return json(res, { error: pr.error, min: pr.min ?? undefined }, 400);
