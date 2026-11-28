@@ -39,7 +39,13 @@ if (status === 'success') {
       <div class="ty-a"><a class="btn btn-primary" href="products">להמשך קנייה</a><a class="btn btn-outline" href="account">ההזמנות שלי</a><a class="btn btn-outline" target="_blank" rel="noopener" href="${wa('שלום, ביצעתי הזמנה באתר. מספר הזמנה: ' + order)}">שאלה בוואטסאפ</a></div>`;
     try { sessionStorage.removeItem('ps_last'); localStorage.setItem('ps_buyer', '1'); } catch (e) { /* ignore */ }   // buyers don't get the newsletter popup again
   };
-  const report = o => { if (window.PSTrack && o) PSTrack.purchase({ number: o.number, total: o.total, shipping: o.shipping, coupon: o.coupon, items: o.items }); };
+  /* js/track.js loads async; the payment check often answers before it is ready, so wait for it (up to 15s) instead of skipping the purchase */
+  const report = o => {
+    if (!o) return;
+    const go = () => PSTrack.purchase({ number: o.number, total: o.total, shipping: o.shipping, coupon: o.coupon, items: o.items });
+    if (window.PSTrack) return go();
+    let n = 0; const t = setInterval(() => { if (window.PSTrack) { clearInterval(t); go(); } else if (++n > 60) clearInterval(t); }, 250);
+  };
   box.innerHTML = '<div class="ty-wait"><span class="ty-spin" aria-hidden="true"></span><h1>מאשרים את התשלום…</h1><p>זה לוקח רק כמה שניות. אין צורך לרענן את הדף.</p></div>';
   const ask = () => fetch('/api/rpc/ps_order_public', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_number: order }) }).then(r => r.ok ? r.json() : Promise.reject(r.status));
   let tries = 0;
