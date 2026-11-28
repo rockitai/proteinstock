@@ -528,3 +528,29 @@ button.bo-tile:not(:disabled):hover{transform:translateY(-3px);box-shadow:var(--
   table.bo-cards.bo-orders td.bo-cp{grid-area:cp;flex-direction:row;align-items:center;gap:8px;font-size:12px}
   table.bo-cards.bo-orders td.bo-cp-none{display:none}
 }
+
+/* order page: link from the customer box to all their orders */
+.bo-cust-more{display:block;width:100%;margin-top:6px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--chip);font:inherit;font-size:13px;font-weight:600;color:var(--ink);text-align:start;cursor:pointer}
+.bo-cust-more span{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--focus)}
+.bo-cust-more:hover{border-color:var(--line2)}
+/* customer page: the order we came from */
+.bo-orders tr.bo-cur{background:#f2f7ff}
+.bo-orders tr.bo-cur td:first-child{box-shadow:inset -3px 0 0 var(--focus)}
+/* customer's order history: bigger product photos */
+.bo-orders-thumbs .bo-th{width:40px;height:40px}
+
+/* ===== mobile: each order in its own rounded card ===== */
+@media (max-width:700px){
+  table.bo-cards.bo-orders tbody{display:flex;flex-direction:column;gap:10px;padding:10px;background:#f4f6fa}
+  table.bo-cards.bo-orders tbody tr{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+  table.bo-cards.bo-orders tbody tr:last-child{border-bottom:1px solid var(--line)}
+  table.bo-cards.bo-orders tbody tr:hover{background:#fbfcff}
+  table.bo-cards.bo-orders tbody tr.bo-cur{border-color:var(--focus);box-shadow:0 0 0 2px rgba(37,99,235,.18)}
+  table.bo-cards.bo-orders tr.bo-cur td:first-child{box-shadow:none}
+  /* customer's order history: a row of product photos in every card */
+  table.bo-cards.bo-orders-thumbs tbody tr{grid-template-areas:"num tot" "dt pay" "it it" "st st" "cp cp"}
+  table.bo-cards.bo-orders-thumbs td.bo-it{display:flex;grid-area:it;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
+  table.bo-cards.bo-orders-thumbs td.bo-it .bo-thumbs{margin:0}
+  table.bo-cards.bo-orders-thumbs .bo-th{width:48px;height:48px;border-radius:10px}
+  table.bo-cards.bo-orders-thumbs td.bo-dt{align-items:flex-start;text-align:start!important}
+}
