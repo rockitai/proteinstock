@@ -288,6 +288,16 @@ function boOrdersTable(rows, opt = {}) {
 }
 /* one "order status" per order, changeable right in the list: pending → processing → shipped → completed, or cancelled.
    Cancelling also cancels the payment status, which returns the items to stock (and the coupon use, if it was paid). */
+/* save errors from the database, in Hebrew (the raw message is English and technical) */
+function boErrMsg(error) {
+  const m = String((error && (error.message || error)) || '');
+  if (/coupons_max_40/.test(m)) return 'לא נשמר: לקופון של ההזמנה יש יותר מ-40% הנחה, והמערכת לא מאפשרת לעדכן אותו. הורידו את ההנחה בקופון ל-40% (מסך קופונים) ונסו שוב.';
+  if (/permission denied|not allowed|row-level security|unauthorized|forbidden|42501/i.test(m)) return 'לא נשמר: אין הרשאה לפעולה הזו.';
+  if (/network|failed to fetch|timeout/i.test(m)) return 'לא נשמר: אין חיבור לשרת. בדקו את האינטרנט ונסו שוב.';
+  if (/check constraint|violates/i.test(m)) return 'לא נשמר: הערך לא עומד בכללי המערכת.';
+  console.warn('save error:', m);
+  return 'השמירה נכשלה. נסו שוב, ואם זה חוזר — פנו לתמיכה.';
+}
 const BO_CLOSED = ['cancelled', 'refunded', 'failed'];
 const boDenied = (error) => /permission denied|not allowed|row-level security|bad_column|bad op/i.test(String(error && error.message || ''));
 /* Cancel an order. If the database does not let the admin change the payment status (the legacy Supabase
@@ -306,7 +316,7 @@ async function boDeleteOrder(id, num, pay) {
   if (!confirm(`למחוק לגמרי את הזמנה ${num}?\nההזמנה לא שולמה. הפעולה לא ניתנת לביטול.`)) return false;
   const { error } = await sb.from('orders').delete().eq('id', id).neq('status', 'paid');
   if (error) {
-    toast(boDenied(error) ? 'המחיקה עוד לא מאושרת במסד הנתונים — אפשר לסמן את ההזמנה כמבוטלת בינתיים' : 'המחיקה נכשלה: ' + error.message);
+    toast(boDenied(error) ? 'המחיקה עוד לא מאושרת במסד הנתונים — אפשר לסמן את ההזמנה כמבוטלת בינתיים' : boErrMsg(error).replace('לא נשמר', 'לא נמחק').replace('השמירה נכשלה', 'המחיקה נכשלה'));
     return false;
   }
   toast(`הזמנה ${num} נמחקה`);
@@ -329,7 +339,7 @@ async function boChangeStatus(sel) {
   const r = next === 'cancelled' ? await boCancelOrder(id, pay) : await sb.from('orders').update(values).eq('id', id);
   const error = r.error;
   sel.disabled = false;
-  if (error) { sel.value = prev; toast('השמירה נכשלה: ' + error.message); return; }
+  if (error) { sel.value = prev; toast(boErrMsg(error)); return; }
   toast(`הזמנה ${num}: ${FUL[next]}`);
   if (r.partial) { sel.dataset.stCur = next; sel.className = 'bo-stsel ful-' + next; return; }
   if (next === 'cancelled') { const td = sel.closest('td'); const row = sel.closest('tr'); td.innerHTML = `<span class="badge cancelled">${esc(STATUS.cancelled)}</span>`; const b = row && row.querySelector('.badge.' + pay); if (b) { b.className = 'badge cancelled'; b.textContent = STATUS.cancelled; } return; }
@@ -459,7 +469,7 @@ async function boOrder(id, back) {
     e.target.disabled = true;
     const { error } = await sb.from('orders').update({ fulfillment, tracking_number }).eq('id', o.id);
     e.target.disabled = false;
-    if (error) { toast('השמירה נכשלה: ' + error.message); return; }
+    if (error) { toast(boErrMsg(error)); return; }
     toast('נשמר'); boOrder(o.id, from);
   };
   const sel = P.querySelector('#bo-status');
@@ -469,7 +479,7 @@ async function boOrder(id, back) {
     sel.disabled = true;
     const { error } = next === 'cancelled' ? await boCancelOrder(o.id, prev) : await sb.from('orders').update({ status: next }).eq('id', o.id);
     sel.disabled = false;
-    if (error) { sel.value = prev; toast('השמירה נכשלה: ' + error.message); return; }
+    if (error) { sel.value = prev; toast(boErrMsg(error)); return; }
     toast('הסטטוס עודכן'); boOrder(o.id, from);
   };
   const del = P.querySelector('#bo-del');
@@ -692,7 +702,7 @@ async function boInventory() {
       const p = rows.find(x => x.id === tr.dataset.pid);
       const save = async patch => {
         const { error } = await sb.from('products').update(patch).eq('id', p.id);
-        if (error) { toast('השמירה נכשלה: ' + error.message); return false; }
+        if (error) { toast(boErrMsg(error)); return false; }
         Object.assign(p, patch); toast('המלאי עודכן'); draw(); return true;
       };
       tr.querySelectorAll('input.bo-qin').forEach(inp => {
