@@ -975,18 +975,32 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .soa-f .btn{flex:0 0 auto}
 #soa-m{font-weight:600;margin-top:6px}
 
-/* home: category cards with faded product photos behind the text */
-.cat.has-bg{position:relative;overflow:hidden;isolation:isolate}
-.cat.has-bg>*:not(.cat-bg){position:relative;z-index:1}
-.cat-bg{position:absolute;inset:0;z-index:0;display:flex;align-items:flex-end;justify-content:flex-end;padding:10px 6px;gap:0;pointer-events:none;opacity:.42;transition:opacity .25s}
-.cat-bg img{width:42%;max-width:150px;aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply;margin-inline-start:-14%}
-.cat-bg img:nth-child(2){transform:translateY(-10%) rotate(-6deg)}
-.cat-bg img:nth-child(3){transform:rotate(7deg)}
-.cat-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(to left,#fff 32%,rgba(255,255,255,.45) 64%,rgba(255,255,255,0))}
-.cat.has-bg:hover .cat-bg{opacity:.55}
+/* home: category cards — soft color per category, text on one side, product photos on the other */
+.cat.cat2{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 42%;align-items:center;gap:6px;padding:0;overflow:hidden;
+  background:var(--tint);border:1px solid color-mix(in srgb,var(--accent) 18%,#fff);border-top:4px solid var(--accent)}
+.cat2 .cat-txt{display:flex;flex-direction:column;gap:8px;padding:22px 20px;min-width:0;height:100%}
+.cat2 .ic{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:#fff;box-shadow:0 4px 12px -6px rgba(10,25,41,.35);font-size:1.45rem}
+.cat2 h3{color:var(--navy)}
+.cat2 p{color:#4a5a6a;flex:1}
+.cat2 .go{border-color:var(--accent);color:var(--accent);background:#fff}
+.cat2:hover .go{background:var(--accent);color:#fff}
+.cat-pic{position:relative;align-self:stretch;min-height:170px}
+@media(max-width:620px){
+  .cat.cat2{grid-template-columns:minmax(0,1fr) 34%}
+  .cat2 .cat-txt{padding:18px 16px}
+  .cat-pic{min-height:0;display:flex;align-items:center;justify-content:center;padding:10px 4px}
+  .cat-pic img:first-child{position:static;width:100%;max-width:130px}
+  .cat-pic img:nth-child(2){display:none}
+}
+.cat-pic img{position:absolute;width:78%;aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply;filter:drop-shadow(0 10px 12px rgba(10,25,41,.18));transition:transform .3s}
+.cat-pic img:first-child{bottom:8%;inset-inline-start:2%;z-index:2}
+.cat-pic img:nth-child(2){top:6%;inset-inline-end:-6%;width:62%;opacity:.95;transform:rotate(8deg)}
+.cat2:hover .cat-pic img:first-child{transform:translateY(-4px) scale(1.04)}
 /* home: "why us" cards with an icon each */
 .why{grid-template-columns:repeat(4,1fr)}
 .why-ic{display:block;width:56px;height:56px;margin:0 0 12px;margin-inline-end:auto}
 .why-stamp{width:88px;height:88px;margin:-10px -8px 4px;margin-inline-end:auto}
 @media(max-width:1100px){.why{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:620px){.why{grid-template-columns:1fr}.cat-bg img{width:38%}}
+
+@media(min-width:621px){.cats:has(.cat2){grid-template-columns:repeat(2,1fr)}.cat.cat2{grid-template-columns:minmax(0,1fr) 40%}}
