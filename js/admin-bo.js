@@ -624,25 +624,32 @@ async function boAbandoned() {
   if (!window.PSDB) { R.innerHTML = boError('עגלות נטושות לא זמינות כרגע.'); return; }   // Supabase (legacy) or the server database (/api/rpc admin_abandoned)
   const show = BO.abShow || 'open';
   R.innerHTML = boLoading();
-  const { data, error } = await PSDB.rpc('admin_abandoned', { p: { show } });
+  // "recovered" = carts the customer came back and bought: all carts, filtered here
+  const { data, error } = await PSDB.rpc('admin_abandoned', { p: { show: show === 'open' ? 'open' : 'all' } });
   if (error) { R.innerHTML = boError(error.message); return; }
-  const rows = data.rows || [];
+  const rows = (data.rows || []).filter(a => show !== 'recovered' || a.recovered_order);
   const waText = a => `היי ${a.name ? a.name.split(' ')[0] : ''}, ראינו שהתחלת הזמנה בפרוטאין סטוק ולא סיימת 🙂\nהמוצרים מחכים לך בעגלה: ${(a.items || []).map(i => i.name ? i.name.split('|')[0].trim() : i.id).slice(0, 3).join(', ')}\nאפשר להשלים כאן: https://proteinstock.co.il/checkout\nצריך עזרה? אנחנו כאן.`;
   R.innerHTML = `<div class="bo-tiles bo-tiles4">
-      <div class="bo-tile"><span class="bo-tl">עגלות פתוחות</span><span class="bo-tv">${data.open}</span><span class="bo-ts">לא הושלמו 30+ דקות</span></div>
-      <div class="bo-tile"><span class="bo-tl">שווי העגלות הפתוחות</span><span class="bo-tv">${boMoney(data.open_value)}</span><span class="bo-ts"></span></div>
-      <div class="bo-tile"><span class="bo-tl">עגלות שהושלמו להזמנה</span><span class="bo-tv">${data.recovered}</span><span class="bo-ts">הלקוח חזר וקנה</span></div>
-      <div class="bo-tile"><span class="bo-tl">הכנסות מעגלות שחזרו</span><span class="bo-tv">${boMoney(data.recovered_value)}</span><span class="bo-ts"></span></div></div>
-    <section class="sp-card"><div class="sp-tabbar"><div class="tb" role="tablist"><button role="tab" data-ab="open" aria-selected="${show === 'open'}">פתוחות</button><button role="tab" data-ab="all" aria-selected="${show === 'all'}">הכל</button></div></div>
+      <button class="bo-tile" data-ab-go="open"><span class="bo-tl">עגלות פתוחות</span><span class="bo-tv">${data.open}</span><span class="bo-ts">לא הושלמו 30+ דקות · לצפייה ←</span></button>
+      <button class="bo-tile" data-ab-go="open"><span class="bo-tl">שווי העגלות הפתוחות</span><span class="bo-tv">${boMoney(data.open_value)}</span><span class="bo-ts"></span></button>
+      <button class="bo-tile" data-ab-go="recovered"><span class="bo-tl">עגלות שהושלמו להזמנה</span><span class="bo-tv">${data.recovered}</span><span class="bo-ts">הלקוח חזר וקנה · לצפייה ←</span></button>
+      <button class="bo-tile" data-ab-go="recovered"><span class="bo-tl">הכנסות מעגלות שחזרו</span><span class="bo-tv">${boMoney(data.recovered_value)}</span><span class="bo-ts"></span></button></div>
+    <section class="sp-card"><div class="sp-tabbar"><div class="tb" role="tablist"><button role="tab" data-ab="open" aria-selected="${show === 'open'}">פתוחות</button><button role="tab" data-ab="recovered" aria-selected="${show === 'recovered'}">הושלמו להזמנה</button><button role="tab" data-ab="all" aria-selected="${show === 'all'}">הכל</button></div></div>
     ${rows.length ? `<div class="sp-tw"><table class="sp-table bo-t"><thead><tr><th>לקוח</th><th>מוצרים בעגלה</th><th class="num">שווי</th><th>עודכן</th><th>מצב</th><th></th></tr></thead><tbody>
       ${rows.map(a => `<tr data-ab-id="${esc(a.id)}"><td><div class="bo-name">${esc(a.name || '—')}</div><div class="mute" dir="ltr" style="text-align:end">${esc(a.phone || '')}${a.phone && a.email ? ' · ' : ''}${esc(a.email || '')}</div></td>
         <td><span class="bo-thumbs">${(a.items || []).slice(0, 4).map(i => { const p = typeof byId === 'function' ? null : null; return `<span class="mute">${esc((i.name || i.id).split('|')[0].trim().slice(0, 40))} ×${i.q}</span>`; }).join('<br>')}</span></td>
         <td class="num"><b>${boMoney(a.total)}</b></td><td class="mute bo-nw">${boWhen(a.updated_at)}</td>
-        <td>${a.recovered_order ? `<span class="badge paid">הושלמה · ${esc(a.recovered_order)}</span>` : a.contacted_at ? '<span class="badge pending">נשלחה תזכורת</span>' : '<span class="badge">פתוחה</span>'}</td>
+        <td>${a.recovered_order ? `<button class="badge paid bo-ab-ord" data-ab-order="${esc(a.recovered_order)}" title="פתיחת ההזמנה">הושלמה · <span dir="ltr">${esc(a.recovered_order)}</span> ←</button>` : a.contacted_at ? '<span class="badge pending">נשלחה תזכורת</span>' : '<span class="badge">פתוחה</span>'}</td>
         <td class="bo-nw">${!a.recovered_order && a.phone ? `<a class="btn sm" data-wa="${esc(a.id)}" target="_blank" rel="noopener" href="${esc(boWa(a.phone) + '?text=' + encodeURIComponent(waText(a)))}">תזכורת בוואטסאפ</a>` : ''}${!a.recovered_order && a.email ? ` <a class="btn sm" data-wa="${esc(a.id)}" href="mailto:${esc(a.email)}?subject=${encodeURIComponent('העגלה שלך מחכה לך — פרוטאין סטוק')}&body=${encodeURIComponent(waText(a))}">מייל</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="sp-empty">אין כרגע עגלות נטושות. עגלה נשמרת כשלקוח מזין טלפון או אימייל בקופה ולא מסיים הזמנה תוך 30 דקות.</p>'}</section>
     <p class="who">לקוח שחוזר וקונה עם אותו טלפון או אימייל מסומן אוטומטית כ"הושלמה". אירועי AddToCart ו-InitiateCheckout נשלחים גם לפייסבוק ולגוגל לקהלי רימרקטינג.</p>`;
   R.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => { BO.abShow = b.dataset.ab; boAbandoned(); });
+  // tiles: open the matching list; a completed cart opens its order
+  R.querySelectorAll('[data-ab-go]').forEach(b => b.onclick = () => { BO.abShow = b.dataset.abGo; boAbandoned().then(() => { const t = pane().querySelector('.sp-tabbar'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
+  R.querySelectorAll('[data-ab-order]').forEach(b => b.onclick = async () => {
+    const { data: d } = await boApi('order', { number: b.dataset.abOrder });
+    if (d && d.order) boOrder(d.order.id, { view: 'abandoned' }); else toast('ההזמנה לא נמצאה');
+  });
   R.querySelectorAll('[data-wa]').forEach(a => a.addEventListener('click', () => { sb.from('abandoned_checkouts').update({ contacted_at: new Date().toISOString() }).eq('id', a.dataset.wa).then(() => {}); }));
 }
 
