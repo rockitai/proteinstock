@@ -554,3 +554,7 @@ button.bo-tile:not(:disabled):hover{transform:translateY(-3px);box-shadow:var(--
   table.bo-cards.bo-orders-thumbs .bo-th{width:48px;height:48px;border-radius:10px}
   table.bo-cards.bo-orders-thumbs td.bo-dt{align-items:flex-start;text-align:start!important}
 }
+
+/* abandoned carts: the order a cart turned into */
+button.bo-ab-ord{border:0;font:inherit;font-size:12px;cursor:pointer}
+button.bo-ab-ord:hover{text-decoration:underline}
