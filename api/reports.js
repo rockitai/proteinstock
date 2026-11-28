@@ -86,8 +86,8 @@ async function summary(b) {
        from generate_series($1::date, $2::date, interval '1 day') d
        left join orders o on ${LOCAL_DAY} = d::date
        group by d order by d`, [from, to]),
-    q(`select i.product_id, max(i.title) title, sum(i.qty)::int qty, sum(i.line_total) revenue, count(distinct o.id)::int orders
-       from order_items i join orders o on o.id = i.order_id
+    q(`select i.product_id, max(i.title) title, max(p.image) image, sum(i.qty)::int qty, sum(i.line_total) revenue, count(distinct o.id)::int orders
+       from order_items i join orders o on o.id = i.order_id left join products p on p.id = i.product_id
        where o.status = 'paid' and ${LOCAL_DAY} between $1::date and $2::date
        group by i.product_id order by revenue desc, qty desc limit 10`, [from, to]),
     q(`select o.coupon_code code, count(*)::int uses, sum(o.discount) discount, sum(o.total) revenue
