@@ -1017,3 +1017,12 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .cat3:hover{transform:translateY(-4px);box-shadow:0 22px 36px -20px rgba(10,25,41,.7)}
 @media(min-width:621px){.cats:has(.cat3){grid-template-columns:repeat(2,1fr)}}
 @media(max-width:620px){.cat.cat3{min-height:210px}.cat3 .cat-txt{max-width:64%;padding:20px 18px}.cat3 h3{font-size:1.35rem}}
+
+/* checkout: separate address fields */
+.ck-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ck-row[hidden]{display:none}
+.ck-row-sh{grid-template-columns:2fr 1fr}
+.ck-floor{display:flex;gap:8px}
+.ck-floor input{flex:1;min-width:0}
+.ck-chip{flex:none;height:50px;padding:0 14px;border:1px solid #ececec;border-radius:8px;background:#f6f6f6;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.ck-chip:hover{background:#ececec}

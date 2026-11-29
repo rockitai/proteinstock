@@ -20,7 +20,29 @@
 <script>
 const host = document.getElementById('ck');
 const FKEY = 'ps_checkout';
-const FIELDS = ['name', 'phone', 'email', 'address', 'apt'];
+const FIELDS = ['name', 'phone', 'email', 'city', 'street', 'house', 'apt', 'floor', 'entrance', 'bcode', 'dnote'];
+/* כתובת למשלוח: שדות נפרדים, כדי שהכתובת תגיע לחברת השליחויות נכונה. הפורמט נקרא אצל מערכת המשלוחים — לא לשנות בלי לעדכן גם שם */
+const one = s => String(s || '').replace(/[,\n\r—–|]+/g, ' ').replace(/\s+/g, ' ').trim();
+const isPrivate = () => { const el = document.getElementById('f-private'); return !!(el && el.checked); };
+function composeAddress() {
+  const p = ['רחוב ' + one(val('street')) + ' ' + one(val('house'))];
+  if (isPrivate()) p.push('בית פרטי');
+  else { p.push('דירה ' + one(val('apt'))); p.push('קומה ' + one(val('floor'))); }
+  if (val('entrance')) p.push('כניסה ' + one(val('entrance')));
+  if (val('bcode')) p.push('קוד בניין ' + one(val('bcode')));
+  p.push('עיר ' + one(val('city')));
+  return p.join(', ') + (val('dnote') ? ' — הערות לשליח: ' + one(val('dnote')) : '');
+}
+let CITIES = null;   // רשימת היישובים בישראל (הלמ"ס) — לבחירת עיר מהרשימה
+const normCity = s => String(s || '').replace(/["'״׳`]/g, '').replace(/[-–—]/g, ' ').replace(/\s+/g, ' ').trim();
+function loadCities() {
+  fetch('/js/il-cities.json').then(r => r.ok ? r.json() : []).then(list => {
+    if (!Array.isArray(list) || !list.length) return;
+    CITIES = new Set(list.map(normCity));
+    const dl = document.getElementById('il-cities');
+    if (dl) dl.innerHTML = list.filter(c => !/\(שבט\)/.test(c)).map(c => '<option value="' + esc(c) + '">').join('');
+  }).catch(() => { /* בלי רשימה — מקבלים כל עיר */ });
+}
 const VAT = 0.18;   // Israeli VAT; prices already include it
 const readStore = st => { try { return JSON.parse(st.getItem(FKEY) || '{}'); } catch (e) { return {}; } };
 const readProfile = () => { try { const p = JSON.parse(localStorage.getItem('ps_profile') || '{}'); const o = {}; ['name', 'phone', 'email', 'address'].forEach(k => { if (p[k]) o[k] = p[k]; }); return o; } catch (e) { return {}; } };   // signed-in customer (account page)
@@ -28,6 +50,7 @@ const load = () => ({ ...readProfile(), ...readStore(sessionStorage), ...readSto
 const save = () => {
   try {
     const o = {}; FIELDS.forEach(f => { const el = document.getElementById('f-' + f); if (el) o[f] = el.value; });
+    o.private = isPrivate() ? '1' : '';
     sessionStorage.setItem(FKEY, JSON.stringify(o));
     const keep = document.getElementById('f-keep');
     if (keep && keep.checked) localStorage.setItem(FKEY, JSON.stringify(o)); else localStorage.removeItem(FKEY);
@@ -135,8 +158,21 @@ function buildForm() {
         <label class="ck-radio" data-m="pickup" id="ck-pickopt"><input type="radio" name="ship" value="pickup"><span class="ck-dot" aria-hidden="true"></span><span class="ck-rt"><b>איסוף עצמי</b><small>${esc(SITE.address)}</small></span><em>חינם</em></label>
       </div>
       <div id="ck-addr" class="ck-addr">
-        ${field('address', 'כתובת מלאה', { ph: 'רחוב, מספר בית ועיר', ac: 'street-address', v: v.address })}
-        ${field('apt', 'פרטים נוספים לשליח', { opt: true, ph: 'מספר דירה, קומה, קוד לבניין, הוראות הגעה (לא חובה)', ac: 'address-line2', v: v.apt })}
+        <div class="ck-f"><label for="f-city">עיר / יישוב <i>*</i></label><input id="f-city" list="il-cities" placeholder="התחילו להקליד ובחרו מהרשימה" autocomplete="address-level2" value="${esc(v.city || '')}"><datalist id="il-cities"></datalist><small class="ck-e" id="e-city"></small></div>
+        <div class="ck-row ck-row-sh">
+          ${field('street', 'רחוב', { ph: 'שם הרחוב', ac: 'address-line1', v: v.street })}
+          ${field('house', 'מספר בית', { ph: 'למשל 12', mode: 'numeric', v: v.house })}
+        </div>
+        <label class="ck-check"><input type="checkbox" id="f-private"${v.private ? ' checked' : ''}><span>בית פרטי (אין דירה וקומה)</span></label>
+        <div class="ck-row" id="ck-bld"${v.private ? ' hidden' : ''}>
+          ${field('apt', 'מספר דירה', { ph: 'למשל 4', v: v.apt })}
+          <div class="ck-f"><label for="f-floor">קומה <i>*</i></label><div class="ck-floor"><input id="f-floor" placeholder="מספר (0 = קרקע)" inputmode="numeric" value="${esc(v.floor || '')}"><button type="button" class="ck-chip" id="f-ground">קרקע</button></div><small class="ck-e" id="e-floor"></small></div>
+        </div>
+        <div class="ck-row">
+          ${field('entrance', 'כניסה', { opt: true, ph: 'למשל א (אם יש)', v: v.entrance })}
+          ${field('bcode', 'קוד לבניין', { opt: true, ph: 'אם יש', dir: 'ltr', v: v.bcode })}
+        </div>
+        ${field('dnote', 'הוראות הגעה לשליח', { opt: true, ph: 'למשל: הבניין מאחורי המכולת (לא חובה)', v: v.dnote })}
       </div>
       <div id="ck-pick" class="ck-paybox" hidden><p><b>איסוף עצמי מהחנות</b></p><p>${esc(SITE.address)}</p><p class="ck-small">נעדכן אתכם כשההזמנה מוכנה לאיסוף. שעות פעילות: א׳–ה׳ 09:00–16:00.</p></div>
       <div class="ck-f"><label for="f-notes">הערות להזמנה</label><textarea id="f-notes" rows="3" maxlength="300" placeholder="למשל: להתקשר לפני ההגעה">${esc(note())}</textarea></div>
@@ -170,6 +206,9 @@ function buildForm() {
   form.addEventListener('change', save);
   form.addEventListener('input', e => { if (e.target.id === 'f-notes') { try { sessionStorage.setItem('ps_note', e.target.value.slice(0, 300)); } catch (x) { /* ignore */ } } });
   form.addEventListener('submit', submit);
+  document.getElementById('f-private').addEventListener('change', e => { document.getElementById('ck-bld').hidden = e.target.checked; ['apt', 'floor'].forEach(k => { document.getElementById('e-' + k).textContent = ''; document.getElementById('f-' + k).classList.remove('bad'); }); save(); });
+  document.getElementById('f-ground').addEventListener('click', () => { const f = document.getElementById('f-floor'); f.value = 'קרקע'; f.classList.remove('bad'); document.getElementById('e-floor').textContent = ''; save(); });
+  loadCities();
   form.addEventListener('click', e => {
     const h = e.target.closest('.ck-sh'); if (h) { openAt(+h.parentNode.dataset.step); return; }
     const n = e.target.closest('[data-next]'); if (n) { const k = +n.dataset.next; if (validate(k)) openAt(k + 1); }
@@ -216,7 +255,7 @@ const val = id => { const el = document.getElementById('f-' + id); return el ? (
 function paintLines() {
   const set = (k, t) => { const el = document.getElementById('ln-' + k); if (el) el.textContent = t; };
   set('contact', openStep !== 1 && val('name') && val('phone') ? `${val('name')} · ${val('phone')}` : '');
-  set('ship', openStep !== 2 ? (method === 'pickup' ? 'איסוף עצמי' : val('address')) : '');
+  set('ship', openStep !== 2 ? (method === 'pickup' ? 'איסוף עצמי' : (val('street') && val('city') ? `${val('street')} ${val('house')}, ${val('city')}` : '')) : '');
 }
 function paintBag() { const n = Cart.count(); const b = document.getElementById('ck-bagn'); if (b) { b.textContent = n; b.style.display = n ? 'grid' : 'none'; } }
 
@@ -235,17 +274,24 @@ function refresh() {
   paintBag();
 }
 
-const E = { name: 'נא להזין שם מלא', phone: 'נא להזין מספר טלפון תקין', email: 'נא להזין כתובת דוא"ל תקינה', address: 'נא להזין כתובת מלאה, כולל עיר' };
+const E = { name: 'נא להזין שם מלא', phone: 'נא להזין מספר טלפון תקין', email: 'נא להזין כתובת דוא"ל תקינה',
+  city: 'נא לבחור עיר או יישוב מהרשימה', street: 'נא להזין שם רחוב (בלי מספר הבית)', house: 'נא להזין מספר בית (למשל 12 או 12א)',
+  apt: 'נא להזין מספר דירה, או לסמן "בית פרטי"', floor: 'נא להזין קומה (מספר, 0 או קרקע)' };
+const ADDR_KEYS = () => ['city', 'street', 'house'].concat(isPrivate() ? [] : ['apt', 'floor']);
 const STEP_FIELDS = { 1: ['name', 'phone', 'email'] };
 function bad(k) {
   if (k === 'name') return val('name').length < 2;
   if (k === 'phone') return !/^[0-9+\-\s()]{7,20}$/.test(val('phone')) || val('phone').replace(/\D/g, '').length < 9;
   if (k === 'email') return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'));
-  if (k === 'address') return val('address').length < 6;
+  if (k === 'city') return val('city').length < 2 || (CITIES && !CITIES.has(normCity(val('city'))));
+  if (k === 'street') return val('street').length < 2 || /^\d+$/.test(val('street')) || /\s\d{1,4}[א-ת]?$/.test(val('street'));
+  if (k === 'house') return !/^\d{1,4}\s?[א-ת]?$/.test(val('house'));
+  if (k === 'apt') return !/^[0-9א-תA-Za-z]{1,6}$/.test(val('apt'));
+  if (k === 'floor') return !/^(-?\d{1,2}|קרקע)$/.test(val('floor'));
   return false;
 }
 function validate(n) {
-  const keys = n === 2 ? (method === 'pickup' ? [] : ['address']) : (STEP_FIELDS[n] || []); let first = null;
+  const keys = n === 2 ? (method === 'pickup' ? [] : ADDR_KEYS()) : (STEP_FIELDS[n] || []); let first = null;
   keys.forEach(k => { const b = bad(k); document.getElementById('e-' + k).textContent = b ? E[k] : ''; document.getElementById('f-' + k).classList.toggle('bad', b); if (b && !first) first = k; });
   if (first) document.getElementById('f-' + first).focus();
   return !first;
@@ -262,7 +308,7 @@ async function submit(e) {
   const inv = document.getElementById('f-inv').checked ? { company: val('invname'), vat: val('invid').replace(/\D/g, '') } : null;
   if (inv && (inv.company.length < 2 || !/^\d{9}$/.test(inv.vat))) { document.getElementById('e-inv').textContent = 'נא להזין שם חברה ומספר ח.פ / ע.מ של 9 ספרות'; openAt(2); return; }
   const invNote = inv ? `חשבונית על שם: ${inv.company} · ח.פ/ע.מ ${inv.vat}\n` : '';
-  const body = { name: val('name'), phone: val('phone'), email: val('email'), delivery: method, address: method === 'pickup' ? '' : (val('address') + (val('apt') ? ' — ' + val('apt') : '')), notes: (invNote + packNotes() + val('notes')).slice(0, 300), items: mergedItems(), coupon: coupon ? coupon.code : undefined, invoice_company: inv ? inv.company : undefined, invoice_vat_id: inv ? inv.vat : undefined };
+  const body = { name: val('name'), phone: val('phone'), email: val('email'), delivery: method, address: method === 'pickup' ? '' : composeAddress(), notes: (invNote + packNotes() + val('notes')).slice(0, 300), items: mergedItems(), coupon: coupon ? coupon.code : undefined, invoice_company: inv ? inv.company : undefined, invoice_vat_id: inv ? inv.vat : undefined };
   const btn = document.getElementById('ck-go'), t = document.getElementById('ck-go-t'), err = document.getElementById('ck-err');
   busy = true; btn.disabled = true; t.textContent = 'שולחים…'; err.hidden = true;
   let res, d = {};
