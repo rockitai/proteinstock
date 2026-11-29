@@ -139,6 +139,8 @@ export default handler(['POST'], async (req, res) => {
         await sql('insert into order_items (order_id, product_id, title, unit_price, qty, line_total) values ($1,$2,$3,$4,$5,$6)',
           [o.id, l.product_id, l.title, l.unit_price, l.qty, l.line_total]);
       }
+      // the database marks the customer's abandoned cart recovered on insert; it is recovered only once this order is paid
+      await sql('update abandoned_checkouts set recovered_order = null, recovered_at = null where recovered_order = $1', [o.number]);
       return o;
     });
   } catch (e) {

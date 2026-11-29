@@ -10,6 +10,7 @@ import { q, one, db, isLive } from './_lib/db.js';
 import { json, readJson } from './_lib/http.js';
 import { adminEmail, customerEmail, setSession, sha256 } from './_lib/auth.js';
 import { cfg, orderPayload, deliver } from './_lib/order-webhook.js';
+import { syncCartRecovery } from './_lib/cart-recovery.js';
 
 const SB = { url: 'https://yplzliqpohqehypllxdq.supabase.co', key: 'sb_publishable_Gcr_7r00CovbMZj-tJin8g_Jp8B1JcB' };   // public key only
 // Which function and arguments: from the address itself (/api/rpc/<name>, /api/v1/<path>), or from the rewrite's ?fn=&name=&path=.
@@ -58,6 +59,7 @@ async function rpc(req, res) {
   let email = '';
   if (fn.who === 'admin') { email = await adminEmail(req); if (!email) return json(res, { message: 'unauthorized', code: '42501' }, 401); }
   if (fn.who === 'customer') email = customerEmail(req) || '';
+  if (name === 'admin_abandoned') await syncCartRecovery().catch((e) => console.error('cart recovery', e));   // fresh before the admin looks
   const names = Object.keys(fn.args).filter((a) => body[a] !== undefined);
   const vals = names.map((a) => (fn.args[a] === 'jsonb' ? JSON.stringify(body[a]) : body[a]));
   const call = `select public.${name}(${names.map((a, i) => `${a} => $${i + 1}::${fn.args[a]}`).join(', ')}) as r`;
