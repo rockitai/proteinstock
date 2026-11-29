@@ -5,6 +5,7 @@ import { q } from './_lib/db.js';
 import { json, readJson, handler } from './_lib/http.js';
 import { adminEmail } from './_lib/auth.js';
 import { flushWebhooks } from './_lib/order-webhook.js';
+import { syncCartRecovery } from './_lib/cart-recovery.js';
 
 const T = {
   products: {
@@ -186,6 +187,7 @@ export default handler(['POST'], async (req, res) => {
       if (!where.length) bad('filter_required');
       const rows = await q(`update ${ident(b.table)} set ${sets.join(',')} where ${where.join(' and ')}${retSql}`, params);
       if (b.table === 'orders') await flushWebhooks().catch((e) => console.error(e));   // an order marked paid goes to the stock system
+      if (b.table === 'orders') await syncCartRecovery().catch((e) => console.error('cart recovery', e));   // paid by hand / cancelled: abandoned carts follow
       return json(res, { data: ret ? rows : null });
     }
 
