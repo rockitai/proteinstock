@@ -132,7 +132,7 @@ async function boHome(opt = {}) {
   const [{ data, error }, inv, ab] = await Promise.all([
     boApi('summary', { from, to }),
     sb.from('products').select('quantity,low_stock_threshold,status').then(r => r, () => ({ data: null })),
-    (window.PSDB ? PSDB.rpc('admin_abandoned', { p: { show: 'open' } }) : Promise.resolve({ data: null })).catch(() => ({ data: null })),
+    (window.PSDB ? boAbOpenStats() : Promise.resolve({ data: null })).catch(() => ({ data: null })),
   ]);
   const body = document.getElementById('bo-body'); if (!body) return;
   if (error) { if (!silent) body.innerHTML = boError(error); return; }
@@ -626,6 +626,17 @@ async function boCoupon(code, back) {
 }
 
 /* ---------- abandoned carts (checkout drafts with phone/email that did not become an order) ---------- */
+/* dashboard tile: open carts = never ordered, or ordered and never paid (30+ minutes) */
+async function boAbOpenStats() {
+  const { data, error } = await PSDB.rpc('admin_abandoned', { p: { show: 'all' } });
+  if (error || !data) return { data: null };
+  const all = data.rows || [];
+  const nums = [...new Set(all.map(a => a.recovered_order).filter(Boolean))];
+  const paid = new Set();
+  if (nums.length) { const r = await sb.from('orders').select('number,status').in('number', nums); (r.data || []).forEach(o => { if (['paid', 'refunded', 'cancelled'].includes(o.status)) paid.add(o.number); }); }   // paid, or cancelled by the store
+  const open = all.filter(a => (!a.recovered_order || !paid.has(a.recovered_order)) && Date.now() - new Date(a.updated_at).getTime() > 30 * 60000);
+  return { data: { open: open.length, open_value: open.reduce((s, a) => s + Number(a.total || 0), 0) } };
+}
 async function boAbandoned() {
   setBar('abandoned', 'עגלות נטושות');
   document.getElementById('panel').classList.add('gray');
@@ -634,10 +645,22 @@ async function boAbandoned() {
   if (!window.PSDB) { R.innerHTML = boError('עגלות נטושות לא זמינות כרגע.'); return; }   // Supabase (legacy) or the server database (/api/rpc admin_abandoned)
   const show = BO.abShow || 'open';
   R.innerHTML = boLoading();
-  // "recovered" = carts the customer came back and bought: all carts, filtered here
-  const { data, error } = await PSDB.rpc('admin_abandoned', { p: { show: show === 'open' ? 'open' : 'all' } });
+  // The database marks a cart "recovered" as soon as an order is created from the same phone/email — even an order that
+  // was never paid. So: all carts, then the order of each "recovered" cart is checked; unpaid = still an open cart.
+  const { data, error } = await PSDB.rpc('admin_abandoned', { p: { show: 'all' } });
   if (error) { R.innerHTML = boError(error.message); return; }
-  const rows = (data.rows || []).filter(a => show !== 'recovered' || a.recovered_order);
+  const all = data.rows || [];
+  const nums = [...new Set(all.map(a => a.recovered_order).filter(Boolean))];
+  const ord = new Map();
+  if (nums.length) { const r = await sb.from('orders').select('id,number,status,total').in('number', nums); (r.data || []).forEach(o => ord.set(o.number, o)); }
+  all.forEach(a => { const o = a.recovered_order && ord.get(a.recovered_order); a.paidOrder = !!(o && ['paid', 'refunded'].includes(o.status)); a.unpaid = !!(a.recovered_order && !a.paidOrder && !(o && o.status === 'cancelled')); });   // cancelled by the store (tests etc.) = not an open cart
+  const oldEnough = a => Date.now() - new Date(a.updated_at).getTime() > 30 * 60000;
+  const isOpen = a => (!a.recovered_order || a.unpaid) && oldEnough(a);
+  data.open = all.filter(isOpen).length;
+  data.open_value = all.filter(isOpen).reduce((s, a) => s + Number(a.total || 0), 0);
+  data.recovered = all.filter(a => a.paidOrder).length;
+  data.recovered_value = all.filter(a => a.paidOrder).reduce((s, a) => s + Number((ord.get(a.recovered_order) || {}).total || 0), 0);
+  const rows = all.filter(a => show === 'all' || (show === 'recovered' ? a.paidOrder : isOpen(a)));
   const waText = a => `היי ${a.name ? a.name.split(' ')[0] : ''}, ראינו שהתחלת הזמנה בפרוטאין סטוק ולא סיימת 🙂\nהמוצרים מחכים לך בעגלה: ${(a.items || []).map(i => i.name ? i.name.split('|')[0].trim() : i.id).slice(0, 3).join(', ')}\nאפשר להשלים כאן: https://proteinstock.co.il/checkout\nצריך עזרה? אנחנו כאן.`;
   R.innerHTML = `<div class="bo-tiles bo-tiles4">
       <button class="bo-tile" data-ab-go="open"><span class="bo-tl">עגלות פתוחות</span><span class="bo-tv">${data.open}</span><span class="bo-ts">לא הושלמו 30+ דקות · לצפייה ←</span></button>
@@ -649,8 +672,8 @@ async function boAbandoned() {
       ${rows.map(a => `<tr data-ab-id="${esc(a.id)}"><td><div class="bo-name">${esc(a.name || '—')}</div><div class="mute" dir="ltr" style="text-align:end">${esc(a.phone || '')}${a.phone && a.email ? ' · ' : ''}${esc(a.email || '')}</div></td>
         <td><span class="bo-thumbs">${(a.items || []).slice(0, 4).map(i => { const p = typeof byId === 'function' ? null : null; return `<span class="mute">${esc((i.name || i.id).split('|')[0].trim().slice(0, 40))} ×${i.q}</span>`; }).join('<br>')}</span></td>
         <td class="num"><b>${boMoney(a.total)}</b></td><td class="mute bo-nw">${boWhen(a.updated_at)}</td>
-        <td>${a.recovered_order ? `<button class="badge paid bo-ab-ord" data-ab-order="${esc(a.recovered_order)}" title="פתיחת ההזמנה">הושלמה · <span dir="ltr">${esc(a.recovered_order)}</span> ←</button>` : a.contacted_at ? '<span class="badge pending">נשלחה תזכורת</span>' : '<span class="badge">פתוחה</span>'}</td>
-        <td class="bo-nw">${!a.recovered_order && a.phone ? `<a class="btn sm" data-wa="${esc(a.id)}" target="_blank" rel="noopener" href="${esc(boWa(a.phone) + '?text=' + encodeURIComponent(waText(a)))}">תזכורת בוואטסאפ</a>` : ''}${!a.recovered_order && a.email ? ` <a class="btn sm" data-wa="${esc(a.id)}" href="mailto:${esc(a.email)}?subject=${encodeURIComponent('העגלה שלך מחכה לך — פרוטאין סטוק')}&body=${encodeURIComponent(waText(a))}">מייל</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+        <td>${a.unpaid ? `<button class="badge pending bo-ab-ord" data-ab-order="${esc(a.recovered_order)}" title="פתיחת ההזמנה">הגיע לתשלום ולא שילם · <span dir="ltr">${esc(a.recovered_order)}</span> ←</button>${a.contacted_at ? ' <span class="badge pending">נשלחה תזכורת</span>' : ''}` : a.recovered_order ? `<button class="badge paid bo-ab-ord" data-ab-order="${esc(a.recovered_order)}" title="פתיחת ההזמנה">הושלמה · <span dir="ltr">${esc(a.recovered_order)}</span> ←</button>` : a.contacted_at ? '<span class="badge pending">נשלחה תזכורת</span>' : '<span class="badge">פתוחה</span>'}</td>
+        <td class="bo-nw">${(!a.recovered_order || a.unpaid) && a.phone ? `<a class="btn sm" data-wa="${esc(a.id)}" target="_blank" rel="noopener" href="${esc(boWa(a.phone) + '?text=' + encodeURIComponent(waText(a)))}">תזכורת בוואטסאפ</a>` : ''}${(!a.recovered_order || a.unpaid) && a.email ? ` <a class="btn sm" data-wa="${esc(a.id)}" href="mailto:${esc(a.email)}?subject=${encodeURIComponent('העגלה שלך מחכה לך — פרוטאין סטוק')}&body=${encodeURIComponent(waText(a))}">מייל</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="sp-empty">אין כרגע עגלות נטושות. עגלה נשמרת כשלקוח מזין טלפון או אימייל בקופה ולא מסיים הזמנה תוך 30 דקות.</p>'}</section>
     <p class="who">לקוח שחוזר וקונה עם אותו טלפון או אימייל מסומן אוטומטית כ"הושלמה". אירועי AddToCart ו-InitiateCheckout נשלחים גם לפייסבוק ולגוגל לקהלי רימרקטינג.</p>`;
   R.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => { BO.abShow = b.dataset.ab; boAbandoned(); });
