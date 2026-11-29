@@ -365,11 +365,16 @@ async function store(req, res) {
       set('tracking_number', tracking);
     }
     if (body.shipping_method !== undefined) set('shipping_method', body.shipping_method === null ? null : String(body.shipping_method).slice(0, 80));
+    // a line added to the order notes (e.g. a gift the sales bot promised) — appended, never replaces what the customer wrote
+    if (typeof body.notes_append === 'string' && body.notes_append.trim()) {
+      vals.push(body.notes_append.trim().slice(0, 300));
+      sets.push(`notes = concat_ws(chr(10), nullif(notes, ''), $${vals.length}::text)`);
+    }
     if (body.fulfillment_status !== undefined) {
       if (!FULFILL.includes(body.fulfillment_status)) return err(res, 400, 'bad_request', 'fulfillment_status must be one of ' + FULFILL.join(', '));
       set('fulfillment', body.fulfillment_status);
     } else if (tracking) set('fulfillment', 'shipped');   // a tracking number means it was handed to the courier
-    if (!sets.length) return err(res, 400, 'bad_request', 'send tracking_number, fulfillment_status or shipping_method');
+    if (!sets.length) return err(res, 400, 'bad_request', 'send tracking_number, fulfillment_status, shipping_method or notes_append');
     vals.push(number);
     const rows = await q(`update orders set ${sets.join(', ')} where number = $${vals.length} returning *`, vals);
     if (!rows.length) return err(res, 404, 'not_found', 'No order with this number.');
