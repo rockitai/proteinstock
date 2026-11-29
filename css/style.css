@@ -1026,3 +1026,4 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .ck-floor input{flex:1;min-width:0}
 .ck-chip{flex:none;height:50px;padding:0 14px;border:1px solid #ececec;border-radius:8px;background:#f6f6f6;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .ck-chip:hover{background:#ececec}
+#ck-lot[hidden],.ck-check[hidden]{display:none}
