@@ -563,3 +563,11 @@ button.bo-ab-ord:hover{text-decoration:underline}
 .bo-topp{min-width:0}
 .bo-topp>div{flex:1;min-width:0}
 .bo-topp .bo-pimg{width:44px;height:44px}
+
+/* mobile: the page itself never scrolls — only the panel does (fixes: after opening an order the top bar with the back arrow was pushed off-screen and could not be scrolled back) */
+@media screen and (max-width:820px){
+  html:has(body.sh){height:100%;overflow:hidden;overscroll-behavior:none}
+  body.sh{position:fixed;inset:0;height:auto;overflow:hidden;overscroll-behavior:none}
+  .sh-body{height:100vh;height:100dvh}
+  .sh-panel{height:100vh;height:100dvh;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+}
