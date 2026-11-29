@@ -214,7 +214,7 @@ function setBar(key, title, actions) {
   panel.classList.remove('gray'); document.getElementById('pane').classList.remove('wide');
   pb.innerHTML = `<button class="burger" id="burger" aria-label="תפריט">☰</button><span class="pb-i">${ICO[key] || ''}</span><span class="pb-t" id="pb-t">${esc(title)}</span><span class="pb-s"></span><span class="pb-a">${actions || ''}</span>`;
   document.getElementById('burger').onclick = () => { document.getElementById('nav').classList.add('open'); document.getElementById('nbd').classList.add('open'); };
-  panel.scrollTop = 0;
+  panel.scrollTop = 0; if (window.scrollY) window.scrollTo(0, 0);
 }
 async function enter(session) {
   const { data, error } = await sb.from('admins').select('email').limit(1);
