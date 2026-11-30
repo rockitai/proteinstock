@@ -180,6 +180,7 @@ function layout(active){
    Runs only where the viewer runtime (window.claude) exists. Edits live in the shared db as small
    per-product override documents, so several people can change different products at once. */
 const BASE = PRODUCTS.map(p => ({...p}));
+const PINNED = ['jkos5i'];   // shown first in product lists (new Applied Nutrition mix pack, 30.11.2026)
 /* Payment: when an Editor enables it, the cart gets a link to the provider's hosted payment page (no card data touches this site). */
 function paintPay(){
   const a = document.getElementById('d-pay'), n = document.getElementById('d-paynote'); if(!a || !n) return;
@@ -287,6 +288,7 @@ async function remoteCatalog(){
       p.img = 'img/protein-stock-sports-nutrition-e-commerce-logo.webp';
       apply(p, x, true); BASE.push(p);
     });
+    for(const id of [...PINNED].reverse()){ const i = BASE.findIndex(p => p.id === id); if(i > 0) BASE.unshift(BASE.splice(i, 1)[0]); }   // featured products first
     try{   // storefront texts edited in the admin (top bar)
       const c = await apiRead('site_settings', 'value', [['eq','key','content']]);
       if(c){ LIVE.banner = (c[0] && c[0].value && typeof c[0].value.topbar === 'string') ? c[0].value.topbar : ''; }
