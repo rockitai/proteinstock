@@ -1034,7 +1034,7 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .fpay>span:first-child{margin-inline-end:4px}
 .pm{display:inline-grid;place-items:center;height:36px;min-width:64px;padding:0 10px;background:#fff;border:1px solid #d9dee8;border-radius:8px;color:#16243d}
 .pm svg{height:24px;width:auto;display:block;direction:ltr;unicode-bidi:isolate}
-.pm-isra{font-weight:800;font-size:.95rem;color:#0a3f8f;letter-spacing:.2px}
+.pm-isra svg{height:18px}
 /* bigger header search (31.11) */
 @media (min-width:1181px){.hsearch{max-width:440px}.nav a,.nav button{padding:0 9px}.header .wrap{gap:16px}}
 .hsearch input{padding-block:11px}
