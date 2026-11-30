@@ -119,6 +119,10 @@
 .pop-trust .tc small{font-size:.86rem;line-height:1.45;color:#4a5872}
 .pop-trust .ti{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:linear-gradient(160deg,#e3f2ff,#c4e2ff);color:#0d6fd8;margin-bottom:4px}
 .pop-trust .ti svg{width:30px;height:30px}
+.pop-trust .tpay{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin-top:24px;font-weight:700}
+.pop-trust .tpay .pm{border-color:transparent;box-shadow:0 4px 12px rgba(4,30,80,.25)}
+.pop-trust .tnote{font-size:.82rem;opacity:.85;margin:14px auto 0}
+.pop-trust .tnote a{text-decoration:underline}
 .pop-trust .tl{display:inline-flex;align-items:center;gap:10px;margin-top:26px;font-weight:700;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 20px 9px 12px}
 .pop-trust .tl:hover{background:rgba(255,255,255,.22)}
 .pop-trust .tl .ti{width:32px;height:32px;margin:0;background:#fff}
