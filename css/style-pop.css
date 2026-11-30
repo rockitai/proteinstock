@@ -1053,3 +1053,30 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
   .nav>a,.nav .has-menu>a,.nav .has-menu .menu a{border-bottom:1px solid var(--border)}
   .nav>a:last-child{border-bottom:0}
 }
+
+/* ===== pop product card (1.12): flavour-coloured burst behind the product, yellow/blue tag pills, heart, bold protein ===== */
+.pcard{--fc:#1f5bff;--fc2:#6fb8ff;border:0;border-radius:22px;box-shadow:0 6px 18px -8px rgba(10,25,41,.35);overflow:hidden}
+.fl-caramel{--fc:#ff6a00;--fc2:#ffc04d}.fl-nuts{--fc:#1fa800;--fc2:#a8f04a}.fl-cookie{--fc:#ff1493;--fc2:#ff8ad0}
+.fl-fruit{--fc:#e8003d;--fc2:#ff7a9a}.fl-white{--fc:#00a8e8;--fc2:#9fe6ff}.fl-coffee{--fc:#8a4a12;--fc2:#e0a060}
+.fl-choc{--fc:#1f4fff;--fc2:#7fb0ff}.fl-mix{--fc:#7b1fe8;--fc2:#d08bff}.fl-plain{--fc:#00a3a3;--fc2:#7fe6e0}
+.pimg{border-bottom:0;background:radial-gradient(circle at 50% 45%,var(--fc2) 0%,var(--fc) 62%,color-mix(in srgb,var(--fc) 80%,#000) 100%);overflow:hidden}
+.pimg::before{content:"";position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.16) 0 6deg,transparent 6deg 18deg);pointer-events:none}
+.pimg img{position:relative;padding:10%;mix-blend-mode:multiply;filter:saturate(1.08)}
+.pcard.is-cut .pimg img{mix-blend-mode:normal;padding:8%;filter:drop-shadow(0 12px 14px rgba(0,0,0,.35))}
+.ptags{top:12px;inset-inline-start:12px;z-index:2}
+.ptags .tag{font-size:.8rem;font-weight:800;padding:4px 12px;border-radius:999px;background:#ffe600;color:#1a1a1a;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.ptags .tag+.tag{background:#1f4fff;color:#fff}
+.ptags .tag.sale{background:#ff1f4b;color:#fff}.ptags .tag.out{background:#1a1a1a;color:#fff}
+.like{position:absolute;top:10px;inset-inline-end:10px;z-index:3;min-width:40px;height:40px;padding:0 9px;border-radius:999px;background:#fff;display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 3px 8px rgba(0,0,0,.2);color:#1a1a1a;font-weight:800;font-size:.85rem}
+.like svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.like.on{color:#ff1f4b}.like.on svg{fill:#ff1f4b;stroke:#ff1f4b}
+.like .lc:empty{display:none}
+.like.pop svg{animation:likepop .35s ease}
+@keyframes likepop{40%{transform:scale(1.35)}}
+.pbrand{font-size:.9rem;color:#1f4fff}
+.pname{color:#1a1a1a;font-weight:600}
+.pprot{align-self:flex-start;display:inline-flex;align-items:baseline;gap:5px;margin-top:4px;padding:5px 14px;border-radius:999px;background:linear-gradient(135deg,#ffe600,#ffc400);color:#1a1a1a;font-weight:800;font-size:.95rem;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.pprot b{font-size:1.35rem;font-weight:900;line-height:1}
+.price{font-size:1.45rem;font-weight:900;color:#1f4fff}
+.add{border-radius:12px;background:#1f4fff;width:46px;height:42px}
+@media(max-width:600px){.pprot{font-size:.82rem;padding:4px 10px}.pprot b{font-size:1.15rem}.like{min-width:34px;height:34px}.ptags .tag{font-size:.72rem;padding:3px 9px}}
