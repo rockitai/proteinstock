@@ -126,15 +126,17 @@ const FLAVOURS=[
 ];
 const flavourOf=p=>{ const t=(p.title||p.name||''); for(const [k,re] of FLAVOURS) if(re.test(t)) return k; return 'plain'; };
 /* products cut out on a transparent background (ChatGPT, text checked against the original) live in img/pc/<id>.webp */
-const CUT_IMG=new Set([]);
+const CUT_IMG=new Set(['0fswlm','0k7r7a','2n052s','3o7nip','3wvtn8','4k5aj5','57yf4w','5g4sp7','abm5zw','airpzb','dwu0pp','dyh8uv','frraw9','h9umx1','hfygfs','nho05h','sp0qrj','tsn2s9','tt5tk9','uvfrli','vdx2p0','vlmmh5','w7pq7z','wu794d','yakth3','ysom9e','z6ei7d','zmr5rv','zwjee9']);
+/* products whose site image is already a full designed picture (mix packs): shown edge to edge, no blend */
+const FULL_IMG=new Set(['0zpa50','s5r79f']);
 const LIKES={ mine:(()=>{try{return new Set(JSON.parse(localStorage.getItem('ps_likes')||'[]'))}catch(e){return new Set()}})(), counts:{} };
 function card(p){
   const tags=[]; if(p.out) tags.push('<span class="tag out">אזל מהמלאי</span>'); if(p.sale) tags.push(`<span class="tag sale">${p.pct}%- הנחה</span>`);
   p.tags.slice(0,2).forEach(t=>tags.push(`<span class="tag">${esc(t)}</span>`));
-  const fl=flavourOf(p), cut=CUT_IMG.has(p.id), src=cut?`img/pc/${p.id}.webp`:thumb(p.img);
+  const fl=flavourOf(p), cut=CUT_IMG.has(p.id), full=FULL_IMG.has(p.id), src=cut?`img/pc/${p.id}.webp`:thumb(p.img);
   const liked=LIKES.mine.has(p.id), n=LIKES.counts[p.id]||0;
   const prot=p.protein?`<span class="pprot"><b>${p.protein}</b> גרם חלבון</span>`:'';
-  return `<article class="pcard fl-${fl}${cut?' is-cut':''}${p.out?' is-out':''}"><a class="pimg" href="${purl(p.id)}" aria-label="${esc(p.name)}"><img src="${src}"${cut?'':` srcset="${thumb(p.img)} 400w, ${p.img} 800w" sizes="(max-width:600px) 46vw, 280px"`} alt="${esc(p.name)}" loading="lazy" decoding="async" width="400" height="400"><div class="ptags">${tags.join('')}</div></a>
+  return `<article class="pcard fl-${fl}${cut?' is-cut':''}${full?' is-full':''}${p.out?' is-out':''}"><a class="pimg" href="${purl(p.id)}" aria-label="${esc(p.name)}"><img src="${src}"${cut?'':` srcset="${thumb(p.img)} 400w, ${p.img} 800w" sizes="(max-width:600px) 46vw, 280px"`} alt="${esc(p.name)}" loading="lazy" decoding="async" width="400" height="400"><div class="ptags">${tags.join('')}</div></a>
   <button class="like${liked?' on':''}" type="button" data-like="${p.id}" aria-pressed="${liked}" aria-label="אהבתי: ${esc(p.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg><span class="lc">${n?n:''}</span></button>
   <div class="pbody"><span class="pbrand">${esc(p.brand)}</span><a class="pname" href="${purl(p.id)}">${esc(p.name)}</a>${prot}
   <div class="pfoot"><span class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</span>

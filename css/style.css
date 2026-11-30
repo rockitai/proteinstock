@@ -1080,3 +1080,15 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .price{font-size:1.45rem;font-weight:900;color:#1f4fff}
 .add{border-radius:12px;background:#1f4fff;width:46px;height:42px}
 @media(max-width:600px){.pprot{font-size:.82rem;padding:4px 10px}.pprot b{font-size:1.15rem}.like{min-width:34px;height:34px}.ptags .tag{font-size:.72rem;padding:3px 9px}}
+
+/* flavour backgrounds with matching ingredients around the edges (ChatGPT, no text) behind the cut-out packs */
+.fl-caramel .pimg{background:url(../img/fbg/caramel.webp) center/cover,#ff7a00}
+.fl-nuts .pimg{background:url(../img/fbg/nuts.webp) center/cover,#3ac000}
+.fl-cookie .pimg{background:url(../img/fbg/cookie.webp) center/cover,#ff1493}
+.fl-fruit .pimg{background:url(../img/fbg/fruit.webp) center/cover,#e8003d}
+.fl-white .pimg{background:url(../img/fbg/white.webp) center/cover,#19b5ff}
+.fl-choc .pimg{background:url(../img/fbg/choc.webp) center/cover,#1f4fff}
+.fl-mix .pimg{background:url(../img/fbg/mix.webp) center/cover,#7b1fe8}
+.fl-caramel .pimg::before,.fl-nuts .pimg::before,.fl-cookie .pimg::before,.fl-fruit .pimg::before,.fl-white .pimg::before,.fl-choc .pimg::before,.fl-mix .pimg::before{display:none}
+.pcard.is-cut .pimg img{padding:13%}
+.pcard.is-full .pimg img{mix-blend-mode:normal;padding:0;object-fit:cover}
