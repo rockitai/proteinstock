@@ -39,7 +39,7 @@
 .pop-hero:hover .hp .h4{transform:rotate(-6deg) scale(1.03)}
 
 /* category tiles */
-.pop-tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:16px}
+.pop-tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:16px}
 .pop-tile{--c1:#ff8a00;--c2:#ffb347;border-radius:18px;aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:10px;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .15s}
 .pop-tile:hover{transform:translateY(-4px) rotate(-1deg)}
 .pop-tile .pics{position:absolute;inset:8% 6% 26% 6%;display:flex;justify-content:center;align-items:flex-end}
@@ -146,7 +146,6 @@
 @media (max-width:560px){
   .pop-promos .pop-promo,.pop-promos .pop-promo+.pop-promo{padding-inline:16px}
   .pop-tiles{grid-template-columns:repeat(2,1fr)}
-  .pop-tiles .pop-tile:last-child{grid-column:1/-1;aspect-ratio:2/1}
   .pop-promo{grid-template-columns:1fr;text-align:center}
   .pop-promo .pp{height:170px;max-width:320px;width:100%;margin-inline:auto}
   .pop-trust .tg{grid-template-columns:repeat(2,1fr);gap:10px}
@@ -188,7 +187,7 @@
 .pop-tile .p20{position:relative;display:inline-block;font-size:.82em;margin-inline-end:1.05em;margin-top:.5em}
 .pop-tile .p20 .arm{position:absolute;left:calc(100% - .5em);bottom:.02em;width:1.55em;height:auto;z-index:-1;transform:rotate(-3deg);filter:none}
 .t-p20 .big{inset:0 0 26% 0}
-@media (max-width:560px){.pop-tiles .pop-tile:last-child .lbl{font-size:clamp(.8rem,4.6cqw,1.6rem)}}
+@media (max-width:560px){}
 
 /* 30.11 #3: splash photo backgrounds on the category tiles (same art as the current home cards), sharp colours */
 .pop-tile.splash::before,.pop-tile.splash::after{display:none}
@@ -209,3 +208,8 @@
 .pop-hero .hp .h6{width:44%;bottom:-2%;right:-50%;z-index:3;transform:rotate(6deg)}
 .pop-hero:hover .hp .h6{transform:rotate(8deg) scale(1.04)}
 @media (max-width:900px){.pop-hero .hp .h6{width:32%;right:31%;bottom:-2%}.pop-hero .hp .h5{width:38%;left:0;bottom:-6%}}
+/* 6th tile: protein oats (cup with golden syrup dripping, ChatGPT from the product cutout) */
+.t-oats.splash{--c1:#00a3a3;background-image:url(../img/cats/oats.webp);background-color:#00b3b0}
+.pop-tile .pics.cup{padding:6% 12% 0}
+.pop-tile .pics.cup img{height:100%;width:auto;max-width:100%}
+.t-p20 .big{font-size:clamp(1.6rem,31cqw,6rem)}
