@@ -5,118 +5,83 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>אבקות חלבון מובילות במחיר השקה — פרוטאין סטוק - PROTEIN STOCK</title>
 <meta name="description" content="אבקות חלבון, חטיפי חלבון, משקאות חלבון ומשקאות אנרגיה מהמותגים המובילים בעולם — Snickers, Mars, Warrior, Monster ועוד. משלוח מהיר לכל הארץ.">
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/pop.css?v=1">
 </head>
 <body>
-<main id="main">
-  <section class="hero" style="padding:0">
-    <div class="hero-text">
-      <span class="chip">🚀 מחירי השקה — לזמן מוגבל</span>
-      <h1>תדלק את הגוף. <em>תנצח</em> כל אימון.</h1>
-      <p>חטיפי חלבון, משקאות ותוספי תזונה מהמותגים הגדולים בעולם — מיובאים ישירות לישראל, במחירים שלא תמצאו בשום מקום אחר.</p>
-      <div class="cta"><a class="btn btn-primary" href="products">לקטלוג המוצרים</a><a class="btn btn-ghost" href="global-brands">המותגים שלנו</a></div>
-    </div>
-    <div class="hero-img" role="img" aria-label="חטיפי חלבון Snickers HI Protein"></div>
-  </section>
-
-  <div class="benefits"><div class="wrap"><span>משלוחים לכל הארץ</span><span>מותגים מובילים</span><span>רוב המוצרים בכשרות</span></div></div>
-
-  <nav class="catband" aria-label="קטגוריות"><div class="wrap"><div class="catband-row" id="catband"></div><div class="brand-strip top" id="brandtop" aria-label="מותגים"></div></div></nav>
-
-  <section>
-    <div class="wrap">
-      <div class="sec-head"><div><h2>מוצרים מומלצים</h2><p>הנמכרים ביותר אצלנו — במחיר השקה.</p></div><a class="link-arrow" href="products">צפה בכל המוצרים ←</a></div>
-      <div class="grid" id="featured"></div>
-    </div>
-  </section>
-
-  <section class="campaign">
-    <div class="wrap">
-      <div class="campaign-card">
-        <h2>פרוטאין סטוק — מותגים מהעולם</h2>
-        <p>אבקות חלבון, חטיפי אנרגיה ומשקאות מהמותגים המובילים בעולם — איכות בינלאומית, משלוח מהיר מישראל, במחיר המשתלם ביותר.</p>
-        <div class="row"><a class="btn btn-primary" href="global-brands">לכל המותגים</a><a class="btn btn-ghost" href="contact">צור קשר</a></div>
+<main id="main" class="pop">
+  <a class="pop-bar" href="newsletter">🎁 הצטרפו לניוזלטר וקבלו <b>25% הנחה</b> על כל האתר ←</a>
+  <div class="wrap">
+    <a class="pop-hero burst" id="hero" href="products" aria-label="מארז מיקס בא לי לטעום הכל">
+      <div class="ht">
+        <h1>בא לי<span>לטעום הכל!</span></h1>
+        <p>מארז מיקס של 12 חטיפים ועוגיות חלבון<br><span dir="ltr">Snickers · Mars · M&amp;M's Hi Protein</span></p>
+        <span class="pop-chip">15–20 גרם חלבון בכל יחידה</span><br>
+        <span class="pop-cta">למארז המיקס ←</span>
       </div>
-      <div class="campaign-img" role="img" aria-label="חטיפי Snickers HI Protein"></div>
-    </div>
-  </section>
-
-  <section class="sec-soft">
-    <div class="wrap">
-      <div class="sec-head"><div><h2>הקטגוריות המובילות</h2><p>מבניית מסת שריר ועד חטיף חלבון מהיר — כל מה שצריך במקום אחד.</p></div><a class="link-arrow" href="products">לכל המוצרים ←</a></div>
-      <div class="cats" id="cats"></div>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap">
-      <div class="sec-head" style="justify-content:center;text-align:center"><div><h2>המותגים הבינלאומיים שאתם מכירים ואוהבים</h2><p style="margin-inline:auto">השמות הגדולים בעולם תזונת הספורט — חטיפים, משקאות ואבקות ממיטב היצרנים הגלובליים.</p></div></div>
-      <div class="brands-grid" id="brands"></div>
-    </div>
-  </section>
-
-  <section class="sec-soft">
-    <div class="wrap">
-      <div class="sec-head"><div><h2>למה לבחור בפרוטאין סטוק?</h2></div></div>
-      <div class="why">
-        <div class="why-card"><svg class="why-ic why-stamp" viewBox="-8 -8 116 116" aria-hidden="true"><defs><filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/></filter></defs><g filter="url(#ink)" transform="rotate(-12 50 50)"><polygon points="50.0,4.0 55.4,9.4 61.9,5.6 65.7,12.1 73.0,10.2 75.0,17.5 82.5,17.5 82.5,25.0 89.8,27.0 87.9,34.3 94.4,38.1 90.6,44.6 96.0,50.0 90.6,55.4 94.4,61.9 87.9,65.7 89.8,73.0 82.5,75.0 82.5,82.5 75.0,82.5 73.0,89.8 65.7,87.9 61.9,94.4 55.4,90.6 50.0,96.0 44.6,90.6 38.1,94.4 34.3,87.9 27.0,89.8 25.0,82.5 17.5,82.5 17.5,75.0 10.2,73.0 12.1,65.7 5.6,61.9 9.4,55.4 4.0,50.0 9.4,44.6 5.6,38.1 12.1,34.3 10.2,27.0 17.5,25.0 17.5,17.5 25.0,17.5 27.0,10.2 34.3,12.1 38.1,5.6 44.6,9.4" fill="none" stroke="#1f9d55" stroke-width="3.2" stroke-linejoin="round"/><circle cx="50" cy="50" r="33" fill="none" stroke="#1f9d55" stroke-width="2.4"/><circle cx="50" cy="50" r="29" fill="none" stroke="#1f9d55" stroke-width="1.2" stroke-dasharray="2 2.4"/><text x="50" y="59" text-anchor="middle" font-size="25" font-weight="900" fill="#1f9d55" font-family="Heebo,Arial,sans-serif">מקור</text><text x="50" y="35" text-anchor="middle" font-size="8" fill="#1f9d55">★ ★ ★</text><text x="50" y="74" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f9d55" letter-spacing=".6">ORIGINAL</text></g><g fill="#1f9d55"><circle cx="97" cy="20" r="2.6"/><circle cx="103" cy="28" r="1.4"/><circle cx="2" cy="80" r="2.2"/><circle cx="-4" cy="72" r="1.2"/><circle cx="86" cy="101" r="1.8"/><circle cx="14" cy="-2" r="1.5"/><ellipse cx="104" cy="58" rx="2.6" ry="1.2" transform="rotate(30 104 58)"/></g></svg><h3>מותגים מקוריים בלבד</h3><p>אנחנו מייבאים רק מותגים מובילים כמו Snickers, Mars, Warrior ו-Monster. כל מוצר נבחר בקפידה, עם טריות מובטחת.</p></div>
-        <div class="why-card"><svg class="why-ic" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1f9d55"/><circle cx="32" cy="32" r="30" fill="none" stroke="#17824a" stroke-width="2"/><path d="M18 33.5l9.5 9.5L46.5 22" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>קנייה מהירה ופשוטה</h3><p>ממשק נקי, הזמנה בכמה לחיצות, משלוח מהיר עד הבית ושירות לקוחות זמין לכל שאלה.</p></div>
-        <div class="why-card"><svg class="why-ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M34.6 5H55a4 4 0 0 1 4 4v20.4a4 4 0 0 1-1.2 2.8L31.2 58.8a4 4 0 0 1-5.6 0L5.2 38.4a4 4 0 0 1 0-5.6L31.8 6.2A4 4 0 0 1 34.6 5z" fill="#1565c0"/><circle cx="47.5" cy="16.5" r="4.2" fill="#fff"/><text x="29" y="41" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" font-family="Arial,sans-serif" transform="rotate(-45 29 34)">₪</text></svg><h3>מחיר הוגן כבר מהמוצר הראשון</h3><p>אין צורך לקנות בכמויות כדי ליהנות ממחיר משתלם. רוב המוצרים מגיעים עם כשרות — פרטים בעמוד המוצר.</p></div>
-        <div class="why-card"><svg class="why-ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 28v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#0b2545" stroke-width="6" stroke-linecap="round"/><defs><linearGradient id="lockgold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc24a"/><stop offset="1" stop-color="#e8890c"/></linearGradient></defs><rect x="11" y="27" width="42" height="32" rx="7" fill="url(#lockgold)"/><rect x="11" y="27" width="42" height="32" rx="7" fill="none" stroke="#c97406" stroke-width="1.5"/><circle cx="32" cy="40.5" r="4.6" fill="#fff"/><rect x="30" y="42" width="4" height="9" rx="2" fill="#fff"/></svg><h3>קנייה בטוחה ותשלום מאובטח</h3><p>התשלום מתבצע בדף סליקה מאובטח של PayPlus, בחיבור מוצפן. פרטי האשראי לא נשמרים אצלנו, ומקבלים חשבונית מס קבלה במייל.</p></div>
+      <div class="hp" aria-hidden="true">
+        <img class="h1" src="img/pop/ls_snk_hazel.webp" alt="" width="900" height="263">
+        <img class="h2" src="img/pop/mm_bar.webp" alt="" width="900" height="284">
+        <img class="h3" src="img/pop/ck_mars.webp" alt="" width="500" height="500">
       </div>
-    </div>
-  </section>
+    </a>
 
-  <section class="contact-band">
-    <div class="wrap">
-      <h2>מוכנים להרגיש את ההבדל?</h2>
-      <p>שאלה על חטיפי חלבון, משקאות או תוספים? נחזור אליכם עם הכוונה מקצועית.</p>
-      <a class="btn btn-primary" href="contact">דברו איתנו</a>
-    </div>
-  </section>
+    <nav class="pop-tiles" aria-label="קטגוריות">
+      <a class="pop-tile burst t-snacks" href="category/protein-snacks"><span class="pics wide"><img src="img/pop/wc_caramel.webp" alt="" loading="lazy"><img src="img/pop/ls_snk_hazel.webp" alt="" loading="lazy"></span><span class="lbl"><i>▶</i>חטיפי חלבון</span></a>
+      <a class="pop-tile burst t-cookies" href="category/protein-cookies"><span class="pics"><img src="img/pop/ck_snk.webp" alt="" loading="lazy"><img src="img/pop/ck_mars.webp" alt="" loading="lazy"></span><span class="lbl"><i>▶</i>עוגיות חלבון</span></a>
+      <a class="pop-tile burst t-drinks" href="category/protein-beverages"><span class="pics"><img src="img/pop/ufit_choc.webp" alt="" loading="lazy"><img src="img/pop/ufit_straw.webp" alt="" loading="lazy"><img src="img/pop/ufit_caramel.webp" alt="" loading="lazy"><img src="img/pop/ufit_white.webp" alt="" loading="lazy"></span><span class="lbl"><i>▶</i>משקאות חלבון</span></a>
+      <a class="pop-tile burst t-energy" href="category/energy-drinks"><span class="pics"><img src="img/pop/can_pacific.webp" alt="" loading="lazy"><img src="img/pop/can_rio.webp" alt="" loading="lazy"><img src="img/pop/can_punk.webp" alt="" loading="lazy"></span><span class="lbl"><i>▶</i>משקאות אנרגיה</span></a>
+      <a class="pop-tile burst t-p20" href="category/over-20g-protein"><span class="big" dir="ltr">20G+</span><span class="lbl"><i>▶</i>מעל 20 גרם חלבון</span></a>
+    </nav>
 
-  <section class="newsband">
-    <div class="wrap">
-      <div class="band">
-        <h2>הירשמו לניוזלטר וקבלו 30% הנחה</h2>
-        <p>קוד הקופון נשלח אליכם במייל וב-SMS מיד אחרי ההרשמה. בלי ספאם — רק מבצעים ומוצרים חדשים.</p>
-        <iframe class="news-at" src="https://proteinstock.activetrail.biz/newsletter-form" title="הרשמה לניוזלטר" loading="lazy"></iframe>
-      </div>
+    <div class="pop-promos">
+      <a class="pop-promo burst p-applied" href="category/creatine-and-nutritional-supplements">
+        <div><span class="brand">APPLIED NUTRITION</span><h2>קריאטין גאמיז</h2><p>3 גרם קריאטין מונוהידראט למנה · 2 טעמים</p><span class="go">לקריאטין ←</span></div>
+        <div class="pp" aria-hidden="true"><img src="img/pop/gum_black.webp" alt="" loading="lazy"><img src="img/pop/gum_blue.webp" alt="" loading="lazy"></div>
+      </a>
+      <a class="pop-promo burst p-raw" href="products?q=FLAPJACK">
+        <div><span class="brand">WARRIOR</span><h2>RAW Protein Flapjack</h2><p>20–21 גרם חלבון בחטיף · 5 טעמים</p><span class="go">לכל הטעמים ←</span></div>
+        <div class="pp" aria-hidden="true"><img src="img/pop/fj_brownie.webp" alt="" loading="lazy"><img src="img/pop/fj_pbcup.webp" alt="" loading="lazy"><img src="img/pop/fj_cookies.webp" alt="" loading="lazy"><img src="img/pop/fj_cranberry.webp" alt="" loading="lazy"></div>
+      </a>
     </div>
-  </section>
+
+    <div class="pop-head"><h2>המותגים המובילים שלנו</h2></div>
+    <div class="pop-brands" id="brands"></div>
+
+    <div class="pop-head"><h2>🔥 הכי נחטפים אצלנו</h2></div>
+    <div class="pop-rail"><button class="arr prev" type="button" aria-label="הקודם">›</button><div class="rail grid" id="featured"></div><button class="arr next" type="button" aria-label="הבא">‹</button></div>
+
+    <a class="pop-news burst" href="newsletter">
+      <div><span class="n1">הצטרפו לניוזלטר וקבלו</span><span class="n2">25% הנחה</span><span class="n3">על כל האתר – קוד הקופון נשלח במייל וב-SMS מיד אחרי ההרשמה ←</span></div>
+      <div class="env" aria-hidden="true"><span>%</span></div>
+    </a>
+
+    <div class="pop-trust">
+      <a href="contact"><span class="ic">🎧</span>שירות לקוחות זמין</a>
+      <a href="shipping-policy"><span class="ic">🚚</span>משלוחים לכל הארץ</a>
+      <a href="global-brands"><span class="ic">⭐</span>מותגים מקוריים בלבד</a>
+      <a href="why-protein-stock"><span class="ic">🔒</span>תשלום מאובטח</a>
+      <a href="products"><span class="ic">✡️</span>רוב המוצרים בכשרות</a>
+    </div>
+  </div>
 </main>
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/app.js"></script>
 <script>
 layout('home');
-document.getElementById('catband').innerHTML=SHOP_CATS.map(c=>`<a class="chip-btn" href="category/${c.id}">${c.name}</a>`).join('');
-/* brand logos, scrolling, right under the categories (Niv 24.11); the brands section further down stays a grid */
-document.getElementById('brandtop').innerHTML=BRAND_ORDER.filter(b=>BRAND_LOGOS[b]).map(b=>brandTile(b,'brand-tile sm')).join('');
-/* category cards: faded photos of products from that category behind the text (the text side stays white) */
-/* candy-store backgrounds (made with ChatGPT for these cards: splash on the left, calm space on the right for the text) */
-const CAT_ART={'over-20g-protein':['protein20','#0d47c9'],'protein-snacks':['snacks','#e35a00'],'protein-cookies':['cookies','#d0106e'],'protein-beverages':['drinks','#7a12c9']};
-const CAT_TINT={'over-20g-protein':['#e6effb','#1565c0'],'protein-snacks':['#fdeedd','#c2610c'],'protein-cookies':['#f5ebe0','#8a5a2b'],'protein-beverages':['#fbe7ef','#b0306a'],'energy-drinks':['#e9f6e7','#2e7d32'],_:['#eef2f7','#0b2545']};
-function paintCats(){
-  document.getElementById('cats').innerHTML=SHOP_CATS.slice(0,4).map(c=>{
-    const imgs=[]; const seen=new Set();
-    for(const p of PRODUCTS){ if(imgs.length>=3) break; if(!p.img||p.out||!inCat(p,c.id)) continue; const k=p.brand||p.id; if(seen.has(k)&&PRODUCTS.length>imgs.length*4) continue; seen.add(k); imgs.push(thumb(p.img)); }
-    const art = CAT_ART[c.id];
-    if (art) return `<a class="cat cat3" href="category/${c.id}" style="--bg:url('/img/cats/${art[0]}.webp');--accent:${art[1]}"><div class="cat-txt"><h3>${c.name}</h3><p>${c.desc}</p><span class="go">לכל המוצרים ←</span></div></a>`;
-    const tint = CAT_TINT[c.id] || CAT_TINT._;
-    return `<a class="cat cat2" href="category/${c.id}" style="--tint:${tint[0]};--accent:${tint[1]}"><div class="cat-txt"><div class="ic" aria-hidden="true">${c.icon}</div><h3>${c.name}</h3><p>${c.desc}</p><span class="go">לכל ה${c.name}</span></div>${imgs.length?`<div class="cat-pic" aria-hidden="true">${imgs.slice(0,2).map(u=>`<img src="${u}" alt="" loading="lazy">`).join('')}</div>`:''}</a>`;
-  }).join('');
-}
+document.getElementById('hero').href = purl('0zpa50');
+document.getElementById('brands').innerHTML = BRAND_ORDER.filter(b=>BRAND_LOGOS[b]).map(b=>brandTile(b)).join('');
 function paintHome(){
-  paintCats();
-  const feat=['0zpa50','s5r79f','nho05h','vdx2p0','5g4sp7','wu794d','euudrs','24lhib'].map(byId).filter(Boolean);
-  document.getElementById('featured').innerHTML=feat.map(card).join('');
+  const feat=['0zpa50','nho05h','wu794d','5g4sp7','vdx2p0','abm5zw','24lhib','s5r79f','euudrs','jkos5i'].map(byId).filter(p=>p&&!p.out);
+  document.getElementById('featured').innerHTML = feat.map(card).join('');
 }
 paintHome(); window.__rerender=paintHome; if(window.__liveReady) paintHome();
-document.getElementById('brands').innerHTML=BRAND_ORDER.filter(b=>BRAND_LOGOS[b]).map(b=>brandTile(b)).join('');
-/* newsletter: the ActiveTrail form above (same list and automation as the old site) */
+const rail=document.getElementById('featured');
+document.querySelector('.pop-rail .prev').onclick=()=>rail.scrollBy({left:rail.clientWidth*.8,behavior:'smooth'});
+document.querySelector('.pop-rail .next').onclick=()=>rail.scrollBy({left:-rail.clientWidth*.8,behavior:'smooth'});
 </script>
 </body>
 </html>
