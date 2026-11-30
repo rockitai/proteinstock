@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
 <link rel="stylesheet" href="css/style-pop.css?v=2">
-<link rel="stylesheet" href="css/pop.css?v=8">
+<link rel="stylesheet" href="css/pop.css?v=9">
 </head>
 <body>
 <main id="main" class="pop">
@@ -52,7 +52,7 @@
 
   <div class="wrap">
     <div class="pop-head"><h2>המותגים המובילים שלנו</h2></div>
-    <div class="pop-brands" id="brands"></div>
+    <div class="pop-brandrail"><button class="arr prev" type="button" aria-label="הקודם">›</button><div class="pop-brands" id="brands"></div><button class="arr next" type="button" aria-label="הבא">‹</button></div>
 
     <div class="pop-head"><h2>🔥 הכי נחטפים אצלנו</h2></div>
     <div class="pop-rail"><button class="arr prev" type="button" aria-label="הקודם">›</button><div class="rail grid" id="featured"></div><button class="arr next" type="button" aria-label="הבא">‹</button></div>
@@ -85,7 +85,23 @@
 <script>
 layout('home');
 document.getElementById('tpay').innerHTML = '<span>אפשר לשלם ב:</span>' + PAY_MARKS;
-document.getElementById('brands').innerHTML = BRAND_ORDER.filter(b=>BRAND_LOGOS[b]).map(b=>brandTile(b)).join('');
+(function(){ /* brands: endless horizontal strip, auto-moves, pauses on hover/touch, swipe + arrows */
+  const el=document.getElementById('brands'), html=BRAND_ORDER.filter(b=>BRAND_LOGOS[b]).map(b=>brandTile(b)).join('');
+  el.innerHTML=html+html.replace(/<a /g,'<a aria-hidden="true" tabindex="-1" ');
+  const half=()=>el.scrollWidth/2, dir=getComputedStyle(el).direction==='rtl'?-1:1;
+  let paused=false, last=0, pos=0, setting=false;
+  const put=()=>{ const h=half(); if(pos>=h) pos-=h; if(pos<0) pos+=h; setting=true; el.scrollLeft=dir*pos; };
+  ['mouseenter','touchstart','focusin'].forEach(e=>el.addEventListener(e,()=>paused=true,{passive:true}));
+  ['mouseleave','touchend','focusout'].forEach(e=>el.addEventListener(e,()=>{paused=false;last=0;},{passive:true}));
+  el.addEventListener('scroll',()=>{ if(setting){setting=false;return;} pos=Math.abs(el.scrollLeft); const h=half(); if(pos>=h||pos<1){ if(pos<1) pos+=h; put(); } },{passive:true});
+  const step=()=>{ const t=performance.now(); if(!paused&&last&&!document.hidden){ pos+=Math.min(3,(t-last)*0.04); put(); } last=t; };
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(step,20);
+  let anim=0;
+  const go=k=>{ clearInterval(anim); paused=true; const from=pos, d=k*el.clientWidth*.6, t0=performance.now();
+    anim=setInterval(()=>{ const p=Math.min(1,(performance.now()-t0)/400); pos=from+d*(1-Math.pow(1-p,3)); put(); if(p>=1){ clearInterval(anim); paused=false; last=0; } },16); };
+  document.querySelector('.pop-brandrail .next').onclick=()=>go(1);
+  document.querySelector('.pop-brandrail .prev').onclick=()=>go(-1);
+})();
 function paintHome(){
   const feat=['0zpa50','nho05h','wu794d','5g4sp7','vdx2p0','abm5zw','24lhib','s5r79f','euudrs','jkos5i'].map(byId).filter(p=>p&&!p.out);
   document.getElementById('featured').innerHTML = feat.map(card).join('');
