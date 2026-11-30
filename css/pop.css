@@ -183,3 +183,8 @@
 .pop-tile .lbl{position:relative;z-index:2;gap:8px;font-size:clamp(1rem,.72rem + .9vw,1.6rem);-webkit-text-stroke:5px var(--pop-ink);text-shadow:0 3px 0 var(--pop-ink)}
 .pop-tile .lbl i{width:1.55em;height:1.55em;border:3px solid #fff;background:var(--c1);box-shadow:0 0 0 2.5px var(--pop-ink);font-size:.8em;position:relative}
 .pop-tile .lbl i::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-35%,-50%);border-block:.3em solid transparent;border-left:.48em solid #fff}
+.pop-tile{container-type:inline-size}
+.pop-tile .lbl{font-size:clamp(.8rem,8.4cqw,1.6rem);-webkit-text-stroke:clamp(3px,2.2cqw,5px) var(--pop-ink)}
+.pop-tile .arm{position:absolute;top:6%;right:7%;width:30%;height:auto;z-index:1;transform:rotate(-6deg);filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.t-p20 .big{inset:22% 0 18% 0}
+@media (max-width:560px){.pop-tiles .pop-tile:last-child .arm{width:17%;right:16%}.pop-tiles .pop-tile:last-child .lbl{font-size:clamp(.8rem,4.6cqw,1.6rem)}}
