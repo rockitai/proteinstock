@@ -8,11 +8,13 @@
 <meta name="description" content="קטלוג מלא: חטיפי חלבון, עוגיות חלבון, משקאות חלבון, משקאות אנרגיה, שיבולת שועל וקריאטין.">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/pop.css?v=22">
 </head>
 <body>
 <main id="main">
-  <div class="page-head"><div class="wrap"><div class="crumbs"><a href="/">בית</a> / <span id="crumb">מוצרים</span></div><h1 id="title">כל המוצרים</h1><p id="sub" style="color:var(--muted);margin-top:6px"></p></div></div>
+  <div class="page-head pop-ph" id="ph"><div class="ph-art" id="pharts" aria-hidden="true"></div><div class="wrap"><div class="crumbs"><a href="/">בית</a> / <span id="crumb">מוצרים</span></div><h1 id="title">כל המוצרים</h1><p class="ph-tag" id="phtag"></p><p id="sub" style="color:var(--muted);margin-top:6px"></p></div></div>
   <div class="wrap">
     <div class="toolbar">
       <div class="chips" id="chips" role="group" aria-label="קטגוריות"></div>
@@ -44,6 +46,16 @@ $('chips').innerHTML=[{id:'',name:'הכל'},...SHOP_CATS].map(c=>`<button class=
 const brands=[...new Set(PRODUCTS.map(p=>p.brand).filter(Boolean))].sort();
 $('brand').innerHTML+=brands.map(b=>`<option>${esc(b)}</option>`).join('');
 $('q').value=st.q; $('brand').value=st.brand;
+/* pop category banner (1.12): splash background + appetizing products per category */
+const PH_ART={
+  '':{bg:'img/pop/bg_hero.webp?v=2',tag:'בא לי לטעום הכל!',imgs:['img/pop/wc_cut.webp?v=1','img/pop/mm_cut.webp?v=1']},
+  'protein-snacks':{bg:'img/cats/snacks.webp',tag:'בטעמים מטורפים!',imgs:['img/pop/wc_cut.webp?v=1','img/pop/mm_cut.webp?v=1']},
+  'protein-cookies':{bg:'img/cats/cookies.webp',tag:'רכות ועשירות בחלבון!',imgs:['img/pop/ck_mars.webp?v=4','img/pop/ck_snk.webp']},
+  'protein-beverages':{bg:'img/cats/drinks.webp',tag:'עד 50 גרם חלבון בבקבוק!',imgs:['img/pop/ufit_choc.webp','img/pop/ufit_caramel.webp','img/pop/ufit_white.webp']},
+  'energy-drinks':{bg:'img/cats/energy.webp',tag:'אנרגיה בכל טעם!',imgs:['img/pop/can_rosa.webp','img/pop/can_superdry.webp','img/pop/can_pacific.webp']},
+  'over-20g-protein':{bg:'img/cats/protein20.webp',tag:'הכי הרבה חלבון ביחידה!',imgs:['img/pop/wc_cut.webp?v=1']},
+  'protein-fortified-oatmeal':{bg:'img/cats/oats.webp',tag:'ארוחת בוקר עם 23 גרם חלבון!',imgs:['img/pop/oats_drip.webp?v=1']}
+};
 function render(){
   let l=PRODUCTS.filter(p=>(!st.cat||inCat(p,st.cat))&&(!st.brand||p.brand===st.brand)&&(!st.stock||!p.out)&&(!st.p20||p.protein>=20)&&(!st.q||(p.title+' '+p.brand+' '+catName(p.cat)).toLowerCase().includes(st.q.toLowerCase())));
   if(st.sort==='pa') l.sort((a,b)=>a.price-b.price); else if(st.sort==='pd') l.sort((a,b)=>b.price-a.price); else if(st.sort==='pr') l.sort((a,b)=>b.protein-a.protein);
@@ -52,6 +64,9 @@ function render(){
   document.querySelectorAll('.chip-btn').forEach(b=>b.classList.toggle('on',b.dataset.c===st.cat));
   const name=st.cat?catName(st.cat):(st.brand||'כל המוצרים');
   $('title').innerHTML=(st.brand&&!st.cat&&brandLogo(st.brand)?`<span class="ph-logo"><img src="${brandLogo(st.brand)}" alt=""></span>`:'')+esc(name); $('crumb').textContent=name; document.title=name+' — פרוטאין סטוק';
+  const ART=PH_ART[st.cat]||PH_ART[''];
+  $('ph').style.backgroundImage=`url(${ART.bg})`; $('phtag').textContent=st.brand&&!st.cat?'כל המוצרים של המותג':ART.tag;
+  $('pharts').innerHTML=ART.imgs.map((u,i)=>`<img class="pa${i}" src="${u}" alt="">`).join('');
   $('count').textContent=l.length?`${l.length} מוצרים`:'';
   $('grid').innerHTML=l.length?l.map(card).join(''):'<div class="empty" style="grid-column:1/-1"><p style="font-size:2.4rem">🔍</p><p>לא נמצאו מוצרים. נסו לשנות את הסינון.</p></div>';
 }

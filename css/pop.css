@@ -217,3 +217,20 @@
 .pop-trust .ti.ti-c{background:none;width:76px;height:76px}
 .pop-trust .ti.ti-c svg{width:66px;height:66px;margin:0}
 .pop-trust .ti.ti-c svg.why-stamp{width:86px;height:86px;margin:-8px}
+
+/* ===== pop page banner for products / category pages (1.12) ===== */
+.pop-ph{position:relative;overflow:hidden;background:#ff1493 center/cover no-repeat;padding:44px 0 40px;min-height:230px;display:flex;align-items:center}
+.pop-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(270deg,rgba(0,0,0,.25),transparent 55%);pointer-events:none}
+.pop-ph .wrap{position:relative;z-index:2;width:100%}
+.pop-ph .crumbs,.pop-ph .crumbs a{color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.pop-ph h1{font-family:var(--fd);font-weight:900;font-style:italic;font-size:clamp(2.2rem,1.4rem + 3.4vw,4.4rem);line-height:1;color:#fff;-webkit-text-stroke:3px #16121f;paint-order:stroke fill;text-shadow:5px 5px 0 #16121f;transform:rotate(-3deg);transform-origin:right;margin:10px 0 4px;max-width:62%}
+.pop-ph .ph-tag{font-family:var(--fd);font-weight:900;font-style:italic;font-size:clamp(1.3rem,.9rem + 1.8vw,2.4rem);color:#ffe600;-webkit-text-stroke:2px #16121f;paint-order:stroke fill;text-shadow:3px 3px 0 #16121f;transform:rotate(-3deg);transform-origin:right;margin:0;max-width:62%}
+.pop-ph #sub{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.6);max-width:55%}
+.pop-ph .ph-logo{background:#fff;border-radius:12px;padding:6px 10px;display:inline-grid;margin-inline-end:12px;vertical-align:middle}
+.pop-ph .ph-logo img{height:44px;width:auto}
+.ph-art{position:absolute;inset:0;z-index:1;pointer-events:none}
+.ph-art img{position:absolute;height:auto;filter:drop-shadow(0 12px 14px rgba(0,0,0,.4))}
+.ph-art .pa0{width:min(34%,420px);left:3%;bottom:-6%;transform:rotate(-6deg)}
+.ph-art .pa1{width:min(26%,320px);left:30%;bottom:4%;transform:rotate(8deg)}
+.ph-art .pa2{width:min(14%,170px);left:24%;bottom:6%;transform:rotate(-4deg)}
+@media (max-width:700px){.pop-ph{min-height:200px;padding:28px 0}.pop-ph h1,.pop-ph .ph-tag,.pop-ph #sub{max-width:64%}.ph-art .pa0{width:42%;left:-4%}.ph-art .pa1{width:30%;left:22%;bottom:-4%}.ph-art .pa2{display:none}}
