@@ -28,13 +28,15 @@
 .pop-chip{display:inline-block;background:var(--yel);color:var(--pop-ink);font-weight:900;border-radius:999px;padding:6px 16px;margin:14px 0;border:3px solid var(--pop-ink);box-shadow:3px 3px 0 var(--pop-ink)}
 .pop-cta{display:inline-flex;align-items:center;gap:8px;background:var(--pop-ink);color:#fff;font-weight:900;font-size:1.15rem;border-radius:999px;padding:12px 26px;margin-top:6px;transition:transform .15s}
 .pop-hero:hover .pop-cta{transform:scale(1.06)}
-.pop-hero .hp{position:relative;height:clamp(260px,30vw,400px)}
+.pop-hero .hp{position:relative;height:clamp(300px,34vw,460px)}
 .pop-hero .hp img{position:absolute;height:auto;filter:drop-shadow(0 14px 18px rgba(0,0,0,.35));transition:transform .25s}
-.pop-hero .hp .h1{width:82%;top:2%;left:9%;transform:rotate(-8deg)}
-.pop-hero .hp .h2{width:80%;top:36%;left:2%;transform:rotate(6deg)}
-.pop-hero .hp .h3{width:34%;bottom:0;right:2%;transform:rotate(-10deg)}
+.pop-hero .hp .h1{width:74%;top:0;left:16%;transform:rotate(-7deg)}
+.pop-hero .hp .h2{width:72%;top:29%;left:0;transform:rotate(5deg)}
+.pop-hero .hp .h4{width:70%;top:60%;left:12%;transform:rotate(-4deg)}
+.pop-hero .hp .h3{width:30%;bottom:-2%;right:0;transform:rotate(-10deg);z-index:1}
 .pop-hero:hover .hp .h1{transform:rotate(-10deg) scale(1.03)}
-.pop-hero:hover .hp .h2{transform:rotate(8deg) scale(1.03)}
+.pop-hero:hover .hp .h2{transform:rotate(7deg) scale(1.03)}
+.pop-hero:hover .hp .h4{transform:rotate(-6deg) scale(1.03)}
 
 /* category tiles */
 .pop-tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:16px}
@@ -113,7 +115,7 @@
 @media (max-width:900px){
   .pop-hero{grid-template-columns:1fr;text-align:center;min-height:0}
   .pop-hero p{margin-inline:auto}
-  .pop-hero .hp{height:260px;max-width:440px;width:100%;margin-inline:auto}
+  .pop-hero .hp{height:300px;max-width:440px;width:100%;margin-inline:auto}
   .pop-tiles{grid-template-columns:repeat(3,1fr)}
   .pop-promos{grid-template-columns:1fr}
   .pop-promos .pop-promo,.pop-promos .pop-promo+.pop-promo{padding-inline:max(16px,calc((100% - 1280px)/2 + 20px))}

@@ -131,7 +131,7 @@ function layout(active){
   <div class="topbar" id="topbar">🚀 <b>מחירי השקה</b> — משלוחים לכל הארץ · משלוח חינם בקנייה מעל ${money(SITE.freeShip)}</div>
   <header class="header"><div class="wrap">
     <button class="icon-btn burger" id="burger" aria-label="תפריט" aria-expanded="false">${ICON.menu}</button>
-    <a class="logo" href="/" aria-label="פרוטאין סטוק"><img src="img/protein-stock-sports-nutrition-e-commerce-logo.webp" alt="פרוטאין סטוק - PROTEIN STOCK" width="150" height="46"></a>
+    <a class="logo" href="/" aria-label="פרוטאין סטוק"><img src="img/protein-stock-logo-blue.webp" alt="פרוטאין סטוק - PROTEIN STOCK" width="150" height="46"></a>
     <nav class="nav" id="nav" aria-label="ראשי">
       <a href="/" class="${active==='home'?'active':''}">בית</a>
       <div class="has-menu"><a href="products" class="${active==='products'?'active':''}">מוצרים ▾</a><div class="menu"><a href="products">כל המוצרים</a>${navCats}</div></div>
