@@ -189,3 +189,19 @@
 .pop-tile .p20 .arm{position:absolute;left:calc(100% - .5em);bottom:.02em;width:1.55em;height:auto;z-index:-1;transform:rotate(-3deg);filter:none}
 .t-p20 .big{inset:0 0 26% 0}
 @media (max-width:560px){.pop-tiles .pop-tile:last-child .lbl{font-size:clamp(.8rem,4.6cqw,1.6rem)}}
+
+/* 30.11 #3: splash photo backgrounds on the category tiles (same art as the current home cards), sharp colours */
+.pop-tile.splash::before,.pop-tile.splash::after{display:none}
+.pop-tile.splash{background-size:cover;background-position:left center;background-repeat:no-repeat}
+.t-snacks.splash{--c1:#ff6a00;background-image:url(../img/cats/snacks.webp);background-color:#ff7a00}
+.t-cookies.splash{--c1:#ff007a;background-image:url(../img/cats/cookies.webp);background-color:#ff1493}
+.t-drinks.splash{--c1:#8b00ff;background-image:url(../img/cats/drinks.webp);background-color:#9b10ff}
+.t-p20.splash{--c1:#0052ff;background-image:url(../img/cats/protein20.webp);background-color:#0a4dff}
+.t-energy.splash{--c1:#1fbf00;background-image:url(../img/cats/energy.webp);background-color:#2fd000}
+.t-p20.splash .big{color:#fff}
+/* protein bars tile: Warrior wrapper behind, the cut bar (ChatGPT-enhanced from our own photo IMG_4647) in front */
+.pop-tile .pics.bars .b2{top:6%;left:-10%;width:118%;transform:rotate(-18deg)}
+.pop-tile .pics.bars .cut{position:absolute;width:96%;height:auto;left:2%;top:26%;filter:drop-shadow(0 12px 14px rgba(0,0,0,.4))}
+/* hero: cut Warrior pieces in front of the wrapper */
+.pop-hero .hp .h5{width:42%;bottom:-6%;left:-2%;z-index:2;transform:rotate(-4deg)}
+.pop-hero:hover .hp .h5{transform:rotate(-6deg) scale(1.04)}
