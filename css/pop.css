@@ -203,9 +203,9 @@
 .pop-tile .pics.bars .b2{top:6%;left:-10%;width:118%;transform:rotate(-18deg)}
 .pop-tile .pics.bars .cut{position:absolute;width:96%;height:auto;left:2%;top:26%;filter:drop-shadow(0 12px 14px rgba(0,0,0,.4))}
 /* hero: cut Warrior pieces in front of the wrapper */
-.pop-hero .hp .h5{width:42%;bottom:-6%;left:-2%;z-index:2;transform:rotate(-4deg)}
+.pop-hero .hp .h5{width:38%;bottom:-7%;left:27%;z-index:2;transform:rotate(-4deg)}
 .pop-hero:hover .hp .h5{transform:rotate(-6deg) scale(1.04)}
 /* hero: cut M&M's Hi Protein bar (ChatGPT-enhanced from our photo IMG_5297) in the gap right of the Mars cookie */
 .pop-hero .hp .h6{width:44%;bottom:-2%;right:-50%;z-index:3;transform:rotate(6deg)}
 .pop-hero:hover .hp .h6{transform:rotate(8deg) scale(1.04)}
-@media (max-width:900px){.pop-hero .hp .h6{width:36%;right:30%;bottom:0}}
+@media (max-width:900px){.pop-hero .hp .h6{width:32%;right:31%;bottom:-2%}.pop-hero .hp .h5{width:38%;left:0;bottom:-6%}}
