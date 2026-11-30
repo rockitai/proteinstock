@@ -43,6 +43,8 @@ const RPC = {
   ps_webhook_get: { who: 'admin', args: {} },
   ps_webhook_set: { who: 'admin', args: { p: 'jsonb' } },
   ps_customer_accounts: { who: 'admin', args: {} },
+  ps_like: { who: 'public', args: { p_id: 'text', p_on: 'boolean' } },   // product hearts (db/likes.sql)
+  ps_like_counts: { who: 'public', args: {} },
 };
 
 async function rpc(req, res) {
