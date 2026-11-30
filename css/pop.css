@@ -184,8 +184,8 @@
 .pop-tile .lbl i::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-35%,-50%);border-block:.3em solid transparent;border-left:.48em solid #fff}
 .pop-tile{container-type:inline-size}
 .pop-tile .lbl{font-size:clamp(.8rem,8.4cqw,1.6rem);-webkit-text-stroke:clamp(3px,2.2cqw,5px) var(--pop-ink)}
-.pop-tile .p20{position:relative;display:inline-block;font-size:.82em;margin-inline-end:1.05em;margin-top:.5em}
-.pop-tile .p20 .arm{position:absolute;left:calc(100% - .5em);bottom:.02em;width:1.55em;height:auto;z-index:-1;transform:rotate(-3deg);filter:none}
+.pop-tile .p20{position:relative;display:inline-block;font-size:.82em;margin-inline-end:.95em;margin-top:.9em}
+.pop-tile .p20 .arm{position:absolute;left:calc(100% - .88em);bottom:-.05em;height:2.35em;width:auto;max-width:none;z-index:-1;transform:none;filter:none}
 .t-p20 .big{inset:0 0 26% 0}
 @media (max-width:560px){}
 
@@ -213,3 +213,7 @@
 .pop-tile .pics.cup{padding:6% 12% 0}
 .pop-tile .pics.cup img{height:100%;width:auto;max-width:100%}
 .t-p20 .big{font-size:clamp(1.6rem,31cqw,6rem)}
+/* trust cards: coloured icons like the old site's "why" section (stamp, lock, check reused from it) */
+.pop-trust .ti.ti-c{background:none;width:76px;height:76px}
+.pop-trust .ti.ti-c svg{width:66px;height:66px;margin:0}
+.pop-trust .ti.ti-c svg.why-stamp{width:86px;height:86px;margin:-8px}
