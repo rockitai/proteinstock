@@ -119,6 +119,10 @@
 .pop-trust .tc small{font-size:.86rem;line-height:1.45;color:#4a5872}
 .pop-trust .ti{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:linear-gradient(160deg,#e3f2ff,#c4e2ff);color:#0d6fd8;margin-bottom:4px}
 .pop-trust .ti svg{width:30px;height:30px}
+.pop-trust .tpay{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin-top:24px;font-weight:700}
+.pop-trust .tpay .pm{border-color:transparent;box-shadow:0 4px 12px rgba(4,30,80,.25)}
+.pop-trust .tnote{font-size:.82rem;opacity:.85;margin:14px auto 0}
+.pop-trust .tnote a{text-decoration:underline}
 .pop-trust .tl{display:inline-flex;align-items:center;gap:10px;margin-top:26px;font-weight:700;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 20px 9px 12px}
 .pop-trust .tl:hover{background:rgba(255,255,255,.22)}
 .pop-trust .tl .ti{width:32px;height:32px;margin:0;background:#fff}
@@ -156,3 +160,21 @@
 .pop-news.has-bg{background:#ffd400 url(../img/pop/bg_news.webp) center/cover no-repeat}
 .pop-news.has-bg .env{display:none}
 .pop-news.has-bg{min-height:300px}
+
+/* category tiles v2 (31.11): products fill the tile like the mockup, label = white outlined text + coloured play circle */
+.pop-tiles{gap:14px}
+.pop-tile{padding:0 8px 12px;justify-content:flex-end}
+.pop-tile .pics{inset:0 0 22% 0;display:flex;justify-content:center;align-items:flex-end;gap:2%;padding:7% 5% 0}
+.pop-tile .pics img{margin:0;max-width:none;object-fit:contain;filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
+.pop-tile .pics.row img{height:100%;width:auto;min-width:0;flex:0 1 auto;max-width:32%}
+.pop-tile .pics.bars,.pop-tile .pics.cookies{display:block;padding:0}
+.pop-tile .pics.bars img{position:absolute;width:128%;height:auto;left:-14%}
+.pop-tile .pics.bars .b1{top:8%;transform:rotate(-24deg)}
+.pop-tile .pics.bars .b2{top:42%;transform:rotate(-24deg)}
+.pop-tile .pics.cookies img{position:absolute;height:auto}
+.pop-tile .pics.cookies .k1{width:66%;top:4%;right:2%;transform:rotate(10deg)}
+.pop-tile .pics.cookies .k2{width:66%;top:16%;left:0;transform:rotate(-12deg);z-index:1}
+.pop-tile .big{inset:0 0 18% 0;display:grid;place-items:center;font-size:clamp(2.6rem,1.3rem + 3.6vw,4.8rem);transform:rotate(-6deg)}
+.pop-tile .lbl{position:relative;z-index:2;gap:8px;font-size:clamp(1rem,.72rem + .9vw,1.6rem);-webkit-text-stroke:5px var(--pop-ink);text-shadow:0 3px 0 var(--pop-ink)}
+.pop-tile .lbl i{width:1.55em;height:1.55em;border:3px solid #fff;background:var(--c1);box-shadow:0 0 0 2.5px var(--pop-ink);font-size:.8em;position:relative}
+.pop-tile .lbl i::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-35%,-50%);border-block:.3em solid transparent;border-left:.48em solid #fff}
