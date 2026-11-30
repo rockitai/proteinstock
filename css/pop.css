@@ -160,3 +160,21 @@
 .pop-news.has-bg{background:#ffd400 url(../img/pop/bg_news.webp) center/cover no-repeat}
 .pop-news.has-bg .env{display:none}
 .pop-news.has-bg{min-height:300px}
+
+/* category tiles v2 (31.11): products fill the tile like the mockup, label = white outlined text + coloured play circle */
+.pop-tiles{gap:14px}
+.pop-tile{padding:0 8px 12px;justify-content:flex-end}
+.pop-tile .pics{inset:0 0 22% 0;display:flex;justify-content:center;align-items:flex-end;gap:2%;padding:7% 5% 0}
+.pop-tile .pics img{margin:0;max-width:none;object-fit:contain;filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
+.pop-tile .pics.row img{height:100%;width:auto;min-width:0;flex:0 1 auto;max-width:32%}
+.pop-tile .pics.bars,.pop-tile .pics.cookies{display:block;padding:0}
+.pop-tile .pics.bars img{position:absolute;width:128%;height:auto;left:-14%}
+.pop-tile .pics.bars .b1{top:8%;transform:rotate(-24deg)}
+.pop-tile .pics.bars .b2{top:42%;transform:rotate(-24deg)}
+.pop-tile .pics.cookies img{position:absolute;height:auto}
+.pop-tile .pics.cookies .k1{width:66%;top:4%;right:2%;transform:rotate(10deg)}
+.pop-tile .pics.cookies .k2{width:66%;top:16%;left:0;transform:rotate(-12deg);z-index:1}
+.pop-tile .big{inset:0 0 18% 0;display:grid;place-items:center;font-size:clamp(2.6rem,1.3rem + 3.6vw,4.8rem);transform:rotate(-6deg)}
+.pop-tile .lbl{position:relative;z-index:2;gap:8px;font-size:clamp(1rem,.72rem + .9vw,1.6rem);-webkit-text-stroke:5px var(--pop-ink);text-shadow:0 3px 0 var(--pop-ink)}
+.pop-tile .lbl i{width:1.55em;height:1.55em;border:3px solid #fff;background:var(--c1);box-shadow:0 0 0 2.5px var(--pop-ink);font-size:.8em;position:relative}
+.pop-tile .lbl i::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-35%,-50%);border-block:.3em solid transparent;border-left:.48em solid #fff}
