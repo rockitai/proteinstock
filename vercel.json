@@ -3069,6 +3069,10 @@
       "destination": "/api/product-feed"
     },
     {
+      "source": "/chatgpt-feed.jsonl.gz",
+      "destination": "/api/product-feed?format=chatgpt"
+    },
+    {
       "source": "/category/:slug",
       "destination": "/products"
     },

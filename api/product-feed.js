@@ -4,6 +4,7 @@
 // Reads the public product list (same data the storefront shows) and the product page addresses from js/data.js.
 import { HD } from './_lib/hd-images.js';
 import { q, isLive } from './_lib/db.js';
+import { gzipSync } from 'node:zlib';
 const SITE = 'https://proteinstock.co.il';
 const SB = { url: 'https://yplzliqpohqehypllxdq.supabase.co', key: 'sb_publishable_Gcr_7r00CovbMZj-tJin8g_Jp8B1JcB' };
 
@@ -48,9 +49,55 @@ async function products() {
   return r.json();
 }
 
+// ChatGPT (OpenAI commerce) product feed: gzipped JSONL at /chatgpt-feed.jsonl.gz (rewritten here in vercel.json),
+// used as the "hosted URL" of the Protein Stock profile in ChatGPT Business Hub.
+// Spec: developers.openai.com/commerce/specs/file-upload/products. Same products, ids, titles and prices as the XML feed.
+function chatgptRows(list, S) {
+  const priceOf = (n) => Number(n).toFixed(2) + ' ILS';
+  return list.filter((p) => !p.hidden && (!p.status || p.status === 'active') && p.image).map((p) => {
+    const sale = Number(p.old_price) > Number(p.price);
+    const title = fitTitle(p.zappy_title || p.title);
+    const r = {
+      item_id: String(p.zappy_id || p.id),
+      title,
+      description: (text(p.description) || title).slice(0, 5000),
+      url: SITE + '/' + (S[p.id] ? 'product/' + S[p.id] : 'product?id=' + encodeURIComponent(p.id)),
+      brand: p.vendor || 'Protein Stock',
+      seller_name: 'Protein Stock',
+      seller_url: SITE,
+      image_url: abs(hd(p.image)),
+      availability: p.out_of_stock ? 'out_of_stock' : 'in_stock',
+      price: priceOf(sale ? p.old_price : p.price),
+      condition: 'new',
+      target_countries: ['IL'],
+      store_country: 'IL',
+      accepts_returns: true,
+      return_deadline_in_days: 14,
+      return_policy: SITE + '/return-policy',
+      is_eligible_search: true,
+      is_eligible_checkout: false,
+    };
+    if (sale) r.sale_price = priceOf(p.price);
+    const extra = (Array.isArray(p.images) ? p.images : []).filter((u) => u && u !== p.image).slice(0, 10).map((u) => abs(hd(u)));
+    if (extra.length) r.additional_image_urls = extra;
+    if (/^(\d{8}|\d{12,14})$/.test(String(p.sku || ''))) r.gtin = String(p.sku);
+    if (p.sku) r.mpn = String(p.sku);
+    if (p.category) r.product_category = p.category;
+    return r;
+  });
+}
+
 export default async function handler(req, res) {
   try {
     const [list, S] = await Promise.all([products(), slugs()]);
+    if (new URL(req.url, SITE).searchParams.get('format') === 'chatgpt') {
+      const body = gzipSync(Buffer.from(chatgptRows(list, S).map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8'));
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/gzip');
+      res.setHeader('Content-Disposition', 'inline; filename="chatgpt-feed.jsonl.gz"');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=900, stale-while-revalidate=3600');
+      return res.end(body);
+    }
     const items = list.filter((p) => !p.hidden && (!p.status || p.status === 'active')).map((p) => {
       const link = SITE + '/' + (S[p.id] ? 'product/' + S[p.id] : 'product?id=' + encodeURIComponent(p.id));
       const sale = Number(p.old_price) > Number(p.price);
