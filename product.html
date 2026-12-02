@@ -200,6 +200,7 @@ else{
   document.getElementById('buy').onclick=()=>{Cart.add(p.id,qty,pack?packs[pack]:'');Cart.open();};
   // מוצר שאזל: הרשמה לעדכון כשיחזור (נשמר במערכת המכירות של פרוטאין סטוק)
   const soa=document.getElementById('soa-f');
+  if(soa&&location.hash==='#soa') setTimeout(()=>{document.getElementById('soa').scrollIntoView({block:'center'});document.getElementById('soa-c').focus({preventScroll:true});},60);   // from the shop card's 'עדכנו אותי' button
   if(soa) soa.onsubmit=async e=>{
     e.preventDefault();
     const c=document.getElementById('soa-c').value.trim(), m=document.getElementById('soa-m'), b=document.getElementById('soa-b');

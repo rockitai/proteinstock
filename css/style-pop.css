@@ -134,7 +134,7 @@ section{padding:64px 0}
 .add:hover{background:var(--navy)}
 .add[disabled]{background:#c9d4de;cursor:not-allowed}
 .add svg{width:18px;height:18px}
-.pcard.is-out .pimg img{opacity:.45;filter:grayscale(.6)}
+
 
 /* brands */
 .brands{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
@@ -1056,11 +1056,6 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 
 /* ===== pop product card (1.12): flavour-coloured burst behind the product, yellow/blue tag pills, heart, bold protein ===== */
 .pcard{--fc:#1f5bff;--fc2:#6fb8ff;border:0;border-radius:22px;box-shadow:0 6px 18px -8px rgba(10,25,41,.35);overflow:hidden}
-.fl-caramel{--fc:#ff6a00;--fc2:#ffc04d}.fl-nuts{--fc:#1fa800;--fc2:#a8f04a}.fl-cookie{--fc:#ff1493;--fc2:#ff8ad0}
-.fl-fruit{--fc:#e8003d;--fc2:#ff7a9a}.fl-white{--fc:#00a8e8;--fc2:#9fe6ff}.fl-coffee{--fc:#8a4a12;--fc2:#e0a060}
-.fl-choc{--fc:#1f4fff;--fc2:#7fb0ff}.fl-mix{--fc:#7b1fe8;--fc2:#d08bff}.fl-plain{--fc:#00a3a3;--fc2:#7fe6e0}
-.pimg{border-bottom:0;background:radial-gradient(circle at 50% 45%,var(--fc2) 0%,var(--fc) 62%,color-mix(in srgb,var(--fc) 80%,#000) 100%);overflow:hidden}
-.pimg::before{content:"";position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.16) 0 6deg,transparent 6deg 18deg);pointer-events:none}
 .pimg img{position:relative;padding:10%;mix-blend-mode:multiply;filter:saturate(1.08)}
 .pcard.is-cut .pimg img{mix-blend-mode:normal;padding:8%;filter:drop-shadow(0 12px 14px rgba(0,0,0,.35))}
 .ptags{top:12px;inset-inline-start:12px;z-index:2}
@@ -1081,14 +1076,32 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .add{border-radius:12px;background:#1f4fff;width:46px;height:42px}
 @media(max-width:600px){.pprot{font-size:.82rem;padding:4px 10px}.pprot b{font-size:1.15rem}.like{min-width:34px;height:34px}.ptags .tag{font-size:.72rem;padding:3px 9px}}
 
-/* flavour backgrounds with matching ingredients around the edges (ChatGPT, no text) behind the cut-out packs */
-.fl-caramel .pimg{background:url(../img/fbg/caramel.webp) center/cover,#ff7a00}
-.fl-nuts .pimg{background:url(../img/fbg/nuts.webp) center/cover,#3ac000}
-.fl-cookie .pimg{background:url(../img/fbg/cookie.webp) center/cover,#ff1493}
-.fl-fruit .pimg{background:url(../img/fbg/fruit.webp) center/cover,#e8003d}
-.fl-white .pimg{background:url(../img/fbg/white.webp) center/cover,#19b5ff}
-.fl-choc .pimg{background:url(../img/fbg/choc.webp) center/cover,#1f4fff}
-.fl-mix .pimg{background:url(../img/fbg/mix.webp) center/cover,#7b1fe8}
-.fl-caramel .pimg::before,.fl-nuts .pimg::before,.fl-cookie .pimg::before,.fl-fruit .pimg::before,.fl-white .pimg::before,.fl-choc .pimg::before,.fl-mix .pimg::before{display:none}
 .pcard.is-cut .pimg img{padding:13%}
 .pcard.is-full .pimg img{mix-blend-mode:normal;padding:0;object-fit:cover}
+
+/* card picture (2.12): one solid colour per flavour (set inline from FLAVOURS in app.js as --fc / --fc2) and a lighter
+   starburst that comes out from BEHIND the pack - the same layout on every card, only the colour changes */
+.pimg{border-bottom:0;background:var(--fc);overflow:hidden;isolation:isolate}
+.pimg::before{display:none}
+.pburst{position:absolute;inset:9%;z-index:0;background:var(--fc2);clip-path:polygon(50.0% 0.0%,55.6% 14.4%,65.5% 2.4%,66.3% 17.9%,79.4% 9.5%,75.5% 24.5%,90.5% 20.6%,82.1% 33.7%,97.6% 34.5%,85.6% 44.4%,100.0% 50.0%,85.6% 55.6%,97.6% 65.5%,82.1% 66.3%,90.5% 79.4%,75.5% 75.5%,79.4% 90.5%,66.3% 82.1%,65.5% 97.6%,55.6% 85.6%,50.0% 100.0%,44.4% 85.6%,34.5% 97.6%,33.7% 82.1%,20.6% 90.5%,24.5% 75.5%,9.5% 79.4%,17.9% 66.3%,2.4% 65.5%,14.4% 55.6%,0.0% 50.0%,14.4% 44.4%,2.4% 34.5%,17.9% 33.7%,9.5% 20.6%,24.5% 24.5%,20.6% 9.5%,33.7% 17.9%,34.5% 2.4%,44.4% 14.4%);opacity:.9;animation:pburst 40s linear infinite;pointer-events:none}
+.pburst::after{content:"";position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,0) 70%)}
+@keyframes pburst{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.pburst{animation:none}}
+.pimg img{z-index:1;padding:12%}
+.pcard.is-cut .pimg img{padding:12%;filter:drop-shadow(0 10px 12px rgba(0,0,0,.3))}
+.pcard.is-full .pimg img{mix-blend-mode:normal;padding:0;object-fit:cover}
+.pcard.is-full .pburst{display:none}
+/* out of stock: the picture keeps its colour; a black tape across it and 'עדכנו אותי' instead of the cart button */
+.pout{position:absolute;z-index:2;inset-inline:-6%;bottom:16%;transform:rotate(-6deg);background:#1a1a1a;color:#ffe600;text-align:center;font-weight:900;font-size:1.05rem;letter-spacing:.02em;padding:6px 0;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.notify{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 14px;border-radius:12px;background:#1a1a1a;color:#fff;font-weight:800;font-size:.88rem;white-space:nowrap;text-decoration:none}
+.notify:hover{background:#1f4fff;color:#fff}
+@media(max-width:600px){.pout{font-size:.85rem;padding:4px 0}.notify{height:36px;padding:0 10px;font-size:.78rem}}
+/* flavour filter chips on the shop page */
+.flchips{display:flex;gap:7px;flex-wrap:wrap;align-items:center;flex:1 1 100%;min-width:0;max-width:100%}
+.flchips:empty{display:none}
+.flc-h{font-weight:800;color:#1a1a1a;margin-inline-end:2px}
+.flc{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 14px;border-radius:999px;border:2px solid var(--fc);background:#fff;color:#1a1a1a;font-weight:700;font-size:.86rem;cursor:pointer}
+.flc i{width:12px;height:12px;border-radius:50%;background:var(--fc);box-shadow:0 0 0 2px var(--fc2)}
+.flc:hover{background:color-mix(in srgb,var(--fc2) 35%,#fff)}
+.flc.on{background:var(--fc);color:#fff}.flc.on i{background:#fff}
+@media(max-width:760px){.flchips{max-width:none;flex:none;width:calc(100% + var(--gut)*2);flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--gut)*-1);padding:2px var(--gut) 6px;scrollbar-width:none}.flchips::-webkit-scrollbar{display:none}.flc{flex:none;white-space:nowrap}.flc-h{flex:none}}
