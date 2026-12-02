@@ -112,35 +112,62 @@ let toastT;
 function toast(msg){ let t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1800); }
 
 /* ---------- card ---------- */
-/* flavour colour families (1.12): one colour per taste across the shop - caramel orange, nuts green, cookies pink,
-   fruit red, white/vanilla cyan, coffee brown, chocolate blue, mixes purple */
+/* flavour colours (2.12): every taste in the shop gets its own colour - the card's background is that colour and a lighter
+   burst of it comes out from behind the pack. Order matters: the first match wins (mixes, then the most distinctive taste).
+   [key, label, regex, background colour, burst colour] */
 const FLAVOURS=[
-  ['mix',/מיקס|mix/i],
-  ['caramel',/קרמל|caramel|טופי|toffee|באנופי|banoffee/i],
-  ['nuts',/בוטנ|peanut|לוז|hazelnut|אגוז|nut|שקד|almond|pistach|פיסטוק/i],
-  ['cookie',/עוגי|cookie|בראוני|brownie|בצק|dough|עוגה|cake|דונאט|donut/i],
-  ['fruit',/תות|דובדבן|cherry|strawberr|פטל|raspberr|berry|חמוצ|cranberr|פירות|fruit|punch|פאנץ|אשכולית|אפרסק|peach|ענב|grape|גויאב|guava|פסיפלור|passion|מלון|melon|תפוח|apple|הדרים|ליים|lime|לימון|lemon|mango|מנגו|blackcurrant|אוכמני/i],
-  ['coffee',/מוקה|mocha|קפה|coffee|latte/i],
-  ['white',/שוקולד לבן|white|וניל|vanilla|קוקוס|coconut|שמנת|cream|banana|בננה/i],
-  ['choc',/שוקולד|chocolate|choc|cocoa|קקאו/i]
+  ['mix','מיקס טעמים',/מיקס|mix/i,'#7b1fe8','#c58cff'],
+  ['floral','פירותי פרחוני',/פרח|rosa|floral/i,'#ff4fa3','#ffc2e0'],
+  ['blueras','פטל כחול',/פטל כחול|blue ras/i,'#0a7cff','#8fd0ff'],
+  ['cheese','גבינה',/גבינ|cheese/i,'#ffaa00','#ffe38a'],
+  ['bbq','ברביקיו',/ברביקיו|bbq|barbecue/i,'#c62828','#ff9a76'],
+  ['zaatar','זעתר',/זעתר|za.?atar/i,'#5f8f1f','#c8e67a'],
+  ['onion','שמנת ובצל',/בצל|onion/i,'#8fb82e','#e3f59a'],
+  ['legume','עדשים וחומוס',/עדשים|lentil|חומוס|chickpea|hummus/i,'#c98d1e','#f5d77e'],
+  ['grape','ענבים',/ענב|grape|violet/i,'#6a1b9a','#c98bff'],
+  ['citrus','הדרים ולימון',/הדר|ליים|lime|לימון|lemon|אשכולית|grapefruit|יוזו|yuzu|citrus/i,'#8cc800','#e8ff7a'],
+  ['spicy','חריף',/פיקנטי|פפריק|paprika|חריף|spicy|hot/i,'#ff3b1f','#ffb199'],
+  ['pistachio','פיסטוק',/פיסטוק|pistach|דובאי|dubai/i,'#5aa832','#c4ef8f'],
+  ['hazelnut','אגוזי לוז',/לוז|hazelnut/i,'#a0581c','#eab27a'],
+  ['peanut','בוטנים',/בוטנ|peanut/i,'#1fa800','#a6ee55'],
+  ['cookie','עוגיות ומאפים',/עוגי|cookie|בצק|dough|דונאט|donut|בראוני|brownie|עוגה|cake/i,'#ff1493','#ffa1d6'],
+  ['banana','בננה',/באנופי|banoffee|בננה|banana/i,'#ffc800','#fff27a'],
+  ['popcorn','פופקורן',/פופקורן|popcorn/i,'#f0a500','#ffe08a'],
+  ['strawberry','תות',/תות|strawberr/i,'#ff2d55','#ffa3b5'],
+  ['berries','פירות יער',/פירות יער|berry|פטל|raspberr|אוכמני|blackcurrant|cranberr|חמוצ/i,'#b0005a','#ff79b8'],
+  ['cherry','דובדבן',/דובדבן|cherry/i,'#a3001b','#ff6476'],
+  ['peach','אפרסק',/אפרסק|peach/i,'#ff7a45','#ffc9a8'],
+  ['tropical','טרופי',/טרופ|tropic|פאנץ|punch|פסיפלור|passion|גויאב|guava|מנגו|mango|hawai|מלון|melon/i,'#00b3a4','#86f0e3'],
+  ['apple','תפוח',/תפוח|apple/i,'#28c840','#aaf0a0'],
+  ['cola','קולה',/קולה|cola/i,'#7a2617','#de8a6f'],
+  ['caramel','קרמל',/קרמל|caramel|טופי|toffee|סירופ|syrup/i,'#ff6a00','#ffc34d'],
+  ['coffee','קפה',/קפה|coffee|latte|לאטה|מוקה|mocha/i,'#9a5b2e','#e8c095'],
+  ['white','וניל ושוקולד לבן',/שוקולד לבן|white|וניל|vanilla|שמנת|cream|קוקוס|coconut/i,'#14a8f0','#a6e4ff'],
+  ['choc','שוקולד',/שוקולד|chocolate|choc|קקאו|cocoa|m&m/i,'#6e3510','#cf8a4e']
 ];
-const flavourOf=p=>{ const t=(p.title||p.name||''); for(const [k,re] of FLAVOURS) if(re.test(t)) return k; return 'plain'; };
+const FL_PLAIN=['plain','אחר',null,'#00a3a3','#7fe6e0'];
+/* the taste is read from the words after "בטעם" (so "SNICKERS HI PROTEIN COOKIE" in a cookie's name doesn't decide it) */
+const flavourText=p=>{ const t=(p.title||p.name||''); if(/מיקס|mix/i.test(t)) return t; const m=t.match(/בטע(?:ם|מי)\s+([^|]+)/); return m?m[1]:t.split('|')[0]; };
+/* a coating ("בציפוי שוקולד לבן") doesn't decide the taste; the Hebrew words come before the English in brackets */
+const flavourOf=p=>{ const t=flavourText(p).split(/בציפוי|מצופה|וזיגוג|ציפוי/)[0], he=t.split('(')[0];
+  for(const s of [he,t]) for(const f of FLAVOURS) if(f[2].test(s)) return f[0]; return 'plain'; };
+const flavourInfo=k=>FLAVOURS.find(f=>f[0]===k)||FL_PLAIN;
 /* products cut out on a transparent background (ChatGPT, text checked against the original) live in img/pc/<id>.webp */
 const CUT_IMG=new Set(['0fswlm','0k7r7a','2n052s','3o7nip','3wvtn8','4k5aj5','57yf4w','5g4sp7','abm5zw','airpzb','dwu0pp','dyh8uv','frraw9','h9umx1','hfygfs','nho05h','sp0qrj','tsn2s9','tt5tk9','uvfrli','vdx2p0','vlmmh5','w7pq7z','wu794d','yakth3','ysom9e','z6ei7d','zmr5rv','zwjee9']);
 /* products whose site image is already a full designed picture (mix packs): shown edge to edge, no blend */
 const FULL_IMG=new Set(['0zpa50','s5r79f']);
 const LIKES={ mine:(()=>{try{return new Set(JSON.parse(localStorage.getItem('ps_likes')||'[]'))}catch(e){return new Set()}})(), counts:{} };
 function card(p){
-  const tags=[]; if(p.out) tags.push('<span class="tag out">אזל מהמלאי</span>'); if(p.sale) tags.push(`<span class="tag sale">${p.pct}%- הנחה</span>`);
+  const tags=[]; if(p.sale) tags.push(`<span class="tag sale">${p.pct}%- הנחה</span>`);
   p.tags.slice(0,2).forEach(t=>tags.push(`<span class="tag">${esc(t)}</span>`));
-  const fl=flavourOf(p), cut=CUT_IMG.has(p.id), full=FULL_IMG.has(p.id), src=cut?`img/pc/${p.id}.webp`:thumb(p.img);
+  const fl=flavourOf(p), fi=flavourInfo(fl), cut=CUT_IMG.has(p.id), full=FULL_IMG.has(p.id), src=cut?`img/pc/${p.id}.webp`:thumb(p.img);
   const liked=LIKES.mine.has(p.id), n=LIKES.counts[p.id]||0;
   const prot=p.protein?`<span class="pprot"><b>${p.protein}</b> גרם חלבון</span>`:'';
-  return `<article class="pcard fl-${fl}${cut?' is-cut':''}${full?' is-full':''}${p.out?' is-out':''}"><a class="pimg" href="${purl(p.id)}" aria-label="${esc(p.name)}"><img src="${src}"${cut?'':` srcset="${thumb(p.img)} 400w, ${p.img} 800w" sizes="(max-width:600px) 46vw, 280px"`} alt="${esc(p.name)}" loading="lazy" decoding="async" width="400" height="400"><div class="ptags">${tags.join('')}</div></a>
+  return `<article class="pcard fl-${fl}${cut?' is-cut':''}${full?' is-full':''}${p.out?' is-out':''}" style="--fc:${fi[3]};--fc2:${fi[4]}"><a class="pimg" href="${purl(p.id)}" aria-label="${esc(p.name)}"><span class="pburst" aria-hidden="true"></span><img src="${src}"${cut?'':` srcset="${thumb(p.img)} 400w, ${p.img} 800w" sizes="(max-width:600px) 46vw, 280px"`} alt="${esc(p.name)}" loading="lazy" decoding="async" width="400" height="400"><div class="ptags">${tags.join('')}</div>${p.out?'<span class="pout">אזל זמנית</span>':''}</a>
   <button class="like${liked?' on':''}" type="button" data-like="${p.id}" aria-pressed="${liked}" aria-label="אהבתי: ${esc(p.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg><span class="lc">${n?n:''}</span></button>
   <div class="pbody"><span class="pbrand">${esc(p.brand)}</span><a class="pname" href="${purl(p.id)}">${esc(p.name)}</a>${prot}
   <div class="pfoot"><span class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</span>
-  <button class="add" ${p.out?'disabled':''} data-add="${p.id}" aria-label="הוסף לעגלה: ${esc(p.name)}">${ICON.plus}</button></div></div></article>`;
+  ${p.out?`<a class="notify" href="${purl(p.id)}#soa">עדכנו אותי</a>`:`<button class="add" data-add="${p.id}" aria-label="הוסף לעגלה: ${esc(p.name)}">${ICON.plus}</button>`}</div></div></article>`;
 }
 /* hearts: the visitor's own likes are kept in the browser; the public count comes from /api/rpc/ps_like_counts once the
    database function exists (db/likes.sql) - until then only the visitor's own heart shows */

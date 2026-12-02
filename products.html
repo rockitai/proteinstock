@@ -18,6 +18,7 @@
   <div class="wrap">
     <div class="toolbar">
       <div class="chips" id="chips" role="group" aria-label="קטגוריות"></div>
+      <div class="flchips" id="flchips" role="group" aria-label="סינון לפי טעם"></div>
       <div class="brand-strip" id="bstrip" aria-label="מותגים"></div>
       <div class="tools">
         <input type="search" id="q" placeholder="חיפוש…" aria-label="חיפוש">
@@ -40,7 +41,7 @@ const P=new URLSearchParams(location.search);
 /* category pages live at /category/<id> (the old store's addresses); ?cat= still works */
 const pathCat=(location.pathname.match(/^\/category\/([^/]+)/)||[])[1]||'';
 const cat0=decodeURIComponent(pathCat||P.get('cat')||''), cat1=CAT_ALIAS[cat0]||cat0;
-const st={cat:SHOP_CATS.some(c=>c.id===cat1)?cat1:'',q:P.get('q')||'',brand:P.get('brand')||'',sort:'def',stock:false,p20:false};
+const st={cat:SHOP_CATS.some(c=>c.id===cat1)?cat1:'',q:P.get('q')||'',brand:P.get('brand')||'',sort:'def',stock:false,p20:false,fl:P.get('fl')||''};
 const $=id=>document.getElementById(id);
 $('chips').innerHTML=[{id:'',name:'הכל'},...SHOP_CATS].map(c=>`<button class="chip-btn" data-c="${c.id}">${c.name}</button>`).join('');
 const brands=[...new Set(PRODUCTS.map(p=>p.brand).filter(Boolean))].sort();
@@ -58,7 +59,13 @@ const PH_ART={
 };
 function render(){
   let l=PRODUCTS.filter(p=>(!st.cat||inCat(p,st.cat))&&(!st.brand||p.brand===st.brand)&&(!st.stock||!p.out)&&(!st.p20||p.protein>=20)&&(!st.q||(p.title+' '+p.brand+' '+catName(p.cat)).toLowerCase().includes(st.q.toLowerCase())));
-  if(st.sort==='pa') l.sort((a,b)=>a.price-b.price); else if(st.sort==='pd') l.sort((a,b)=>b.price-a.price); else if(st.sort==='pr') l.sort((a,b)=>b.protein-a.protein);
+  /* flavour chips (2.12): the tastes found in the current list, each in its card colour */
+  const fls=[...new Set(l.map(flavourOf))].sort((a,b)=>FLAVOURS.findIndex(f=>f[0]===a)-FLAVOURS.findIndex(f=>f[0]===b));
+  if(st.fl&&!fls.includes(st.fl)) st.fl='';
+  $('flchips').innerHTML=fls.length>1?'<span class="flc-h">טעמים:</span>'+fls.map(k=>{const f=flavourInfo(k);return `<button type="button" class="flc${st.fl===k?' on':''}" data-fl="${k}" style="--fc:${f[3]};--fc2:${f[4]}" aria-pressed="${st.fl===k}"><i aria-hidden="true"></i>${f[1]}</button>`}).join(''):'';
+  if(st.fl) l=l.filter(p=>flavourOf(p)===st.fl);
+  /* out-of-stock products always go to the end of the page, whatever the sort */
+  if(st.sort==='pa') l.sort((a,b)=>a.out-b.out||a.price-b.price); else if(st.sort==='pd') l.sort((a,b)=>a.out-b.out||b.price-a.price); else if(st.sort==='pr') l.sort((a,b)=>a.out-b.out||b.protein-a.protein);
   else if(st.cat==='over-20g-protein') l.sort((a,b)=>a.out-b.out||b.protein-a.protein);   // most protein first
   else l.sort((a,b)=>a.out-b.out);
   document.querySelectorAll('.chip-btn').forEach(b=>b.classList.toggle('on',b.dataset.c===st.cat));
@@ -73,6 +80,7 @@ function render(){
 $('bstrip').innerHTML=BRAND_ORDER.filter(b=>PRODUCTS.some(p=>p.brand===b)).map(b=>brandTile(b,'brand-tile sm')).join('');
 $('bstrip').onclick=e=>{const a=e.target.closest('a[href*="brand="]'); if(!a) return; e.preventDefault(); st.brand=decodeURIComponent(a.href.split('brand=')[1]); st.cat=''; $('brand').value=st.brand; try{history.replaceState(null,'','/products?brand='+encodeURIComponent(st.brand));}catch(x){} render(); window.scrollTo({top:0,behavior:'smooth'});};
 $('chips').onclick=e=>{const b=e.target.closest('[data-c]');if(b){st.cat=b.dataset.c;try{history.replaceState(null,'',st.cat?'/category/'+st.cat:'/products');}catch(x){}render();}};
+$('flchips').onclick=e=>{const b=e.target.closest('[data-fl]'); if(!b) return; st.fl=st.fl===b.dataset.fl?'':b.dataset.fl; render();};
 $('q').oninput=e=>{st.q=e.target.value;render();};
 $('brand').onchange=e=>{st.brand=e.target.value;render();};
 $('sort').onchange=e=>{st.sort=e.target.value;render();};
