@@ -1105,3 +1105,7 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .flc:hover{background:color-mix(in srgb,var(--fc2) 35%,#fff)}
 .flc.on{background:var(--fc);color:#fff}.flc.on i{background:#fff}
 @media(max-width:760px){.flchips{max-width:none;flex:none;width:calc(100% + var(--gut)*2);flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--gut)*-1);padding:2px var(--gut) 6px;scrollbar-width:none}.flchips::-webkit-scrollbar{display:none}.flc{flex:none;white-space:nowrap}.flc-h{flex:none}}
+/* flavours with a ChatGPT background (FBG2 in app.js): the picture replaces the drawn burst */
+.pcard.has-fbg .pimg{background:var(--fbg) center/cover no-repeat,var(--fc)}
+.pcard.has-fbg .pburst{display:none}
+.pcard.has-fbg.is-cut .pimg img{padding:11%;filter:drop-shadow(0 14px 16px rgba(0,0,0,.35))}
