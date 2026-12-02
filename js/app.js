@@ -17,7 +17,7 @@ try{ if(/order-success/.test(location.pathname)){ const l=JSON.parse(sessionStor
 /* Read rows from the public data API: apiRead('products', 'id,title', [['eq','key','x']]) -> array, or null on failure. */
 async function apiRead(table, select, filters){
   try{
-    const r = await fetch('/api/db', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({table, select, filters:filters||[]})});
+    const r = await fetch('/api/db', {method:'POST', credentials:'omit', headers:{'Content-Type':'application/json'}, body:JSON.stringify({table, select, filters:filters||[]})});   // always as a visitor: a logged-in admin must not see hidden/archived products in the shop
     if(r.ok){ const j = await r.json(); return Array.isArray(j.data) ? j.data : null; }
     if(r.status !== 404 && r.status !== 503) return null;
   }catch(e){ /* fall through */ }
