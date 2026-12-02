@@ -1429,11 +1429,6 @@
       "permanent": true
     },
     {
-      "source": "/category/savory-protein-snacks",
-      "destination": "/category/protein-health-snacks",
-      "permanent": true
-    },
-    {
       "source": "/product/chtyp-chlbvn-dl-svkr-the-dinky-protein-bar-btam-bvtnym-vshvkvld-peanut-chocolate-35-grm-11-grm-chlbvn-12-ychydvt-bmarz-muscle-moose-jxaohu",
       "destination": "/products?brand=Muscle%20Moose",
       "permanent": false
@@ -1461,11 +1456,6 @@
     {
       "source": "/category/high-protein",
       "destination": "/category/over-20g-protein",
-      "permanent": true
-    },
-    {
-      "source": "/category/savory-protein-snacks",
-      "destination": "/category/protein-health-snacks",
       "permanent": true
     },
     {
