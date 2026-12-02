@@ -13,6 +13,7 @@ const HOURLY_LIMIT = 40;
 // Store categories (same ids as js/catalog.js). "over-20g-protein" is extra: products with 20g+ protein show there automatically.
 const CATEGORIES = {
   'protein-snacks': 'חטיפי חלבון',
+  'savory-protein-snacks': 'חטיפי חלבון מלוחים',
   'protein-cookies': 'עוגיות חלבון',
   'protein-beverages': 'משקאות חלבון',
   'energy-drinks': 'משקאות אנרגיה',

@@ -11,6 +11,7 @@ export function categoriesOf(p) {
   else if (/^דייסת/.test(t)) cat = 'protein-fortified-oatmeal';
   else if (/קריאטין/.test(t)) cat = 'creatine-and-nutritional-supplements';
   else if (/^אבקת/.test(t)) cat = 'protein-powders';
+  else if (/^(צ'יפס|קרקר)|חטיף חלבון מנופח/.test(t)) cat = 'savory-protein-snacks';
   else if (/profusion/i.test(t)) cat = 'protein-health-snacks';
   const out = [p.category || cat];
   if (/warrior raw/i.test(t)) out.push('protein-health-snacks');
