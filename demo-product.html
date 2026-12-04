@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<base href="/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מוצר — פרוטאין סטוק</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style-pop.css?v=7">
+<link rel="stylesheet" href="css/pop.css?v=22">
+</head>
+<body>
+<main id="main"><div class="wrap" id="pp"></div>
+<section class="sec-soft"><div class="wrap"><div class="sec-head"><h2>אולי יעניין אותך גם</h2></div><div class="grid" id="rel"></div></div></section></main>
+<script src="js/data.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/info.js"></script>
+<script src="js/app-pop.js?v=10"></script>
+<script>
+/* Product specs, parsed from the title ("| 57 גרם | 20 גרם חלבון | 12 יחידות במארז | Brand"). */
+function parseSpecs(p){
+  const t=p.title;
+  const unit=(t.match(/(\d+)\s*(?:יחידות|יח'|חטיפים|חטיפי|פחיות|בקבוקים|שקיות)/)||t.match(/מארז\s*(?:של\s*)?(\d+)/)||[])[1];
+  const w=t.match(/(\d+(?:\.\d+)?)\s*(גרם|מ"ל|ק"ג|ליטר)(?!\s*(?:חלבון|סוכר))/);
+  const flavor=(t.match(/בטעם\s+([^|–]+)/)||[])[1];
+  const fl=flavor?flavor.split(/\s+-\s+|\s+(?=[A-Z]{2,}\s+[A-Z]{2,})/)[0].trim():'';
+  return {unit, weight:w?w[1]+' '+w[2]:'', flavor:fl};
+}
+function familyKey(p){ const m=p.title.split('|')[0].match(/^(.*?)\s*בטעם\s/); return m?(p.brand+'|'+m[1].replace(/\s+/g,' ').trim().toLowerCase()):''; }
+function variantsHtml(p){
+  const k=familyKey(p); if(!k) return '';
+  const sib=PRODUCTS.filter(x=>familyKey(x)===k);
+  if(sib.length<2) return '';
+  return `<div class="variants"><span class="vlabel">בחירת טעם:</span><div class="vlist">${sib.map(x=>`<a href="${purl(x.id)}" class="vopt${x.id===p.id?' on':''}${x.out?' out':''}" ${x.id===p.id?'aria-current="true"':''}>${esc(flavorShort(x))}${x.out?' (אזל)':''}</a>`).join('')}</div></div>`;
+}
+/* Mixed packs (old site: "הרכב המארז"): for oat porridge the customer can split the 12 units between flavors.
+   Same product id and price; the chosen mix is saved on the cart line and sent with the order notes. */
+function flavorShort(x){ return (parseSpecs(x).flavor||x.name).split(/\s+—\s+/)[0].replace(/\s*\([^)]*\)/g,'').replace(/\s+עם\s.*$/,'').trim(); }
+function packOptions(p){
+  if(!/^דייסת/.test(p.title)) return [];
+  const k=familyKey(p); const sib=PRODUCTS.filter(x=>familyKey(x)===k&&x.price===p.price);
+  if(sib.length<2) return [];
+  const me=flavorShort(p), others=sib.filter(x=>x.id!==p.id).map(flavorShort);
+  const opts=['12 '+me, ...others.map(o=>`8 ${me} + 4 ${o}`)];
+  if(others.length===2) opts.push(`4 מכל טעם (4 ${me}, 4 ${others[0]}, 4 ${others[1]})`);
+  return opts;
+}
+function packHtml(p){
+  const o=packOptions(p); if(!o.length) return '';
+  return `<div class="variants"><span class="vlabel">הרכב המארז: <b id="pack-cur">${esc(o[0])}</b></span><div class="vlist" id="pack">${o.map((x,i)=>`<button type="button" class="vopt${i?'':' on'}" data-pack="${i}">${esc(x)}</button>`).join('')}</div></div>`;
+}
+function sugarOf(p){ if(p.sugar!=null) return p.sugar; const i=infoOf(p.id); return i&&i.n&&i.n.sugar!=null?i.n.sugar:null; }
+function benefits(p){
+  const i=infoOf(p.id); if(!i) return [];
+  const n=i.n||{}, s=parseSpecs(p);
+  const unit=(i.per||'').replace(/^ל/,'').replace(/\s*\(.*$/,'');   // "חטיף", "בקבוק", "פחית"...
+  const out=[];
+  if(n.protein) out.push(`${n.protein} גרם חלבון ${unit?'בכל '+unit:''}`.trim());
+  if(n.creatine) out.push(`${n.creatine} גרם קריאטין מונוהידראט בכל מנה`);
+  if(n.sugar!=null&&n.sugar>0&&n.sugar<=5) out.push(`דל סוכר – רק ${n.sugar} גרם סוכר ${unit?'ל'+unit:''}`.trim());
+  if(n.kcal&&n.kcal<=260&&!/פחית/.test(unit)) out.push(`${n.kcal} קלוריות בלבד ${unit?'ל'+unit:''}`.trim());
+  if(n.fiber&&n.fiber>=4) out.push(`${n.fiber} גרם סיבים תזונתיים – לתחושת שובע`);
+  if(n.caf) out.push(`${n.caf} מ״ג קפאין בפחית`);
+  (i.ben||[]).forEach(b=>out.push(b));
+  if(s.unit&&!n.creatine) out.push(`מארז ${s.unit} יחידות – נוח לעבודה, לאימון או לטיול`);
+  return out;
+}
+/* The product's own description (from the store, as it was on the old site): ingredients, allergens, kashrut, warnings.
+   Lines like "רכיבים: ..." get a bold label; the general disclaimer is shown once in the note box below. */
+function descHtml(d){
+  const lines=String(d).split(/\n+/).map(l=>l.trim()).filter(l=>l&&!/^\*?המידע המופיע באתר/.test(l));
+  const lab=/^(רכיבים|אלרגנים|כשרות|ערכים תזונתיים[^:]*|אופן (?:הגשה|שימוש|הכנה)[^:]*|אחסון|אזהרה|אזהרות|הערה|שימו לב|מכיל|עלול להכיל)\s*:/;
+  let h='', list=[];
+  const flush=()=>{ if(list.length){ h+=`<ul class="ben">${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`; list=[]; } };
+  for(const l of lines){
+    if(/^[✔✓•-]\s*/.test(l)){ list.push(l.replace(/^[✔✓•-]\s*/,'')); continue; }
+    flush();
+    const m=l.match(lab);
+    if(m) h+=`<p class="d-line${/אזהר|משלשל/.test(l)?' warn':''}"><b>${esc(m[0])}</b>${esc(l.slice(m[0].length))}</p>`;
+    else if(/משלשל/.test(l)) h+=`<div class="warn-box"><p>⚠️ ${esc(l)}</p></div>`;
+    else h+=`<p>${esc(l)}</p>`;
+  }
+  flush();
+  return `<div class="info desc-z">${h}</div>`;
+}
+function kosherLine(p){
+  const m=String(p.desc||'').match(/כשרות\s*:\s*([^\n]+)/);
+  if(m) return 'כשרות: '+esc(m[1].trim());
+  return '';   // as on the old site: no kashrut line when the product's text has none (the owner's decision)
+}
+function infoHtml(p){
+  const i=infoOf(p.id); if(!i) return '';
+  const fmt=v=>String(v);
+  const rows=i.n?NUT_ROWS.filter(r=>i.n[r[0]]!=null).map(r=>`<tr><th>${r[1]}</th><td>${fmt(i.n[r[0]])} ${r[2]}</td></tr>`).join(''):'';
+  let h='';
+  const b=benefits(p);
+  if(b.length) h+=`<h3 class="info-h">היתרונות המרכזיים</h3><ul class="ben">${b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  if(rows) h+=`<h3 class="info-h">ערכים תזונתיים (${esc((i.per||'').replace(/^ל/,'למנה – ').replace(/[()]/g,''))})</h3><table class="spec-t"><tbody>${rows}</tbody></table>`;
+  if(i.contains&&i.contains.length) h+=`<h3 class="info-h">אלרגנים</h3><p><b>מכיל:</b> ${i.contains.join(', ')}</p>`;
+  else if(i.contains) h+=`<h3 class="info-h">אלרגנים</h3><p>ללא אלרגנים מוצהרים.</p>`;
+  if(i.may&&i.may.length) h+=`<p><b>עלול להכיל:</b> ${i.may.join(', ')}</p>`;
+  if(i.ingr) h+=`<h3 class="info-h">רכיבים</h3><p>${esc(i.ingr)}</p>`;
+  if(i.warn&&i.warn.length) h+=`<div class="warn-box">${i.warn.map(w=>`<p>⚠️ ${esc(w)}</p>`).join('')}</div>`;
+  if(i.note) h+=`<p class="info-note">${esc(i.note)}</p>`;
+  return `<div class="info">${h}</div>`;
+}
+function productSpecs(p){
+  const s=parseSpecs(p), out=[];
+  if(p.protein) out.push([p.protein+' גרם','חלבון ליחידה']);
+  { const sg=sugarOf(p); if(sg!=null) out.push([sg+' גרם','סוכר ליחידה']); }
+  { const i=infoOf(p.id); if(i&&i.n&&i.n.kcal) out.push([i.n.kcal+' קק״ל','קלוריות ליחידה']); }
+  if(s.weight) out.push([s.weight,'משקל / נפח ליחידה']);
+  if(s.unit) out.push([s.unit,'יחידות במארז']);
+  if(p.brand) out.push([p.brand,'מותג']);
+  return out;
+}
+function productDetails(p){
+  const s=parseSpecs(p), out=[['שם המוצר',p.name]];
+  if(p.brand) out.push(['מותג',p.brand]);
+  if(catName(p.cat)) out.push(['קטגוריה',catName(p.cat)]);
+  if(s.flavor) out.push(['טעם',s.flavor]);
+  if(s.weight) out.push(['משקל / נפח ליחידה',s.weight]);
+  if(s.unit) out.push(['יחידות במארז',s.unit]);
+  if(p.protein) out.push(['חלבון ליחידה',p.protein+' גרם']);
+  { const sg=sugarOf(p); if(sg!=null) out.push(['סוכר ליחידה',sg+' גרם']); }
+  if(p.tags.length) out.push(['מאפיינים',p.tags.join(', ')]);
+  return out;
+}
+</script>
+<script>
+layout('products');
+const QS=new URLSearchParams(location.search);
+/* /product/<old-slug>: the slug ends with the product id; other slugs are matched by name */
+const pathSlug=(location.pathname.match(/^\/product\/([^/]+)/)||[])[1]||'';
+const slugId=s=>{ const m=decodeURIComponent(s||'').match(/-([a-z0-9]{6})$/i); return m?m[1].toLowerCase():null; };
+/* Old Zappy product addresses: Zappy changed the short code at the end of a product address on every save, so ads, posts and
+   catalogs still hold older codes of the same product. Matched by the text part of the address (checked against 248 real addresses). */
+const OLD_SLUG_MAP = { // old slug text (without the last "-xxxxxx") -> product id
+  'chtyp-chlbvn-dl-svkr-the-dinky-protein-bar-btam-shvkvld-choccy-heaven-35-grm-11-grm-chlbvn-12-ychydvt-bmarz-muscle-moose': 'dp9u4r',
+  'dyyst-shybvlt-shval-ashyrh-bchlbvn-btam-avgyvt-vshmnt-am-chtykvt-avgyvt-amytyvt-marz-6-ychydvt-shl-60-grm-am-23-grm-chlbvn-critical-oats-applied-nutrition': 'qtkqxx',
+  'dyyst-shybvlt-shval-ashyrh-bchlbvn-btam-gvldn-syrvp-syrvp-zhvb-mtvk-btam-dbsh-krml-marz-6-ychydvt-shl-60-grm-23-grm-chlbvn-bkvs-applied-nutrition-critical-oats': '9eoguz',
+  'dyyst-shybvlt-shval-ashyrh-bchlbvn-btam-shvkvld-shvkvld-ashyr-vkrmy-marz-6-ychydvt-shl-60-grm-23-grm-chlbvn-bkvs-applied-nutrition-critical-oats': '1zv6tk',
+  'mshkh-chlbvn-mvkn-lshtyyh-applied-nutrition-high-protein-shake-btam-bnnh-banana-delight-500-ml-42-grm-chlbvn-8-ychydvt-bmarz-applied-nutrition': 'hk1dvq'
+};
+/* Returns the product id for an old address whose short code is not a product any more. */
+function oldSlugId(slug){
+  const s = decodeURIComponent(slug || '').toLowerCase().replace(/\/+$/, '');
+  const base = s.replace(/-[a-z0-9]{3,8}$/, '');   // drop the old code at the end
+  if (!base || base === s) return null;
+  if (OLD_SLUG_MAP[base]) return OLD_SLUG_MAP[base];
+  if (typeof SLUGS === 'undefined') return null;
+  for (const id in SLUGS) { if (String(SLUGS[id]).replace(/-[a-z0-9]{6}$/, '') === base) return id; }   // same text part, newer code
+  return null;
+}
+let PID=QS.get('id')||window.PS_PID||slugId(pathSlug)||slugId(QS.get('slug'))||null;
+if (PID && typeof byId === 'function' && !byId(PID) && typeof SLUGS !== 'undefined' && !SLUGS[PID]) {
+  PID = oldSlugId(pathSlug || QS.get('slug')) || PID;   // old code -> current product
+}
+function bySlug(slug){   // old site links: /product/<product-name-with-dashes>
+  const norm=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const w=norm(decodeURIComponent(slug)).split(' ').filter(Boolean); if(!w.length) return null;
+  let best=null,score=0;
+  for(const x of PRODUCTS){ const t=' '+norm(x.title)+' '; const sc=w.filter(q=>t.includes(' '+q+' ')).length/w.length; if(sc>score){score=sc;best=x;} }
+  return score>=0.6?best:null;
+}
+const host=document.getElementById('pp');
+let giveUp=false; setTimeout(()=>{ giveUp=true; if(!byId(PID)) draw(); },4000);
+function draw(){
+if(!PID&&(pathSlug||QS.get('slug'))){ const m=bySlug(pathSlug||QS.get('slug')); if(m){ PID=m.id; try{ history.replaceState(null,'',purl(m.id)); }catch(x){} } }   // only slugs without a product id are matched by name
+const p=byId(PID);
+if(p&&pathSlug&&typeof SLUGS!=='undefined'&&SLUGS[p.id]&&decodeURIComponent(pathSlug)!==SLUGS[p.id]){ try{ history.replaceState(null,'',purl(p.id)); }catch(x){} }   // an older address of the same product -> its current one
+const relSec=document.querySelector('section');
+if(!p&&!window.__liveReady&&!giveUp){ host.innerHTML='<div class="empty"><p style="padding:60px 0">טוען מוצר…</p></div>'; if(relSec) relSec.hidden=true; return; }
+if(!p){ host.innerHTML='<div class="empty"><h1>המוצר לא נמצא</h1><p style="margin:12px 0 22px">ייתכן שהמוצר הוסר מהקטלוג.</p><a class="btn btn-dark" href="products">לכל המוצרים</a></div>'; if(relSec) relSec.hidden=true;  if(!window.__nfT) window.__nfT=setTimeout(()=>{ if(!byId(PID)) location.replace('/products'); },4000);}
+else{
+  if(relSec) relSec.hidden=false;
+  document.title=p.name+' — פרוטאין סטוק';
+  const specs=productSpecs(p);
+  const q=1; let qty=1;
+  host.innerHTML=`<div class="crumbs" style="padding-top:24px"><a href="/">בית</a> / <a href="products">מוצרים</a> / <a href="category/${p.cat}">${catName(p.cat)}</a></div>
+  <div class="pp"><div class="pp-gal">${galHtml(p)}</div>
+  <div><span class="pbrand">${esc(p.brand)}</span><h1>${esc(p.name)}</h1>
+  <div class="ptags" style="position:static;flex-direction:row;flex-wrap:wrap;margin-bottom:12px">${p.sale?`<span class="tag sale">${p.pct}%- הנחה</span>`:''}${p.tags.map(t=>`<span class="tag green">${esc(t)}</span>`).join('')}</div>
+  <div class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</div><p class="vat">המחיר כולל מע"מ</p>
+  ${p.out?`<div class="stock-out" id="soa">המוצר אזל מהמלאי כרגע. רוצים שנעדכן אתכם כשיחזור?
+    <form id="soa-f" class="soa-f" novalidate><input id="soa-c" type="text" inputmode="email" autocomplete="email" maxlength="80" dir="ltr" placeholder="טלפון נייד או אימייל" aria-label="טלפון נייד או אימייל">
+    <input id="soa-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+    <label class="soa-ok"><input type="checkbox" id="soa-ok"> אני מאשר/ת לקבל הודעה אחת כשהמוצר חוזר למלאי</label>
+    <button class="btn btn-primary" id="soa-b" type="submit">עדכנו אותי</button></form><div id="soa-m" role="status" aria-live="polite"></div></div>`:''}
+  ${variantsHtml(p)}${packHtml(p)}
+  <div class="specs">${specs.map(s=>`<div class="spec"><b>${esc(s[0])}</b><span>${s[1]}</span></div>`).join('')}</div>
+  <div class="buy"><div class="qty"><button id="m" aria-label="הפחת">−</button><span id="n">1</span><button id="pl" aria-label="הוסף">+</button></div>
+  <button class="btn btn-primary" id="buy" ${p.out?'disabled':''} style="flex:1;min-width:200px">הוספה לעגלה</button></div>
+  <ul class="perks"><li>משלוחים לכל הארץ — חינם מעל ${money(SITE.freeShip)}</li><li>מותג מקורי, טריות מובטחת</li>${kosherLine(p)?`<li>${kosherLine(p)}</li>`:""}</ul>
+  <div class="desc"><h2>פרטי המוצר</h2>${p.desc?descHtml(p.desc):infoHtml(p)}<h3 class="info-h">מפרט</h3><table class="spec-t"><tbody>${productDetails(p).map(r=>`<tr><th>${r[0]}</th><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table><div class="note-box"><h3>חשוב לדעת</h3><ul><li>התמונה להמחשה בלבד. עיצוב האריזה עשוי להשתנות בין סדרות ייצור.</li></ul><p class="disc">*המידע המופיע באתר בנוגע למרכיבי המוצר וערכיו התזונתיים נמסר לנוחותכם בלבד. ייתכנו טעויות, אי-התאמות או שינויים בעקבות עדכוני יצרן, והנתונים המחייבים הם אלה המופיעים על גבי אריזת המוצר. יש לקרוא את התווית לפני השימוש, במיוחד במקרה של רגישות או אלרגיה.</p></div></div></div></div>`;
+  document.getElementById('m').onclick=()=>{qty=Math.max(1,qty-1);n.textContent=qty;};
+  document.getElementById('pl').onclick=()=>{qty=Math.min(20,qty+1);n.textContent=qty;};
+  const packs=packOptions(p); let pack=0;
+  const pk=document.getElementById('pack'); if(pk) pk.onclick=e=>{ const b=e.target.closest('[data-pack]'); if(!b) return; pack=+b.dataset.pack; pk.querySelectorAll('.vopt').forEach(x=>x.classList.toggle('on',x===b)); document.getElementById('pack-cur').textContent=packs[pack]; };
+  document.getElementById('buy').onclick=()=>{Cart.add(p.id,qty,pack?packs[pack]:'');Cart.open();};
+  // מוצר שאזל: הרשמה לעדכון כשיחזור (נשמר במערכת המכירות של פרוטאין סטוק)
+  const soa=document.getElementById('soa-f');
+  if(soa&&location.hash==='#soa') setTimeout(()=>{document.getElementById('soa').scrollIntoView({block:'center'});document.getElementById('soa-c').focus({preventScroll:true});},60);   // from the shop card's 'עדכנו אותי' button
+  if(soa) soa.onsubmit=async e=>{
+    e.preventDefault();
+    const c=document.getElementById('soa-c').value.trim(), m=document.getElementById('soa-m'), b=document.getElementById('soa-b');
+    const okMail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c), okPhone=c.replace(/\D/g,'').length>=9&&/^[0-9+\-\s()]+$/.test(c);
+    if(!okMail&&!okPhone){m.textContent='נא להזין טלפון נייד או כתובת אימייל תקינה';return;}
+    if(!document.getElementById('soa-ok').checked){m.textContent='נא לאשר קבלת עדכון';return;}
+    b.disabled=true;m.textContent='שולחים…';
+    try{
+      const r=await fetch('https://sales.proteinstock.co.il/api/public/stock-alert',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({product_id:p.id,title:p.name,contact:c,url:location.href.split('?')[0],hp:document.getElementById('soa-hp').value})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.error||'');
+      soa.remove();m.textContent='✓ נרשמתם! נעדכן אתכם ברגע שהמוצר יחזור למלאי.';
+    }catch(x){b.disabled=false;m.textContent=x.message||'לא הצלחנו לרשום כרגע. אפשר לפנות אלינו בוואטסאפ.';}
+  };
+  galInit(host);
+  const rel=PRODUCTS.filter(x=>x.cat===p.cat&&x.id!==p.id&&!x.out).slice(0,4);
+  document.getElementById('rel').innerHTML=rel.map(card).join('');
+  if(relSec) relSec.hidden=!rel.length;
+}
+}
+/* product photos: a swipeable strip (one photo per slide); thumbnails below follow the swipe and jump to a photo.
+   Redesign: every photo sits on the product's own flavour background (the same ChatGPT scene as its shop card, or its
+   flavour colours). The first photo is the transparent pack cutout when there is one; other photos (nutrition card, carton,
+   single bar...) are shown as a white card on that background, so the whole gallery looks like one set. */
+function galHtml(p){
+  const imgs=(p.imgs&&p.imgs.length?p.imgs:[p.img]);
+  const fi=flavourInfo(flavourOf(p)), cut=CUT_IMG.has(p.id), full=FULL_IMG.has(p.id), bgk=BG_OF[p.id];
+  const sl=imgs.map((u,i)=>({u,k:i?'framed':cut?'cut':full?'full':'framed'}));
+  if(cut) sl[0].u=`img/pc/${p.id}.webp`;
+  const many=sl.length>1, vars=`--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(/img/fbg2/${bgk}.webp)`:''}`;
+  return `<div class="pp-img pp-pop${many?' many':''}" style="${vars}"><div class="pp-track" tabindex="0" aria-label="תמונות המוצר">${sl.map((s,i)=>`<div class="pp-slide k-${s.k}"><img ${i?'':'id="pp-main" '}src="${esc(s.u)}" alt="${i?'':esc(p.name)}" width="800" height="800" ${i?'loading="lazy"':'fetchpriority="high"'} draggable="false"></div>`).join('')}</div>${many?`<button type="button" class="pp-nav prev" aria-label="התמונה הקודמת">‹</button><button type="button" class="pp-nav next" aria-label="התמונה הבאה">›</button><span class="pp-count" aria-hidden="true">1 / ${sl.length}</span>`:''}</div>${many?`<div class="pp-thumbs" role="list" style="${vars}">${sl.map((s,i)=>`<button type="button" class="pp-th pop k-${s.k}${i?'':' on'}" data-i="${i}" aria-label="תמונה ${i+1} מתוך ${sl.length}" role="listitem"><img src="${esc(s.u)}" alt="" loading="lazy" width="120" height="120"></button>`).join('')}</div>`:''}`;
+}
+function galInit(host){
+  const tr=host.querySelector('.pp-track'); if(!tr) return;
+  const slides=[...tr.children], th=host.querySelector('.pp-thumbs'), cnt=host.querySelector('.pp-count');
+  if(slides.length<2) return;
+  let cur=0;
+  const mark=i=>{ cur=i; if(cnt) cnt.textContent=(i+1)+' / '+slides.length;
+    if(th){ th.querySelectorAll('.pp-th').forEach((b,k)=>b.classList.toggle('on',k===i)); const b=th.children[i]; if(b){ const r=b.getBoundingClientRect(), R=th.getBoundingClientRect(); th.scrollBy({left:(r.left+r.width/2)-(R.left+R.width/2),behavior:'smooth'}); } } };
+  const go=i=>{ i=(i+slides.length)%slides.length; tr.scrollBy({left:slides[i].getBoundingClientRect().left-tr.getBoundingClientRect().left,behavior:'smooth'}); mark(i); };
+  /* which slide is in view (works for swipes, trackpads and RTL alike) */
+  const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting&&e.intersectionRatio>.6) mark(slides.indexOf(e.target)); }),{root:tr,threshold:[.6]});
+  slides.forEach(sl=>io.observe(sl));
+  if(th) th.onclick=e=>{ const b=e.target.closest('.pp-th'); if(b) go(+b.dataset.i); };
+  host.querySelector('.pp-nav.prev').onclick=()=>go(cur-1);
+  host.querySelector('.pp-nav.next').onclick=()=>go(cur+1);
+  tr.onkeydown=e=>{ if(e.key==='ArrowLeft'){ e.preventDefault(); go(cur+1); } else if(e.key==='ArrowRight'){ e.preventDefault(); go(cur-1); } };
+}
+
+draw(); window.__rerender=draw; if(window.__liveReady) draw();
+</script>
+</body>
+</html>

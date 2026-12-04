@@ -826,6 +826,9 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .pp-img.many:hover .pp-nav,.pp-nav:focus-visible{opacity:1}
 .pp-count{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(10,25,41,.72);color:#fff;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px;direction:ltr;pointer-events:none}
 .pp-thumbs{scroll-snap-type:none}
+/* the gallery stays in view while the text scrolls (sticky), so on desktop it must fit the screen: the photo box shrinks to
+   the window height, leaving room for the header and the thumbnails (before, the thumbnails could sit below the screen for good) */
+@media (min-width:861px){.pp-gal .pp-img{max-height:max(300px,calc(100vh - 215px))}}
 @media (max-width:860px){
   .pp-gal .pp-img{aspect-ratio:auto;height:min(calc(100vw - 2*var(--gut,16px)),50vh);height:min(calc(100vw - 2*var(--gut,16px)),50svh)}
   .pp-slide img{padding:10px}
