@@ -68,6 +68,7 @@ const byId = id => PRODUCTS.find(p=>p.id===id);
 /* Products from js/data.js have a static page at product/<slug> (the old store's address; built by tools/build-product-pages.mjs); products added in the admin use product?id=. */
 /* the hidden redesign demo pages (/demo-*) link to the demo product page, so the whole visit stays in the new design */
 const DEMO_PAGES = /^\/demo-/.test(location.pathname);
+const CART_URL = DEMO_PAGES ? 'demo-cart' : 'cart', CHECKOUT_URL = DEMO_PAGES ? 'demo-checkout' : 'checkout';   // the demo keeps its own cart/checkout pages
 const purl = id => DEMO_PAGES ? 'demo-product?id='+encodeURIComponent(id) : (typeof SLUGS !== 'undefined' && SLUGS[id]) ? 'product/'+SLUGS[id] : 'product?id='+encodeURIComponent(id);   // product pages keep the old store's addresses
 
 const money = n => SITE.currency + (Math.round(n*100)/100).toLocaleString('he-IL',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
@@ -163,6 +164,11 @@ const CUT_IMG=new Set(['bla03u','dp9u4r','jkos5i','pi1shg','qcbpq9','vpk60w','0f
 /* products whose site image is already a full designed picture (mix packs): shown edge to edge, no blend */
 const FULL_IMG=new Set(['0zpa50','s5r79f']);
 const LIKES={ mine:(()=>{try{return new Set(JSON.parse(localStorage.getItem('ps_likes')||'[]'))}catch(e){return new Set()}})(), counts:{} };
+/* small product picture for the cart and checkout (redesign): the cutout on its flavour background when there is one */
+function miniImg(p,size){
+  const fl=flavourOf(p), fi=flavourInfo(fl), cut=CUT_IMG.has(p.id), bgk=cut&&BG_OF[p.id];
+  return `<span class="pmini${cut?' is-cut':''}" style="--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(/img/fbg2/${bgk}.webp)`:''}"><img src="${cut?`img/pc/${p.id}.webp`:thumb(p.img)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async"></span>`;
+}
 function card(p){
   const tags=[]; if(p.sale) tags.push(`<span class="tag sale">${p.pct}%- הנחה</span>`);
   p.tags.slice(0,2).forEach(t=>tags.push(`<span class="tag">${esc(t)}</span>`));
@@ -213,7 +219,7 @@ function layout(active){
   <div class="overlay" id="overlay"></div>
   <aside class="drawer" id="drawer" aria-label="עגלת קניות"><header><h2>העגלה שלי</h2><button class="icon-btn" id="d-close" aria-label="סגור">${ICON.close}</button></header>
     <div class="d-body" id="d-body"></div>
-    <div class="d-foot" id="d-foot"><div class="tot"><span>סה"כ ביניים</span><span id="d-total"></span></div><p class="ship" id="d-ship"></p><p class="pay-note" style="margin:0 0 4px">משלוח ומיסים מחושבים בקופה. המחירים כוללים מע"מ.</p><a class="btn btn-primary" href="checkout" id="d-checkout">לתשלום</a><a class="btn btn-outline" href="cart">צפייה בעגלה</a></div></aside>
+    <div class="d-foot" id="d-foot"><div class="tot"><span>סה"כ ביניים</span><span id="d-total"></span></div><p class="ship" id="d-ship"></p><p class="pay-note" style="margin:0 0 4px">משלוח ומיסים מחושבים בקופה. המחירים כוללים מע"מ.</p><a class="btn btn-primary" href="${CHECKOUT_URL}" id="d-checkout">לתשלום</a><a class="btn btn-outline" href="${CART_URL}">צפייה בעגלה</a></div></aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <a class="wa" href="https://wa.me/${SITE.wa}" target="_blank" rel="noopener" aria-label="וואטסאפ">${ICON.wa}</a>`);
 
