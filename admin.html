@@ -129,6 +129,7 @@ textarea:focus{outline:2px solid var(--blue);outline-offset:2px}
 <script src="js/admin-coupons.js"></script>
 <script src="js/admin-bo.js"></script>
 <script src="js/admin-passkey.js"></script>
+<script src="js/admin-alerts.js"></script>
 <script>
 const sb = supabase.createClient();   // our own API (js/db-client.js), PostgreSQL behind it
 const app = document.getElementById('app');
@@ -290,7 +291,8 @@ async function enter(session) {
     else if (e.key === 'Escape') { gs.value = ''; gs.blur(); gsClose(); }
   };
   window.onkeydown = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); closeNav(); gs.focus(); } };
-  if (!boDeepLink()) go('home');
+  if (!boDeepLink()) go({ '#orders': 'orders', '#leads': 'leads' }[location.hash] || 'home');
+  if (window.ALERTS) ALERTS.start();
 }
 const pane = () => document.getElementById('pane');
 
@@ -424,6 +426,7 @@ async function settings() {
     st.innerHTML = ok ? '<b style="color:#1a7f37">מפתחות ה-API מחוברים בשרת.</b>' : '<b style="color:#b42318">מפתחות ה-API עדיין לא הוגדרו בשרת.</b> יש להוסיף את PAYPLUS_API_KEY ו-PAYPLUS_SECRET_KEY בהגדרות השרת ב-Vercel.';
   };
   ppStatus();
+  if (window.ALERTS) ALERTS.settingsCard(pane());
   boAdminsCard(pane());
   boWebhookCard(pane());
   boApiKeysCard(pane());

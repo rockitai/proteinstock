@@ -4,6 +4,7 @@
 import { q, one } from './_lib/db.js';
 import { json, readJson, handler } from './_lib/http.js';
 import { adminEmail } from './_lib/auth.js';
+import * as push from './_lib/push.js';
 
 const TZ = 'Asia/Jerusalem';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -199,15 +200,25 @@ async function couponReport(b) {
 }
 
 const ACTIONS = { summary, orders, order, customers, coupons: couponReport };
+// admin alerts (menu counts + push notifications); these need to know which admin is asking
+const MINE = {
+  badges: (b, email) => push.badges(email),
+  seen: async (b, email) => { await push.markSeen(email, [].concat(b.what || [])); return push.badges(email); },
+  push_key: async () => ({ key: (await push.vapid()).publicKey }),
+  push_sub: async (b, email) => { await push.subscribe(email, b.sub, b.device); return { ok: true }; },
+  push_unsub: async (b, email) => { await push.unsubscribe(email, b.endpoint); return { ok: true }; },
+  push_devices: (b, email) => push.devices(email),
+  push_test: (b, email) => push.notifyAdmins({ title: 'בדיקה: התראות פועלות ✓', body: 'כך תיראה התראה על הזמנה חדשה או ליד חדש.', url: '/admin', tag: 'test', kind: 'test' }, email),
+};
 
 export default handler(['POST'], async (req, res) => {
   const admin = await adminEmail(req);
   if (!admin) return json(res, { error: { code: 'unauthorized', message: 'unauthorized' } }, 401);
   const b = await readJson(req, 20000);
-  const fn = ACTIONS[b.action];
+  const fn = ACTIONS[b.action] || MINE[b.action];
   if (!fn) return json(res, { error: { message: 'bad action' } }, 400);
   try {
-    return json(res, { data: await fn(b) });
+    return json(res, { data: await fn(b, admin) });
   } catch (e) {
     if (e.bad) return json(res, { error: { message: e.message } }, 400);
     throw e;

@@ -4,6 +4,7 @@ import { json, rawBody, handler } from './_lib/http.js';
 import { getProvider } from './_lib/payplus.js';
 import { flushWebhooks } from './_lib/order-webhook.js';
 import { syncCartRecovery } from './_lib/cart-recovery.js';
+import { notifyPaidOrder } from './_lib/push.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -29,6 +30,7 @@ export default handler(['POST'], async (req, res) => {
       [ev.orderNumber, name, ev.eventId, ev.ref ?? null, ev.amount, JSON.stringify(ev.raw ?? null)]);
     if (r.r === 'amount_mismatch' || r.r === 'order_not_found') { console.error('payment problem', r.r, ev.orderNumber); return json(res, { result: r.r }, 422); }
     if (r.r === 'paid') await flushWebhooks().catch((e) => console.error(e));   // send the paid order to the stock system
+    if (r.r === 'paid') await notifyPaidOrder(ev.orderNumber).catch((e) => console.error('push', e));   // "new paid order" on the admins' phones
     if (r.r === 'paid') await syncCartRecovery().catch((e) => console.error('cart recovery', e));   // the customer's abandoned cart is now recovered
     return json(res, { result: r.r });
   }

@@ -11,6 +11,7 @@ import { json, readJson } from './_lib/http.js';
 import { adminEmail, customerEmail, setSession, sha256 } from './_lib/auth.js';
 import { cfg, orderPayload, deliver } from './_lib/order-webhook.js';
 import { syncCartRecovery } from './_lib/cart-recovery.js';
+import { notifyLead } from './_lib/push.js';
 
 const SB = { url: 'https://yplzliqpohqehypllxdq.supabase.co', key: 'sb_publishable_Gcr_7r00CovbMZj-tJin8g_Jp8B1JcB' };   // public key only
 // Which function and arguments: from the address itself (/api/rpc/<name>, /api/v1/<path>), or from the rewrite's ?fn=&name=&path=.
@@ -69,6 +70,7 @@ async function rpc(req, res) {
     await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(email ? { email, role: 'authenticated' } : { role: 'anon' })]);
     const out = await c.query(call, vals);
     await c.query('commit');
+    if (name === 'ps_save_lead' && out.rows[0]?.r?.ok) await notifyLead(body.p).catch((e) => console.error('push', e));   // "new lead" on the admins' phones
     return json(res, out.rows[0]?.r ?? null);
   } catch (e) {
     await c.query('rollback').catch(() => {});

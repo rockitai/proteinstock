@@ -280,6 +280,17 @@ create table if not exists public."site_settings" (
   constraint "site_settings_pkey" PRIMARY KEY (key)
 );
 
+-- admin push notifications (new paid order / new lead); also created on first use by api/_lib/push.js
+create table if not exists public."admin_push_subs" (
+  "endpoint" text not null,
+  "email" text not null,
+  "sub" jsonb not null,
+  "device" text,
+  "created_at" timestamp with time zone default now() not null,
+  "last_ok_at" timestamp with time zone,
+  constraint "admin_push_subs_pkey" PRIMARY KEY (endpoint)
+);
+
 create table if not exists public."webauthn_challenges" (
   "id" uuid default gen_random_uuid() not null,
   "challenge" text not null,

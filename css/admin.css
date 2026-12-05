@@ -571,3 +571,8 @@ button.bo-ab-ord:hover{text-decoration:underline}
   .sh-body{height:100vh;height:100dvh}
   .sh-panel{height:100vh;height:100dvh;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 }
+
+/* admin alerts: new paid orders / new leads counts in the menu (js/admin-alerts.js) */
+.sh-nav .nv .nv-badge{margin-inline-start:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#e5342b;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;flex:none}
+.burger{position:relative}
+.has-alerts .burger::after{content:"";position:absolute;top:4px;inset-inline-end:3px;width:9px;height:9px;border-radius:50%;background:#e5342b;box-shadow:0 0 0 2px var(--bg,#fff)}
