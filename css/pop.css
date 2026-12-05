@@ -246,6 +246,7 @@
 .pop-ph.brand-ph .ph-tag{color:var(--tagc);-webkit-text-stroke:2px var(--tags);text-shadow:3px 3px 0 var(--tags)}
 .ph-art .pb0,.ph-art .pb1,.ph-art .pb2{position:absolute;height:auto;filter:drop-shadow(0 14px 16px rgba(0,0,0,.45))}
 .ph-art .pb0{width:min(25%,330px);left:15%;bottom:-2%;z-index:3;transform:rotate(-4deg)}
+.ph-art .pbo{position:absolute;height:auto;width:min(31%,410px);left:17%;bottom:2%;z-index:4;transform:rotate(-5deg);filter:drop-shadow(0 16px 18px rgba(0,0,0,.5))}
 .ph-art .pb1{width:min(19%,250px);left:2%;bottom:8%;z-index:2;transform:rotate(-12deg)}
 .ph-art .pb2{width:min(19%,250px);left:33%;bottom:8%;z-index:1;transform:rotate(10deg)}
 /* per brand */
@@ -275,5 +276,6 @@
   .ph-blogo{height:auto;width:auto;max-height:100px;max-width:72vw}
   .ph-art .pb0,.ph-art .pb1,.ph-art .pb2{width:34%;bottom:-6%}
   .ph-art .pb0{left:33%;bottom:-4%}.ph-art .pb1{left:2%;bottom:-8%}.ph-art .pb2{left:64%;bottom:-8%}
+  .ph-art .pbo{width:52%;left:24%;bottom:-6%}
   .ph-bname{font-size:2.6rem}
 }
