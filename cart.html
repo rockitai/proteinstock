@@ -82,7 +82,7 @@ function draw() {
       ${disc ? `<div class="ct-l"><span>הנחת קופון${qt.code ? " " + esc(qt.code) : ""}</span><b style="color:var(--ok)">-${money(disc)}</b></div>` : ""}<div class="ct-l"><span>משלוח</span><b>${ship ? money(ship) : 'חינם'}</b></div>
       <div class="ct-l tot"><span>סה"כ</span><b>${money(after + ship)}</b></div>
       <p class="ct-vat">המחיר כולל מע"מ. המשלוח מחושב סופית בקופה.</p>
-      <a class="btn btn-primary ct-go${blocked ? ' dis' : ''}" href="${blocked ? '#' : 'checkout'}" ${blocked ? 'aria-disabled="true"' : ''}>המשך לתשלום</a>
+      <a class="btn btn-primary ct-go${blocked ? ' dis' : ''}" href="${blocked ? '#' : CHECKOUT_URL}" ${blocked ? 'aria-disabled="true"' : ''}>המשך לתשלום</a>
       <a class="ct-more" href="products">← המשך קנייה</a>
       <ul class="ct-trust"><li>🔒 תשלום מאובטח בדף מוצפן</li><li>🚚 משלוחים לכל הארץ</li><li>↩ ביטול עסקה לפי חוק הגנת הצרכן</li></ul></aside></div>
   ${rel.length ? `<section class="ct-rel"><h2>אולי יעניין אותך גם</h2><div class="grid">${rel.map(card).join('')}</div></section>` : ''}`;
