@@ -3,7 +3,7 @@
    Days are Israel days; "revenue" counts paid orders only. */
 const BO = {
   range: { preset: '30d', from: '', to: '' },
-  orders: { q: '', status: 'all', coupon: '', delivery: '', fulfillment: '', sort: 'created_at', dir: 'desc', page: 0, customer: '' },
+  orders: { q: '', status: 'paid', coupon: '', delivery: '', fulfillment: '', sort: 'created_at', dir: 'desc', page: 0, customer: '' },
   customers: { q: '', sort: 'last', dir: 'desc', page: 0 },
   metric: 'revenue',
 };
@@ -205,10 +205,10 @@ function boHomeRender(body, data, inv, ab, silent) {
     if (g === 'inventory') { BO.inv = { tab: 'low', q: '' }; return boGo('inventory'); }
     if (g === 'abandoned') return boGo('abandoned');
     Object.assign(O, { q: '', coupon: '', delivery: '', customer: '', page: 0, status: g === 'lost' ? 'failed,cancelled,refunded' : g === 'all' ? 'all' : g });
-    boGo('orders');
+    boKeepOrders = true; boGo('orders');
   });
   body.querySelectorAll('tr[data-coupon]').forEach(tr => tr.onclick = () => boCoupon(tr.dataset.coupon));
-  body.querySelectorAll('tr[data-q]').forEach(tr => tr.onclick = () => { Object.assign(BO.orders, { q: tr.dataset.q, status: 'paid', coupon: '', delivery: '', customer: '', page: 0 }); boGo('orders'); });
+  body.querySelectorAll('tr[data-q]').forEach(tr => tr.onclick = () => { Object.assign(BO.orders, { q: tr.dataset.q, status: 'paid', coupon: '', delivery: '', customer: '', page: 0 }); boKeepOrders = true; boGo('orders'); });
   boBindOrderRows(body);
 }
 
@@ -347,8 +347,8 @@ async function boChangeStatus(sel) {
 }
 function boBindOrderRows(root) {
   root.querySelectorAll('tr[data-order]').forEach(tr => {
-    tr.onclick = e => { if (e.target.closest('.bo-stc')) return; boOrder(tr.dataset.order); };
-    tr.onkeydown = e => { if (e.target.closest('.bo-stc')) return; if (e.key === 'Enter') boOrder(tr.dataset.order); };
+    tr.onclick = e => { if (e.target.closest('select, .bo-stsel, a, button')) return; boOrder(tr.dataset.order); };
+    tr.onkeydown = e => { if (e.target.closest('select, .bo-stsel')) return; if (e.key === 'Enter') boOrder(tr.dataset.order); };
   });
   root.querySelectorAll('select.bo-stsel').forEach(s => { s.onchange = () => boChangeStatus(s); });
 }
@@ -407,7 +407,7 @@ async function boOrder(id, back) {
   setBar('orders', 'הזמנה', `<button class="btn" id="bo-print">${ICO.print}הדפסה</button>`);
   boBackBtn(from);
   document.getElementById('panel').classList.add('gray');
-  boHash('order=' + id); boSel('orders');
+  boPush('order=' + id); boSel('orders');
   pane().innerHTML = boLoading('טוען הזמנה…');
   const { data, error } = await boApi('order', { id });
   if (error) { pane().innerHTML = boError(error); return; }
@@ -545,7 +545,7 @@ async function boCustomer(key, name, back) {
   setBar('customers', name || 'לקוח');
   boBackBtn(back || { view: 'customers' });
   document.getElementById('panel').classList.add('gray');
-  boHash('customer=' + key); boSel('customers');
+  boPush('customer=' + key); boSel('customers');
   pane().innerHTML = boLoading();
   const [cs, os] = await Promise.all([boApi('customers', { q: key, size: 5 }), boApi('orders', { customer: key, size: 500, status: 'all' })]);
   if (cs.error || os.error) { pane().innerHTML = boError(cs.error || os.error); return; }
@@ -601,7 +601,7 @@ async function boCoupon(code, back) {
   setBar('couponUse', 'קופון ' + code, `<button class="btn" id="bo-cedit">עריכת הקופון</button>`);
   boBackBtn(back || { view: 'couponUse' });
   document.getElementById('panel').classList.add('gray');
-  boHash('coupon=' + code); boSel('couponUse');
+  boPush('coupon=' + code); boSel('couponUse');
   pane().innerHTML = boLoading();
   const [os, cp] = await Promise.all([boApi('orders', { coupon: code, size: 1000, status: 'all', sort: 'created_at', dir: 'desc' }), sb.from('coupons').select('*').eq('code', code)]);
   if (os.error) { pane().innerHTML = boError(os.error); return; }
@@ -751,7 +751,7 @@ function boBack() { return boCur; }
 function boBackBtn(back) {
   const pb = document.getElementById('pb'); if (!pb) return;
   const b = document.createElement('button'); b.className = 'pb-back'; b.setAttribute('aria-label', 'חזרה'); b.title = 'חזרה'; b.textContent = '→';
-  b.onclick = () => boReturn(back);
+  b.onclick = () => { if (history.state && history.state.bo) history.back(); else boReturn(back); };
   pb.insertBefore(b, pb.querySelector('.pb-i'));
 }
 function boReturn(b) {
@@ -762,13 +762,18 @@ function boReturn(b) {
 }
 function boSel(view) { document.querySelectorAll('.sh-nav [data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === view)); }
 function boHash(h) { try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) { /* ignore */ } }
+/* opening an order, customer or coupon adds a history step, so the phone's back gesture / browser Back returns to the list */
+function boPush(h) { try { if (location.hash === '#' + h) history.replaceState(history.state, '', '#' + h); else history.pushState({ bo: 1 }, '', '#' + h); } catch (e) { /* ignore */ } }
+window.addEventListener('popstate', () => { if (!document.getElementById('pane')) return; if (!boDeepLink()) boGo(boCur.view || 'home'); });
 function boGo(view) {
   const btn = document.querySelector(`.sh-nav [data-t="${view}"]`);
   if (btn) btn.click(); else ({ home: boHome, orders: boOrders, customers: boCustomers, couponUse: boCouponUse }[view] || boHome)();
 }
 /* tab entry points used by the admin shell */
 const home = () => { boCur = { view: 'home' }; boHash(''); boHome(); };
-const orders = () => { boCur = { view: 'orders' }; boHash(''); boOrders(); };
+/* entering Orders from another screen opens the "paid" tab; returning from an order keeps the list as it was */
+let boKeepOrders = false;
+const orders = () => { if (boCur.view !== 'orders' && !boKeepOrders) Object.assign(BO.orders, { status: 'paid', page: 0 }); boKeepOrders = false; boCur = { view: 'orders' }; boHash(''); boOrders(); };
 const customers = () => { boCur = { view: 'customers' }; boHash(''); boCustomers(); };
 const couponUse = () => { boCur = { view: 'couponUse' }; boHash(''); boCouponUse(); };
 const dns = () => { boCur = { view: 'dns' }; boHash(''); boDns(); };
