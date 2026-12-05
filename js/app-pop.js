@@ -69,6 +69,7 @@ const byId = id => PRODUCTS.find(p=>p.id===id);
 /* the hidden redesign demo pages (/demo-*) link to the demo product page, so the whole visit stays in the new design */
 const DEMO_PAGES = /^\/demo-/.test(location.pathname);
 const CART_URL = DEMO_PAGES ? 'demo-cart' : 'cart', CHECKOUT_URL = DEMO_PAGES ? 'demo-checkout' : 'checkout';   // the demo keeps its own cart/checkout pages
+if(DEMO_PAGES) document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="/products?brand="]'); if(a) a.setAttribute('href',a.getAttribute('href').replace('/products?','/demo-products?'));},true);   // brand links stay in the demo
 const purl = id => DEMO_PAGES ? 'demo-product?id='+encodeURIComponent(id) : (typeof SLUGS !== 'undefined' && SLUGS[id]) ? 'product/'+SLUGS[id] : 'product?id='+encodeURIComponent(id);   // product pages keep the old store's addresses
 
 const money = n => SITE.currency + (Math.round(n*100)/100).toLocaleString('he-IL',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});

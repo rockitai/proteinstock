@@ -11,7 +11,7 @@
 <link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style-pop.css?v=7">
-<link rel="stylesheet" href="css/pop.css?v=22">
+<link rel="stylesheet" href="css/pop.css?v=23">
 </head>
 <body>
 <main id="main">
@@ -35,7 +35,7 @@
 </main>
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
-<script src="js/app-pop.js?v=11"></script>
+<script src="js/app-pop.js?v=12"></script>
 <script>
 layout('products');
 const P=new URLSearchParams(location.search);
@@ -71,15 +71,26 @@ function render(){
   else l.sort((a,b)=>a.out-b.out);
   document.querySelectorAll('.chip-btn').forEach(b=>b.classList.toggle('on',b.dataset.c===st.cat));
   const name=st.cat?catName(st.cat):(st.brand||'כל המוצרים');
-  $('title').innerHTML=(st.brand&&!st.cat&&brandLogo(st.brand)?`<span class="ph-logo"><img src="${brandLogo(st.brand)}" alt=""></span>`:'')+esc(name); $('crumb').textContent=name; document.title=name+' — פרוטאין סטוק';
-  const ART=PH_ART[st.cat]||PH_ART[''];
-  $('ph').style.backgroundImage=`url(${ART.bg})`; $('phtag').textContent=st.brand&&!st.cat?'כל המוצרים של המותג':ART.tag;
-  $('pharts').innerHTML=ART.imgs.map((u,i)=>`<img class="pa${i}" src="${u}" alt="">`).join('');
+  $('crumb').textContent=name; document.title=name+' — פרוטאין סטוק';
+  /* brand page (5.12): the brand's own banner: its logo large, its colours (css .brand-ph[data-b]) and up to 3 of its own packs */
+  const isBrand=!!(st.brand&&!st.cat), ph=$('ph');
+  ph.classList.toggle('brand-ph',isBrand); ph.dataset.b=isBrand?(BRAND_LOGOS[st.brand]||st.brand.toLowerCase().replace(/[^a-z0-9]+/g,'-')):'';
+  if(isBrand){
+    $('title').innerHTML=brandLogo(st.brand)?`<img class="ph-blogo" src="${brandLogo(st.brand)}" alt="${esc(st.brand)}">`:`<span class="ph-bname">${esc(st.brand)}</span>`;
+    ph.style.backgroundImage=''; $('phtag').textContent='כל המוצרים של המותג';
+    const packs=PRODUCTS.filter(p=>p.brand===st.brand&&CUT_IMG.has(p.id)).sort((a,b)=>a.out-b.out).slice(0,3);
+    $('pharts').innerHTML=packs.map((p,i)=>`<img class="pb${i}" src="img/pc/${p.id}.webp" alt="">`).join('');
+  } else {
+    $('title').textContent=name;
+    const ART=PH_ART[st.cat]||PH_ART[''];
+    ph.style.backgroundImage=`url(${ART.bg})`; $('phtag').textContent=ART.tag;
+    $('pharts').innerHTML=ART.imgs.map((u,i)=>`<img class="pa${i}" src="${u}" alt="">`).join('');
+  }
   $('count').textContent=l.length?`${l.length} מוצרים`:'';
   $('grid').innerHTML=l.length?l.map(card).join(''):'<div class="empty" style="grid-column:1/-1"><p style="font-size:2.4rem">🔍</p><p>לא נמצאו מוצרים. נסו לשנות את הסינון.</p></div>';
 }
 $('bstrip').innerHTML=BRAND_ORDER.filter(b=>PRODUCTS.some(p=>p.brand===b)).map(b=>brandTile(b,'brand-tile sm')).join('');
-$('bstrip').onclick=e=>{const a=e.target.closest('a[href*="brand="]'); if(!a) return; e.preventDefault(); st.brand=decodeURIComponent(a.href.split('brand=')[1]); st.cat=''; $('brand').value=st.brand; try{history.replaceState(null,'','/products?brand='+encodeURIComponent(st.brand));}catch(x){} render(); window.scrollTo({top:0,behavior:'smooth'});};
+$('bstrip').onclick=e=>{const a=e.target.closest('a[href*="brand="]'); if(!a) return; e.preventDefault(); st.brand=decodeURIComponent(a.href.split('brand=')[1]); st.cat=''; $('brand').value=st.brand; try{history.replaceState(null,'',(DEMO_PAGES?'/demo-products':'/products')+'?brand='+encodeURIComponent(st.brand));}catch(x){} render(); window.scrollTo({top:0,behavior:'smooth'});};
 $('chips').onclick=e=>{const b=e.target.closest('[data-c]');if(b){st.cat=b.dataset.c;try{history.replaceState(null,'',st.cat?'/category/'+st.cat:'/products');}catch(x){}render();}};
 $('flchips').onclick=e=>{const b=e.target.closest('[data-fl]'); if(!b) return; st.fl=st.fl===b.dataset.fl?'':b.dataset.fl; render();};
 $('q').oninput=e=>{st.q=e.target.value;render();};
