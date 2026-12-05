@@ -233,7 +233,7 @@ function galHtml(p){
   const fi=flavourInfo(flavourOf(p)), cut=CUT_IMG.has(p.id), full=FULL_IMG.has(p.id), bgk=BG_OF[p.id];
   const sl=imgs.map((u,i)=>({u,k:i?'framed':cut?'cut':full?'full':'framed'}));
   if(cut) sl[0].u=`img/pc/${p.id}.webp`;
-  const many=sl.length>1, vars=`--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(/img/fbg2/${bgk}.webp)`:''}`;
+  const many=sl.length>1, vars=`--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(${fbgUrl(bgk)})`:''}`;
   return `<div class="pp-img pp-pop${many?' many':''}" style="${vars}"><div class="pp-track" tabindex="0" aria-label="תמונות המוצר">${sl.map((s,i)=>`<div class="pp-slide k-${s.k}"><img ${i?'':'id="pp-main" '}src="${esc(s.u)}" alt="${i?'':esc(p.name)}" width="800" height="800" ${i?'loading="lazy"':'fetchpriority="high"'} draggable="false"></div>`).join('')}</div>${many?`<button type="button" class="pp-nav prev" aria-label="התמונה הקודמת">‹</button><button type="button" class="pp-nav next" aria-label="התמונה הבאה">›</button><span class="pp-count" aria-hidden="true">1 / ${sl.length}</span>`:''}</div>${many?`<div class="pp-thumbs" role="list" style="${vars}">${sl.map((s,i)=>`<button type="button" class="pp-th pop k-${s.k}${i?'':' on'}" data-i="${i}" aria-label="תמונה ${i+1} מתוך ${sl.length}" role="listitem"><img src="${esc(s.u)}" alt="" loading="lazy" width="120" height="120"></button>`).join('')}</div>`:''}`;
 }
 function galInit(host){
