@@ -12,9 +12,22 @@ const CATS = [
 ];
 /* Sugar per unit (grams) for products whose title doesn't state it. A title containing "X גרם סוכר" takes priority. */
 const SUGAR = {'57yf4w':2};
+/* Calories per unit (one bar / bottle / can / bag / powder serving) of the products with 200 or less, for the "up to 200 calories" category.
+   Checked 6.12.2026 against js/info.js, the product descriptions and the Hebrew label files. Left out on purpose:
+   Mars Hi Protein Low Sugar milk/white (352 kcal per 100 g x 57 g = 201), creatine gummies (no serving weight on the label),
+   mix packs (mixed flavours), Monster Nitro Cosmic Peach (228 per can; its description's 38 per 100 ml is wrong). */
+const KCAL = {
+  zwjee9:125, dp9u4r:129, '0fswlm':130, '4k5aj5':130, w7pq7z:140, wu794d:192, d6i567:192, z6ei7d:194, dyh8uv:195, glj0p8:196,
+  '0oesf6':199, zrd28p:199, m9bno0:199, lig89i:199, gfynk6:199,
+  n01acm:158, '4v4i0n':158, '7jy4mn':185, fbnnsk:188,
+  '5k4qpy':10, ozdi0k:10, mnao75:10, ciprpw:10, xfm9y6:10, '7jwocl':13, zeynbx:14, xhrk27:14, hz5ul4:15, ecio0t:15, x1vyqh:43, hqihcl:25,
+  op107x:152, '1se7a1':174, '20kjyo':179,
+  ban3qt:87, c6s359:87, ebc0hm:151, l55t3o:160
+};
 /* Virtual categories: computed from product data, shown in the store only (the admin keeps using CATS). */
 const VCATS = [
-  {id:'over-20g-protein', name:'מעל 20 גרם חלבון', icon:'🏋️', desc:'כל המוצרים עם 20 גרם חלבון ומעלה ביחידה — חטיפים, משקאות ודייסות.', test:p=>p.protein>=20}
+  {id:'over-20g-protein', name:'מעל 20 גרם חלבון', icon:'🏋️', desc:'כל המוצרים עם 20 גרם חלבון ומעלה ביחידה — חטיפים, משקאות ודייסות.', test:p=>p.protein>=20},
+  {id:'up-to-200-calories', name:'עד 200 קלוריות', icon:'🔥', desc:'חטיפים, משקאות ושייקים עם 200 קלוריות או פחות ביחידה — לפי טבלת התזונה של כל מוצר.', test:p=>KCAL[p.id]!=null&&KCAL[p.id]<=200}
 ];
 const SHOP_CATS = [...VCATS, ...CATS];
 /* brand logos (img/brands/<file>.webp); brands without a logo show their name */
