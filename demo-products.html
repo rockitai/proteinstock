@@ -70,6 +70,7 @@ function render(){
   /* out-of-stock products always go to the end of the page, whatever the sort */
   if(st.sort==='pa') l.sort((a,b)=>a.out-b.out||a.price-b.price); else if(st.sort==='pd') l.sort((a,b)=>a.out-b.out||b.price-a.price); else if(st.sort==='pr') l.sort((a,b)=>a.out-b.out||b.protein-a.protein);
   else if(st.cat==='over-20g-protein') l.sort((a,b)=>a.out-b.out||b.protein-a.protein);   // most protein first
+  else if(st.cat==='up-to-200-calories') l.sort((a,b)=>a.out-b.out||KCAL[a.id]-KCAL[b.id]);   // fewest calories first
   else l.sort((a,b)=>a.out-b.out);
   document.querySelectorAll('.chip-btn').forEach(b=>b.classList.toggle('on',b.dataset.c===st.cat));
   const name=st.cat?catName(st.cat):(st.brand||'כל המוצרים');
