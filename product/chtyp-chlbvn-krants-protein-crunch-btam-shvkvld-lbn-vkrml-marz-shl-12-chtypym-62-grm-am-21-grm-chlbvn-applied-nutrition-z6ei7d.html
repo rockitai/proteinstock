@@ -19,7 +19,9 @@
 <script>window.PS_PID="z6ei7d";</script>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/pop.css?v=26">
 </head>
 <body>
 <main id="main"><div class="wrap" id="pp"></div>
@@ -96,8 +98,10 @@ function descHtml(d){
   return `<div class="info desc-z">${h}</div>`;
 }
 function kosherLine(p){
-  const m=String(p.desc||'').match(/כשרות\s*:\s*([^\n]+)/);
+  const d=String(p.desc||''), m=d.match(/כשרות\s*:\s*([^\n]+)/);
   if(m) return 'כשרות: '+esc(m[1].trim());
+  const s=d.match(/(?:^|\n)\s*(בהשגחת[^\n]+)/);   // 7.12: Rambam France products say only "בהשגחת בד"ץ הרמב"ם צרפת", never the word כשר (owner's decision)
+  if(s) return esc(s[1].trim());
   return '';   // as on the old site: no kashrut line when the product's text has none (the owner's decision)
 }
 function infoHtml(p){
@@ -212,6 +216,7 @@ else{
   document.getElementById('buy').onclick=()=>{Cart.add(p.id,qty,pack?packs[pack]:'');Cart.open();};
   // מוצר שאזל: הרשמה לעדכון כשיחזור (נשמר במערכת המכירות של פרוטאין סטוק)
   const soa=document.getElementById('soa-f');
+  if(soa&&location.hash==='#soa') setTimeout(()=>{document.getElementById('soa').scrollIntoView({block:'center'});document.getElementById('soa-c').focus({preventScroll:true});},60);   // from the shop card's 'עדכנו אותי' button
   if(soa) soa.onsubmit=async e=>{
     e.preventDefault();
     const c=document.getElementById('soa-c').value.trim(), m=document.getElementById('soa-m'), b=document.getElementById('soa-b');
@@ -233,11 +238,17 @@ else{
   if(relSec) relSec.hidden=!rel.length;
 }
 }
-/* product photos: a swipeable strip (one photo per slide); thumbnails below follow the swipe and jump to a photo */
+/* product photos: a swipeable strip (one photo per slide); thumbnails below follow the swipe and jump to a photo.
+   Redesign: every photo sits on the product's own flavour background (the same ChatGPT scene as its shop card, or its
+   flavour colours). The first photo is the transparent pack cutout when there is one; other photos (nutrition card, carton,
+   single bar...) are shown as a white card on that background, so the whole gallery looks like one set. */
 function galHtml(p){
   const imgs=(p.imgs&&p.imgs.length?p.imgs:[p.img]);
-  const many=imgs.length>1;
-  return `<div class="pp-img${many?' many':''}"><div class="pp-track" tabindex="0" aria-label="תמונות המוצר">${imgs.map((u,i)=>`<div class="pp-slide"><img ${i?'':'id="pp-main" '}src="${esc(u)}" alt="${i?'':esc(p.name)}" width="800" height="800" ${i?'loading="lazy"':'fetchpriority="high"'} draggable="false"></div>`).join('')}</div>${many?`<button type="button" class="pp-nav prev" aria-label="התמונה הקודמת">‹</button><button type="button" class="pp-nav next" aria-label="התמונה הבאה">›</button><span class="pp-count" aria-hidden="true">1 / ${imgs.length}</span>`:''}</div>${many?`<div class="pp-thumbs" role="list">${imgs.map((u,i)=>`<button type="button" class="pp-th${i?'':' on'}" data-i="${i}" aria-label="תמונה ${i+1} מתוך ${imgs.length}" role="listitem"><img src="${esc(u)}" alt="" loading="lazy" width="120" height="120"></button>`).join('')}</div>`:''}`;
+  const fi=flavourInfo(flavourOf(p)), cut=CUT_IMG.has(p.id), full=FULL_IMG.has(p.id), bgk=BG_OF[p.id];
+  const sl=imgs.map((u,i)=>({u,k:i?'framed':cut?'cut':full?'full':'framed'}));
+  if(cut) sl[0].u=`img/pc/${p.id}.webp`;
+  const many=sl.length>1, vars=`--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(${fbgUrl(bgk)})`:''}`;
+  return `<div class="pp-img pp-pop${many?' many':''}" style="${vars}"><div class="pp-track" tabindex="0" aria-label="תמונות המוצר">${sl.map((s,i)=>`<div class="pp-slide k-${s.k}"><img ${i?'':'id="pp-main" '}src="${esc(s.u)}" alt="${i?'':esc(p.name)}" width="800" height="800" ${i?'loading="lazy"':'fetchpriority="high"'} draggable="false"></div>`).join('')}</div>${many?`<button type="button" class="pp-nav prev" aria-label="התמונה הקודמת">‹</button><button type="button" class="pp-nav next" aria-label="התמונה הבאה">›</button><span class="pp-count" aria-hidden="true">1 / ${sl.length}</span>`:''}</div>${many?`<div class="pp-thumbs" role="list" style="${vars}">${sl.map((s,i)=>`<button type="button" class="pp-th pop k-${s.k}${i?'':' on'}" data-i="${i}" aria-label="תמונה ${i+1} מתוך ${sl.length}" role="listitem"><img src="${esc(s.u)}" alt="" loading="lazy" width="120" height="120"></button>`).join('')}</div>`:''}`;
 }
 function galInit(host){
   const tr=host.querySelector('.pp-track'); if(!tr) return;
