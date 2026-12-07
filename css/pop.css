@@ -256,6 +256,16 @@
 .brand-ph[data-b="snickers"]{--bg1:#8a4a22;--bg2:#2e1408;--ray:rgba(255,214,150,.08);--tagc:#fff;--tags:#1c2d8c}
 .brand-ph[data-b="snickers"] .ph-blogo{--lf:drop-shadow(0 0 3px #fff) drop-shadow(0 8px 12px rgba(0,0,0,.5))}
 .brand-ph[data-b="mars"]{--bg1:#e1162b;--bg2:#6d000c;--ray:rgba(255,215,0,.10);--tagc:#ffd200;--tags:#000}
+.brand-ph[data-b="mars"] .ph-art .pb3,.brand-ph[data-b="mars"] .ph-art .pb4,.brand-ph[data-b="mars"] .ph-art .pb5,.brand-ph[data-b="mars"] .ph-art .pbc{position:absolute;height:auto;filter:drop-shadow(0 12px 14px rgba(0,0,0,.45))}
+/* Mars (7.12): all 6 packs in two rows, the opened bar and a broken cookie in front */
+.brand-ph[data-b="mars"] .ph-art .pb0{width:min(16%,230px);left:10%;bottom:-6%;z-index:5;transform:rotate(-3deg)}
+.brand-ph[data-b="mars"] .ph-art .pb1{width:min(12%,170px);left:0;bottom:-2%;z-index:4;transform:rotate(-8deg)}
+.brand-ph[data-b="mars"] .ph-art .pb2{width:min(14%,200px);left:24%;bottom:-6%;z-index:4;transform:rotate(7deg)}
+.brand-ph[data-b="mars"] .ph-art .pb3{width:min(11%,160px);left:3%;bottom:40%;z-index:1;transform:rotate(-9deg)}
+.brand-ph[data-b="mars"] .ph-art .pb4{width:min(11%,160px);left:13.5%;bottom:44%;z-index:1;transform:rotate(3deg)}
+.brand-ph[data-b="mars"] .ph-art .pb5{width:min(11%,160px);left:24%;bottom:40%;z-index:1;transform:rotate(10deg)}
+.brand-ph[data-b="mars"] .ph-art .pbo{width:min(15%,230px);left:37%;bottom:4%;z-index:6;transform:rotate(-6deg)}
+.brand-ph[data-b="mars"] .ph-art .pbc{width:min(11%,165px);left:38.5%;bottom:46%;z-index:5;transform:rotate(8deg)}
 .brand-ph[data-b="warrior"]{--bg1:#3a3a3a;--bg2:#050505;--ray:rgba(255,255,255,.06);--tagc:#f5b81c;--tags:#000}
 .brand-ph[data-b="warrior"] .ph-blogo{--lf:invert(1) drop-shadow(0 6px 10px rgba(0,0,0,.6))}
 .brand-ph[data-b="monster"]{--bg1:#1d2a12;--bg2:#000;--ray:rgba(122,192,67,.10);--tagc:#95d600;--tags:#000;
@@ -284,4 +294,13 @@
   .brand-ph.has-open .ph-art .pb0{display:none}
   .brand-ph.has-open .ph-art .pb1{left:-1%;width:31%}.brand-ph.has-open .ph-art .pb2{left:70%;width:31%}
   .ph-bname{font-size:2.6rem}
+}
+@media (max-width:700px){   /* Mars on phones: 4 packs in a row, the opened bar and the cookie on the side */
+  .brand-ph[data-b="mars"] .ph-art .pb0{display:block;width:28%;left:12%;bottom:-6%}
+  .brand-ph[data-b="mars"] .ph-art .pb1{width:20%;left:-2%;bottom:-4%}
+  .brand-ph[data-b="mars"] .ph-art .pb2{width:25%;left:35%;bottom:-6%}
+  .brand-ph[data-b="mars"] .ph-art .pb3{width:23%;left:55%;bottom:-5%;z-index:3}
+  .brand-ph[data-b="mars"] .ph-art .pb4,.brand-ph[data-b="mars"] .ph-art .pb5{display:none}
+  .brand-ph[data-b="mars"] .ph-art .pbo{width:27%;left:73%;bottom:1%}
+  .brand-ph[data-b="mars"] .ph-art .pbc{width:21%;left:76%;bottom:20%}
 }

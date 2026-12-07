@@ -11,7 +11,7 @@
 <link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style-pop.css?v=7">
-<link rel="stylesheet" href="css/pop.css?v=26">
+<link rel="stylesheet" href="css/pop.css?v=27">
 </head>
 <body>
 <main id="main">
@@ -50,6 +50,7 @@ $('brand').innerHTML+=brands.map(b=>`<option>${esc(b)}</option>`).join('');
 $('q').value=st.q; $('brand').value=st.brand;
 /* pop category banner (1.12): splash background + appetizing products per category */
 /* an opened bar of each brand for its banner (6.12): ChatGPT pictures copied from the brand's real bar (own photo / official cut-bar photo), cut out */
+const BRAND_MORE={'Mars':{packs:6,open2:'img/pop/open_mars_cookie.webp?v=1'}};   // Mars cookie: ChatGPT picture of the Salted Caramel cookie copied from its pack, cut out (content10/gpt_cut/src/mars_cookie_open.png)
 const BRAND_OPEN={'Snickers':'img/pop/open_snickers.webp','Mars':'img/pop/open_mars.webp','Warrior':'img/pop/wc_cut.webp?v=1',"M&M's":'img/pop/mm_cut.webp?v=1','Applied Nutrition':'img/pop/open_applied.webp','Muscle Moose':'img/pop/open_dinky.webp','ProPud':'img/pop/open_propud.webp','Profusion':'img/pop/open_profusion.webp','Monster':'img/pop/open_monster.webp','UFIT':'img/pop/open_ufit.webp','Hubba Bubba':'img/pop/open_hubba.webp'};
 const PH_ART={
   '':{bg:'img/pop/bg_hero.webp?v=2',tag:'בא לי לטעום הכל!',imgs:['img/pop/wc_cut.webp?v=1','img/pop/mm_cut.webp?v=1']},
@@ -81,8 +82,9 @@ function render(){
   if(isBrand){
     $('title').innerHTML=brandLogo(st.brand)?`<img class="ph-blogo" src="${brandLogo(st.brand)}" alt="${esc(st.brand)}">`:`<span class="ph-bname">${esc(st.brand)}</span>`;
     ph.style.backgroundImage=''; $('phtag').textContent='כל המוצרים של המותג';
-    const packs=PRODUCTS.filter(p=>p.brand===st.brand&&CUT_IMG.has(p.id)).sort((a,b)=>a.out-b.out).slice(0,3);
-    $('pharts').innerHTML=(BRAND_OPEN[st.brand]?`<img class="pbo${/open_(monster|ufit|hubba)/.test(BRAND_OPEN[st.brand])?' tall':''}" src="${BRAND_OPEN[st.brand]}" alt="">`:'')+packs.map((p,i)=>`<img class="pb${i}" src="img/pc/${p.id}.webp" alt="">`).join('');
+    const more=BRAND_MORE[st.brand]||{};   // 7.12: some brands show all their packs and a second opened snack
+    const packs=PRODUCTS.filter(p=>p.brand===st.brand&&CUT_IMG.has(p.id)).sort((a,b)=>a.out-b.out).slice(0,more.packs||3);
+    $('pharts').innerHTML=(BRAND_OPEN[st.brand]?`<img class="pbo${/open_(monster|ufit|hubba)/.test(BRAND_OPEN[st.brand])?' tall':''}" src="${BRAND_OPEN[st.brand]}" alt="">`:'')+(more.open2?`<img class="pbc" src="${more.open2}" alt="">`:'')+packs.map((p,i)=>`<img class="pb${i}" src="img/pc/${p.id}.webp" alt="">`).join('');
   } else {
     $('title').textContent=name;
     const ART=PH_ART[st.cat]||PH_ART[''];

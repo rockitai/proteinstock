@@ -96,8 +96,10 @@ function descHtml(d){
   return `<div class="info desc-z">${h}</div>`;
 }
 function kosherLine(p){
-  const m=String(p.desc||'').match(/כשרות\s*:\s*([^\n]+)/);
+  const d=String(p.desc||''), m=d.match(/כשרות\s*:\s*([^\n]+)/);
   if(m) return 'כשרות: '+esc(m[1].trim());
+  const s=d.match(/(?:^|\n)\s*(בהשגחת[^\n]+)/);   // 7.12: Rambam France products say only "בהשגחת בד"ץ הרמב"ם צרפת", never the word כשר (owner's decision)
+  if(s) return esc(s[1].trim());
   return '';   // as on the old site: no kashrut line when the product's text has none (the owner's decision)
 }
 function infoHtml(p){
@@ -212,6 +214,7 @@ else{
   document.getElementById('buy').onclick=()=>{Cart.add(p.id,qty,pack?packs[pack]:'');Cart.open();};
   // מוצר שאזל: הרשמה לעדכון כשיחזור (נשמר במערכת המכירות של פרוטאין סטוק)
   const soa=document.getElementById('soa-f');
+  if(soa&&location.hash==='#soa') setTimeout(()=>{document.getElementById('soa').scrollIntoView({block:'center'});document.getElementById('soa-c').focus({preventScroll:true});},60);   // from the shop card's 'עדכנו אותי' button
   if(soa) soa.onsubmit=async e=>{
     e.preventDefault();
     const c=document.getElementById('soa-c').value.trim(), m=document.getElementById('soa-m'), b=document.getElementById('soa-b');
