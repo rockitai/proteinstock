@@ -11,7 +11,7 @@
 <link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style-pop.css?v=8">
-<link rel="stylesheet" href="css/pop.css?v=31">
+<link rel="stylesheet" href="css/pop.css?v=32">
 </head>
 <body>
 <main id="main">
@@ -35,8 +35,8 @@
 </main>
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
-<script src="js/demo-supps.js?v=3"></script>
-<script src="js/app-pop.js?v=14"></script>
+<script src="js/demo-supps.js?v=5"></script>
+<script src="js/app-pop.js?v=15"></script>
 <script>
 layout('products');
 const P=new URLSearchParams(location.search);
@@ -85,7 +85,7 @@ function render(){
     ph.style.backgroundImage=''; $('phtag').textContent='כל המוצרים של המותג';
     const more=BRAND_MORE[st.brand]||{};   // 7.12: some brands show all their packs and a second opened snack
     const packs=PRODUCTS.filter(p=>p.brand===st.brand&&CUT_IMG.has(p.id)).sort((a,b)=>a.out-b.out).slice(0,more.packs||3);
-    $('pharts').innerHTML=(BRAND_OPEN[st.brand]?`<img class="pbo${/open_(monster|ufit|hubba)/.test(BRAND_OPEN[st.brand])?' tall':''}" src="${BRAND_OPEN[st.brand]}" alt="">`:'')+(more.open2?`<img class="pbc" src="${more.open2}" alt="">`:'')+packs.map((p,i)=>`<img class="pb${i}" src="img/pc/${p.id}.webp" alt="">`).join('');
+    $('pharts').innerHTML=(BRAND_OPEN[st.brand]?`<img class="pbo${/open_(monster|ufit|hubba)/.test(BRAND_OPEN[st.brand])?' tall':''}" src="${BRAND_OPEN[st.brand]}" alt="">`:'')+(more.open2?`<img class="pbc" src="${more.open2}" alt="">`:'')+packs.map((p,i)=>`<img class="pb${i}" src="img/pc/${p.id}.webp${p.demo?"?v=2":""}" alt="">`).join('');
   } else {
     $('title').textContent=name;
     const ART=PH_ART[st.cat]||PH_ART[''];

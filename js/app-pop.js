@@ -65,7 +65,7 @@ const ORDER_ERR = { unavailable:'חלק מהמוצרים כבר לא זמיני�
 const PRODUCTS = RAW.map(build);
 /* demo-only products (js/demo-supps.js, WellBe supplements 7.12.2026): not in the products table yet, shown only on the /demo-* pages */
 (window.DEMO_SUPPS||[]).forEach(s=>{ const p=build([s.id, s.title, s.price, s.old||0, (s.tags||[]).join(','), s.id+'.webp']);
-  Object.assign(p,{brand:s.brand, cat:s.cat, cats:s.cats||[], desc:s.desc, supp:s.supp, srcBy:s.srcBy, prem:s.prem, cmp:s.cmp, fl:s.fl, demo:true}); p.imgs=[p.img, ...(s.imgs||[])]; PRODUCTS.push(p); });
+  Object.assign(p,{brand:s.brand, cat:s.cat, cats:s.cats||[], desc:s.desc, supp:s.supp, srcBy:s.srcBy, prem:s.prem, cmp:s.cmp, klogos:s.klogos, fl:s.fl, demo:true}); p.imgs=[p.img, ...(s.imgs||[])]; PRODUCTS.push(p); });
 const byId = id => PRODUCTS.find(p=>p.id===id);
 /* Products from js/data.js have a static page at product/<slug> (the old store's address; built by tools/build-product-pages.mjs); products added in the admin use product?id=. */
 /* the hidden redesign demo pages (/demo-*) link to the demo product page, so the whole visit stays in the new design */
@@ -173,13 +173,13 @@ const LIKES={ mine:(()=>{try{return new Set(JSON.parse(localStorage.getItem('ps_
 /* small product picture for the cart and checkout (redesign): the cutout on its flavour background when there is one */
 function miniImg(p,size){
   const fl=flavourOf(p), fi=flavourInfo(fl), cut=CUT_IMG.has(p.id), bgk=cut&&BG_OF[p.id];
-  return `<span class="pmini${cut?' is-cut':''}" style="--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(${fbgUrl(bgk)})`:''}"><img src="${cut?`img/pc/${p.id}.webp`:thumb(p.img)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async"></span>`;
+  return `<span class="pmini${cut?' is-cut':''}" style="--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(${fbgUrl(bgk)})`:''}"><img src="${cut?`img/pc/${p.id}.webp${p.demo?"?v=2":""}`:thumb(p.img)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async"></span>`;
 }
 function card(p){
   const tags=[]; if(p.sale) tags.push(`<span class="tag sale">${p.pct}%- הנחה</span>`);
   p.tags.slice(0,2).forEach(t=>tags.push(`<span class="tag">${esc(t)}</span>`));
   const fl=flavourOf(p), fi=flavourInfo(fl), cut=CUT_IMG.has(p.id), full=FULL_IMG.has(p.id), bgk=cut&&BG_OF[p.id],   /* the picture background only behind a transparent cutout */
-    src=cut?`img/pc/${p.id}.webp`:thumb(p.img);
+    src=cut?`img/pc/${p.id}.webp${p.demo?"?v=2":""}`:thumb(p.img);
   const liked=LIKES.mine.has(p.id), n=LIKES.counts[p.id]||0;
   const prot=p.protein?`<span class="pprot"><b>${p.protein}</b> גרם חלבון</span>`:p.supp?`<span class="pprot"><b>${p.supp.big}</b> ${p.supp.bigU}</span>`:'';
   return `<article class="pcard fl-${fl}${bgk?' has-fbg':''}${cut?' is-cut':''}${full?' is-full':''}${p.out?' is-out':''}" style="--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(${fbgUrl(bgk)})`:''}"><a class="pimg" href="${purl(p.id)}" aria-label="${esc(p.name)}"><span class="pburst" aria-hidden="true"></span><img src="${src}"${cut?'':` srcset="${thumb(p.img)} 400w, ${p.img} 800w" sizes="(max-width:600px) 46vw, 280px"`} alt="${esc(p.name)}" loading="lazy" decoding="async" width="400" height="400"><div class="ptags">${tags.join('')}</div>${p.out?'<span class="pout">אזל זמנית</span>':''}</a>
