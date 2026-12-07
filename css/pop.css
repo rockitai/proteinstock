@@ -9,6 +9,12 @@
 .pop-bar{display:block;background:var(--yel);color:var(--pop-ink);text-align:center;font-weight:800;font-size:clamp(.95rem,.8rem + .6vw,1.25rem);padding:9px 12px;border-block:2px solid #f0c800}
 .pop-bar b{color:var(--pink-d)}
 .pop-bar:hover{background:#fff04d}
+/* 7.12: the newsletter bar is the only way to sign up (no popup), so it is big: tall strip, large text, pink button */
+.pop-bar.big{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 22px;padding:20px 16px;font-family:var(--fd);font-style:italic;font-weight:900;font-size:clamp(1.2rem,.85rem + 1.4vw,2rem);line-height:1.2;border-block:3px solid var(--pop-ink);background:repeating-linear-gradient(-45deg,transparent 0 22px,rgba(255,255,255,.28) 22px 44px),var(--yel)}
+.pop-bar.big .pb-gift{font-size:1.35em;font-style:normal}
+.pop-bar.big .pb-cta{background:var(--pink);color:#fff;border:3px solid var(--pop-ink);border-radius:99px;padding:6px 22px;box-shadow:4px 4px 0 var(--pop-ink);font-size:.78em;white-space:nowrap;transition:transform .15s}
+.pop-bar.big:hover .pb-cta{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--pop-ink)}
+@media (max-width:700px){.pop-bar.big{padding:14px 12px;gap:8px 12px}}
 
 /* glossy smooth backgrounds (user 30.11: no dots/rays, smooth shiny colour): deep base, light glow, glass sheen on top */
 .burst{position:relative;overflow:hidden;isolation:isolate}
@@ -283,6 +289,8 @@
   background:radial-gradient(circle at 10% 20%,rgba(255,255,255,.35) 0 28px,transparent 29px),radial-gradient(circle at 46% 80%,rgba(255,255,255,.3) 0 20px,transparent 21px),radial-gradient(circle at 55% 22%,rgba(255,255,255,.25) 0 12px,transparent 13px),repeating-conic-gradient(from 0deg at 26% 60%,var(--ray) 0 7deg,transparent 7deg 14deg),radial-gradient(70% 120% at 26% 60%,var(--bg1) 0%,var(--bg2) 85%)}
 .brand-ph[data-b="propud"]{--bg1:#ff5fa2;--bg2:#3d0f3a;--tagc:#fff;--tags:#3d0f3a}
 .brand-ph[data-b="profusion"]{--bg1:#9be15d;--bg2:#1f7a3a;--tagc:#fff;--tags:#124d22}
+.brand-ph[data-b="win"]{--bg1:#d7141f;--bg2:#160204;--ray:rgba(255,255,255,.07);--tagc:#fff;--tags:#000}
+.brand-ph[data-b="win"] .ph-blogo{--lf:invert(1) drop-shadow(0 6px 10px rgba(0,0,0,.6))}   /* WIN: wrapper colours, logo white as on the wrapper */
 @media (max-width:700px){
   .pop-ph.brand-ph{min-height:0;padding:22px 0 150px;align-items:flex-start;background-position:center}
   .pop-ph.brand-ph h1,.pop-ph.brand-ph .ph-tag{max-width:100%}
