@@ -807,7 +807,7 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 @media (min-width:901px) and (max-width:1040px){.hsearch{display:none}}
 
 /* product gallery (all photos of a product) */
-.pp-gal{position:sticky;top:100px;align-self:start;min-width:0}
+.pp-gal{position:static;align-self:start;min-width:0}   /* 7.12: not sticky any more: the owner wants one scroll for the whole page, photos included */
 .pp-gal .pp-img{position:static}
 .pp-thumbs{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
 .pp-th{flex:0 0 72px;height:72px;border:1px solid var(--border);border-radius:10px;background:#fff;padding:4px;cursor:pointer;scroll-snap-align:start}
@@ -826,7 +826,7 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .pp-img.many:hover .pp-nav,.pp-nav:focus-visible{opacity:1}
 .pp-count{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(10,25,41,.72);color:#fff;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px;direction:ltr;pointer-events:none}
 .pp-thumbs{scroll-snap-type:none}
-/* the gallery stays in view while the text scrolls (sticky), so on desktop it must fit the screen: the photo box shrinks to
+/* on desktop the photo box fits the screen: it shrinks to
    the window height, leaving room for the header and the thumbnails (before, the thumbnails could sit below the screen for good) */
 @media (min-width:861px){.pp-gal .pp-img{max-height:max(300px,calc(100vh - 215px))}}
 @media (max-width:860px){
