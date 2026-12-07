@@ -87,11 +87,20 @@ function descHtml(d){
   flush();
   return `<div class="info desc-z">${h}</div>`;
 }
+function kLogos(p){   // kashrut logos: demo products bring their own; others by the supervision named in the text (logos cropped from the real wrappers)
+  if(p.klogos) return p.klogos;
+  const d=String(p.desc||''), L=[];
+  if(/קהילה|דלאס אנדזשעלעס/.test(d)) L.push(['img/kosher/kehila-kosher.webp','בהשגחת קהילה – איגוד הכשרות לוס אנג׳לס']);
+  if(/העדה החרדית/.test(d)) L.push(['img/kosher/badatz-edah-haredit.webp','בהשגחת הבד"ץ העדה החרדית ירושלים']);
+  return L.length?L:null;
+}
 function kosherLine(p){
   const d=String(p.desc||''), m=d.match(/כשרות\s*:\s*([^\n]+)/);
   if(m) return 'כשרות: '+esc(m[1].trim());
   const s=d.match(/(?:^|\n)\s*(בהשגחת[^\n]+)/);   // 7.12: Rambam France products say only "בהשגחת בד"ץ הרמב"ם צרפת", never the word כשר (owner's decision)
   if(s) return esc(s[1].trim());
+  const k=d.match(/(?:^|\n)\s*(כשר [^\n]+)/);   // 7.12: products under the Chief Rabbinate / Edah Haredit (e.g. WIN) may say כשר (owner's decision)
+  if(k) return esc(k[1].trim());
   return '';   // as on the old site: no kashrut line when the product's text has none (the owner's decision)
 }
 function infoHtml(p){
@@ -213,7 +222,7 @@ else{
   <div class="buy"><div class="qty"><button id="m" aria-label="הפחת">−</button><span id="n">1</span><button id="pl" aria-label="הוסף">+</button></div>
   <button class="btn btn-primary" id="buy" ${p.out?'disabled':''} style="flex:1;min-width:200px">הוספה לעגלה</button></div>
   <ul class="perks"><li>משלוחים לכל הארץ — חינם מעל ${money(SITE.freeShip)}</li><li>מותג מקורי, טריות מובטחת</li>${kosherLine(p)?`<li>${kosherLine(p)}</li>`:""}</ul>
-  ${p.klogos?`<div class="klogos"><span class="kl-h">כשרות ואישורים</span><div class="kl-row">${p.klogos.map(([u,a])=>`<img src="${esc(u)}" alt="${esc(a)}" title="${esc(a)}" loading="lazy">`).join('')}</div></div>`:''}
+  ${(kl=>kl?`<div class="klogos"><span class="kl-h">כשרות ואישורים</span><div class="kl-row">${kl.map(([u,a])=>`<img src="${esc(u)}" alt="${esc(a)}" title="${esc(a)}" loading="lazy">`).join('')}</div></div>`:'')(kLogos(p))}
   <div class="desc"><h2>פרטי המוצר</h2>${p.desc?descHtml(p.desc):infoHtml(p)}${suppHtml(p)}<h3 class="info-h">מפרט</h3><table class="spec-t"><tbody>${productDetails(p).map(r=>`<tr><th>${r[0]}</th><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table><div class="note-box"><h3>חשוב לדעת</h3><ul><li>התמונה להמחשה בלבד. עיצוב האריזה עשוי להשתנות בין סדרות ייצור.</li></ul><p class="disc">*המידע המופיע באתר בנוגע למרכיבי המוצר וערכיו התזונתיים נמסר לנוחותכם בלבד. ייתכנו טעויות, אי-התאמות או שינויים בעקבות עדכוני יצרן, והנתונים המחייבים הם אלה המופיעים על גבי אריזת המוצר. יש לקרוא את התווית לפני השימוש, במיוחד במקרה של רגישות או אלרגיה.</p></div></div></div></div>`;
   document.getElementById('m').onclick=()=>{qty=Math.max(1,qty-1);n.textContent=qty;};
   document.getElementById('pl').onclick=()=>{qty=Math.min(20,qty+1);n.textContent=qty;};
