@@ -10,7 +10,7 @@
 <link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style-pop.css?v=8">
-<link rel="stylesheet" href="css/pop.css?v=28">
+<link rel="stylesheet" href="css/pop.css?v=31">
 </head>
 <body>
 <main id="main"><div class="wrap" id="pp"></div>
@@ -18,7 +18,8 @@
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/info.js"></script>
-<script src="js/app-pop.js?v=13"></script>
+<script src="js/demo-supps.js?v=3"></script>
+<script src="js/app-pop.js?v=14"></script>
 <script>
 /* Product specs, parsed from the title ("| 57 גרם | 20 גרם חלבון | 12 יחידות במארז | Brand"). */
 function parseSpecs(p){
@@ -109,7 +110,20 @@ function infoHtml(p){
   if(i.note) h+=`<p class="info-note">${esc(i.note)}</p>`;
   return `<div class="info">${h}</div>`;
 }
+/* WellBe supplements (demo, js/demo-supps.js): active ingredients, what is in the pack, the label's own claims and an NIH article */
+function suppHtml(p){
+  const s=p.supp; if(!s) return '';
+  let h=`<h3 class="info-h">${esc(s.activeH||'רכיבים פעילים')}</h3><table class="spec-t"><tbody>${s.active.map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>`;
+  if(s.strains) h+=`<p class="supp-strains"><b>הזנים:</b> <span dir="ltr">${esc(s.strains)}</span></p>`;
+  if(p.cmp&&p.cmp.length) h+=`<h3 class="info-h">למה WellBe? השוואה לתוספים נפוצים בשוק</h3><div class="supp-cmp-w"><table class="supp-cmp"><thead><tr><th></th><th class="wb">⭐ WellBe</th><th>נפוץ בשוק</th></tr></thead><tbody>${p.cmp.map(r=>`<tr><th>${esc(r[0])}</th><td class="wb">✔ ${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div><p class="supp-cmp-note">ההשוואה כללית – לפי צורות רכיבים נפוצות בתוספים בשוק, ולא מתייחסת למוצר או למותג מסוים.</p>`;
+  if(s.facts&&s.facts.length) h+=`<h3 class="info-h">מה יש באריזה</h3><ul class="ben">${s.facts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  if(s.claims&&s.claims.length) h+=`<h3 class="info-h">היתרונות – כפי שמופיעים על התווית</h3><ul class="ben supp-claims">${s.claims.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  h+=`<div class="supp-src"><h3>רוצים לקרוא עוד? מקור רשמי ומבוסס</h3>${(s.src||[]).map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><span class="ss-ic" aria-hidden="true">📖</span><span><b>${esc(t)}</b><small>${esc(p.srcBy||'')} · ods.od.nih.gov · באנגלית</small></span></a>`).join('')}
+  <p class="disc">תוסף תזונה אינו תחליף לתזונה מגוונת ולאורח חיים בריא. המידע בדף זה אינו מהווה ייעוץ רפואי ואינו מיועד לאבחון, לטיפול או למניעה של מחלה. לפני נטילת תוסף תזונה – ובמיוחד בהיריון, בהנקה, בנטילת תרופות או במצב רפואי – יש להיוועץ ברופא. המאמר המקושר עוסק ברכיב באופן כללי ולא במוצר הספציפי.</p></div>`;
+  return `<div class="info supp-info">${h}</div>`;
+}
 function productSpecs(p){
+  if(p.supp&&p.supp.specs) return p.supp.specs;
   const s=parseSpecs(p), out=[];
   if(p.protein) out.push([p.protein+' גרם','חלבון ליחידה']);
   { const sg=sugarOf(p); if(sg!=null) out.push([sg+' גרם','סוכר ליחידה']); }
@@ -126,6 +140,7 @@ function productDetails(p){
   if(s.flavor) out.push(['טעם',s.flavor]);
   if(s.weight) out.push(['משקל / נפח ליחידה',s.weight]);
   if(s.unit) out.push(['יחידות במארז',s.unit]);
+  if(p.supp) out.push(['תכולת האריזה',p.supp.big+' '+p.supp.bigU+' – '+p.supp.bigSub]);
   if(p.protein) out.push(['חלבון ליחידה',p.protein+' גרם']);
   { const sg=sugarOf(p); if(sg!=null) out.push(['סוכר ליחידה',sg+' גרם']); }
   if(p.tags.length) out.push(['מאפיינים',p.tags.join(', ')]);
@@ -184,9 +199,10 @@ else{
   const q=1; let qty=1;
   host.innerHTML=`<div class="crumbs" style="padding-top:24px"><a href="/">בית</a> / <a href="products">מוצרים</a> / <a href="category/${p.cat}">${catName(p.cat)}</a></div>
   <div class="pp"><div class="pp-gal">${galHtml(p)}</div>
-  <div><span class="pbrand">${esc(p.brand)}</span><h1>${esc(p.name)}</h1>
-  <div class="ptags" style="position:static;flex-direction:row;flex-wrap:wrap;margin-bottom:12px">${p.sale?`<span class="tag sale">${p.pct}%- הנחה</span>`:''}${p.tags.map(t=>`<span class="tag green">${esc(t)}</span>`).join('')}</div>
+  <div><span class="pbrand">${esc(p.brand)}</span><h1>${esc(p.name)}</h1>${p.prem?`<div class="supp-prem">${p.prem.map((x,i)=>`<span${i?'':' class="pr"'}>${i?'':'⭐ '}${esc(x)}</span>`).join('')}</div>`:''}
+  <div class="ptags" style="position:static;flex-direction:row;flex-wrap:wrap;margin-bottom:12px">${p.sale?`<span class="tag sale">${p.pct}%- הנחה</span>`:''}${(p.prem?[]:p.tags).map(t=>`<span class="tag green">${esc(t)}</span>`).join('')}</div>
   <div class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</div><p class="vat">המחיר כולל מע"מ</p>
+  ${p.supp?`<div class="supp-big" style="--fc:${flavourInfo(flavourOf(p))[3]};--fc2:${flavourInfo(flavourOf(p))[4]}"><b>${esc(p.supp.big)}</b><span><em>${esc(p.supp.bigU)}</em>${esc(p.supp.bigSub)}</span></div>`:''}
   ${p.out?`<div class="stock-out" id="soa">המוצר אזל מהמלאי כרגע. רוצים שנעדכן אתכם כשיחזור?
     <form id="soa-f" class="soa-f" novalidate><input id="soa-c" type="text" inputmode="email" autocomplete="email" maxlength="80" dir="ltr" placeholder="טלפון נייד או אימייל" aria-label="טלפון נייד או אימייל">
     <input id="soa-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
@@ -197,7 +213,7 @@ else{
   <div class="buy"><div class="qty"><button id="m" aria-label="הפחת">−</button><span id="n">1</span><button id="pl" aria-label="הוסף">+</button></div>
   <button class="btn btn-primary" id="buy" ${p.out?'disabled':''} style="flex:1;min-width:200px">הוספה לעגלה</button></div>
   <ul class="perks"><li>משלוחים לכל הארץ — חינם מעל ${money(SITE.freeShip)}</li><li>מותג מקורי, טריות מובטחת</li>${kosherLine(p)?`<li>${kosherLine(p)}</li>`:""}</ul>
-  <div class="desc"><h2>פרטי המוצר</h2>${p.desc?descHtml(p.desc):infoHtml(p)}<h3 class="info-h">מפרט</h3><table class="spec-t"><tbody>${productDetails(p).map(r=>`<tr><th>${r[0]}</th><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table><div class="note-box"><h3>חשוב לדעת</h3><ul><li>התמונה להמחשה בלבד. עיצוב האריזה עשוי להשתנות בין סדרות ייצור.</li></ul><p class="disc">*המידע המופיע באתר בנוגע למרכיבי המוצר וערכיו התזונתיים נמסר לנוחותכם בלבד. ייתכנו טעויות, אי-התאמות או שינויים בעקבות עדכוני יצרן, והנתונים המחייבים הם אלה המופיעים על גבי אריזת המוצר. יש לקרוא את התווית לפני השימוש, במיוחד במקרה של רגישות או אלרגיה.</p></div></div></div></div>`;
+  <div class="desc"><h2>פרטי המוצר</h2>${p.desc?descHtml(p.desc):infoHtml(p)}${suppHtml(p)}<h3 class="info-h">מפרט</h3><table class="spec-t"><tbody>${productDetails(p).map(r=>`<tr><th>${r[0]}</th><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table><div class="note-box"><h3>חשוב לדעת</h3><ul><li>התמונה להמחשה בלבד. עיצוב האריזה עשוי להשתנות בין סדרות ייצור.</li></ul><p class="disc">*המידע המופיע באתר בנוגע למרכיבי המוצר וערכיו התזונתיים נמסר לנוחותכם בלבד. ייתכנו טעויות, אי-התאמות או שינויים בעקבות עדכוני יצרן, והנתונים המחייבים הם אלה המופיעים על גבי אריזת המוצר. יש לקרוא את התווית לפני השימוש, במיוחד במקרה של רגישות או אלרגיה.</p></div></div></div></div>`;
   document.getElementById('m').onclick=()=>{qty=Math.max(1,qty-1);n.textContent=qty;};
   document.getElementById('pl').onclick=()=>{qty=Math.min(20,qty+1);n.textContent=qty;};
   const packs=packOptions(p); let pack=0;

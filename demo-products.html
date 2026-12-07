@@ -11,7 +11,7 @@
 <link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style-pop.css?v=8">
-<link rel="stylesheet" href="css/pop.css?v=28">
+<link rel="stylesheet" href="css/pop.css?v=31">
 </head>
 <body>
 <main id="main">
@@ -35,7 +35,8 @@
 </main>
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
-<script src="js/app-pop.js?v=13"></script>
+<script src="js/demo-supps.js?v=3"></script>
+<script src="js/app-pop.js?v=14"></script>
 <script>
 layout('products');
 const P=new URLSearchParams(location.search);
@@ -66,7 +67,7 @@ function render(){
   /* flavour chips (2.12): the tastes found in the current list, each in its card colour */
   const fls=[...new Set(l.map(flavourOf))].sort((a,b)=>FLAVOURS.findIndex(f=>f[0]===a)-FLAVOURS.findIndex(f=>f[0]===b));
   if(st.fl&&!fls.includes(st.fl)) st.fl='';
-  $('flchips').innerHTML=fls.length>1?'<span class="flc-h">טעמים:</span>'+fls.map(k=>{const f=flavourInfo(k);return `<button type="button" class="flc${st.fl===k?' on':''}" data-fl="${k}" style="--fc:${f[3]};--fc2:${f[4]}" aria-pressed="${st.fl===k}"><i aria-hidden="true"></i>${f[1]}</button>`}).join(''):'';
+  $('flchips').innerHTML=fls.length>1?'<span class="flc-h">'+(fls.every(k=>/^wb_/.test(k))?'סוג התוסף:':'טעמים:')+'</span>'+fls.map(k=>{const f=flavourInfo(k);return `<button type="button" class="flc${st.fl===k?' on':''}" data-fl="${k}" style="--fc:${f[3]};--fc2:${f[4]}" aria-pressed="${st.fl===k}"><i aria-hidden="true"></i>${f[1]}</button>`}).join(''):'';
   if(st.fl) l=l.filter(p=>flavourOf(p)===st.fl);
   /* out-of-stock products always go to the end of the page, whatever the sort */
   if(st.sort==='pa') l.sort((a,b)=>a.out-b.out||a.price-b.price); else if(st.sort==='pd') l.sort((a,b)=>a.out-b.out||b.price-a.price); else if(st.sort==='pr') l.sort((a,b)=>a.out-b.out||b.protein-a.protein);

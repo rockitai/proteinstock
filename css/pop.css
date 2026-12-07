@@ -312,3 +312,47 @@
   .brand-ph[data-b="mars"] .ph-art .pbo{width:27%;left:73%;bottom:1%}
   .brand-ph[data-b="mars"] .ph-art .pbc{width:21%;left:76%;bottom:20%}
 }
+
+/* WellBe supplements (demo, 7.12.2026): the pack size shown big on the product page, NIH article link at the end */
+.supp-big{display:flex;align-items:center;gap:14px;margin:6px 0 16px;padding:12px 18px;border-radius:18px;background:var(--fc);color:#fff;width:max-content;max-width:100%;box-shadow:0 8px 22px -10px var(--fc)}
+.supp-big b{font-size:52px;line-height:1;font-weight:900;letter-spacing:-1px}
+.supp-big span{display:flex;flex-direction:column;font-size:14px;font-weight:600;opacity:.95}
+.supp-big em{font-style:normal;font-size:24px;font-weight:900;line-height:1.1}
+.supp-strains{font-size:13px;color:#555}
+.supp-claims li{font-weight:600}
+.supp-src{margin-top:22px;padding:18px;border-radius:18px;background:#f3f8f5;border:2px solid #d6eadf}
+.supp-src h3{margin:0 0 10px;font-size:17px}
+.supp-src a{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid #cfe3d7;color:inherit;text-decoration:none;margin-bottom:8px}
+.supp-src a:hover{border-color:#2f8a55}
+.supp-src a b{display:block;color:#1d6b3f;text-decoration:underline}
+.supp-src a small{display:block;font-size:12px;color:#666;margin-top:2px}
+.supp-src .ss-ic{font-size:26px}
+.supp-src .disc{font-size:12px;color:#666;margin:10px 0 0}
+@media(max-width:600px){.supp-big b{font-size:42px}.supp-big em{font-size:20px}}
+/* WellBe supplements home banner (demo, 7.12.2026): full width, the five packs in a fan */
+.p-wellbe{--c1:#1f5c3a;--c2:#7fd18f;border-radius:0;margin-top:0;padding-inline:max(16px,calc((100% - 1280px)/2 + 20px));min-height:280px}
+.p-wellbe.has-bg{background:#2f7a4c url(../img/pop/bg_wellbe.webp?v=1) center/cover no-repeat}
+.p-wellbe h2{color:#fff}
+.p-wellbe .pop-chip{display:inline-block;margin-top:10px;background:rgba(255,255,255,.18);border:2px solid #fff;color:#fff;font-weight:800;border-radius:999px;padding:4px 14px}
+.p-wellbe .pp{height:250px}
+.p-wellbe .pp img{height:78%;width:auto;bottom:2%;object-fit:contain}
+.p-wellbe .pp img:nth-child(1){left:2%;transform:rotate(-9deg);height:66%}
+.p-wellbe .pp img:nth-child(2){left:19%;transform:rotate(-4deg);height:74%;z-index:2}
+.p-wellbe .pp img:nth-child(3){left:39%;height:88%;z-index:3}
+.p-wellbe .pp img:nth-child(4){left:60%;transform:rotate(4deg);height:74%;z-index:2}
+.p-wellbe .pp img:nth-child(5){left:78%;transform:rotate(9deg);height:66%}
+@media(max-width:760px){.p-wellbe .pp{height:190px;max-width:380px}}
+.supp-prem{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.supp-prem span{border:2px solid #1d6b3f;color:#1d6b3f;font-weight:800;font-size:13px;border-radius:999px;padding:3px 12px}
+.supp-prem .pr{background:linear-gradient(135deg,#f7c948,#e8a317);border-color:#c98a1c;color:#3b2500}
+.supp-cmp-w{overflow-x:auto;border-radius:14px;border:1px solid #dfe8e2}
+.supp-cmp{width:100%;border-collapse:collapse;font-size:14px;min-width:460px}
+.supp-cmp th,.supp-cmp td{padding:10px 12px;border-bottom:1px solid #e6eee9;text-align:start;vertical-align:top}
+.supp-cmp thead th{background:#f4f6f5;font-weight:900}
+.supp-cmp thead th.wb{background:#1d6b3f;color:#fff}
+.supp-cmp td.wb{background:#eef8f1;font-weight:700;color:#14532d}
+.supp-cmp td:last-child{color:#666}
+.supp-cmp tbody th{font-weight:800;white-space:nowrap}
+.supp-cmp-note{font-size:12px;color:#777;margin-top:6px}
+.brand-ph[data-b="wellbe"]{--bg1:#2f8a55;--bg2:#0f3d24;--ray:rgba(255,255,255,.08);--tagc:#fff;--tags:#0b2a18}   /* WellBe supplements (demo): the label's green */
+.brand-ph[data-b="wellbe"] .ph-blogo{--lf:brightness(0) invert(1) drop-shadow(0 6px 10px rgba(0,0,0,.5))}   /* logo white on the green banner */
