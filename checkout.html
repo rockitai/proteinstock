@@ -70,7 +70,11 @@ const note = () => { try { return sessionStorage.getItem('ps_note') || ''; } cat
 let busy = false, built = false, openStep = 1, giveUp = false, method = 'shipping';
 let coupon = null;   // { code, discount } — the discount is always priced by the server for the current cart
 const CP_ERR = { coupon_invalid: 'קוד הקופון לא קיים או שאינו פעיל', coupon_expired: 'תוקף הקופון פג', coupon_not_started: 'הקופון עדיין לא בתוקף', coupon_used_up: 'הקופון כבר נוצל', coupon_not_applicable: 'הקופון לא חל על המוצרים שבעגלה', coupon_min_order: 'הקופון תקף בהזמנה מעל ', network: 'אין חיבור לשרת, נסו שוב' };
-const cpMsg = d => d.error === 'coupon_min_order' ? CP_ERR.coupon_min_order + money(d.min || 0) : (CP_ERR[d.error] || 'לא הצלחנו לבדוק את הקופון, נסו שוב');
+/* a sold-out item in the cart makes the whole quote fail: say so, instead of blaming the coupon */
+const soldOutNames = ids => (ids || []).map(id => { const p = typeof byId === 'function' ? byId(id) : null; return p ? p.name.split('|')[0].trim().slice(0, 60) : ''; }).filter(Boolean);
+const cpMsg = d => d.error === 'coupon_min_order' ? CP_ERR.coupon_min_order + money(d.min || 0)
+  : d.error === 'unavailable' ? (n => 'הקופון תקין, אבל ' + (n.length ? 'המוצרים האלה אזלו מהמלאי: ' + n.join(', ') + '. ' : 'יש בעגלה מוצר שאזל מהמלאי. ') + 'הסירו מהעגלה את מה שאזל ונסו שוב.')(soldOutNames(d.ids))
+  : (CP_ERR[d.error] || 'לא הצלחנו לבדוק את הקופון, נסו שוב');
 const savedCoupon = () => { try { return sessionStorage.getItem('ps_coupon') || ''; } catch (e) { return ''; } };
 const keepCoupon = c => { try { c ? sessionStorage.setItem('ps_coupon', c) : sessionStorage.removeItem('ps_coupon'); } catch (e) { /* ignore */ } };
 setTimeout(() => { giveUp = true; if (!built) buildForm(); }, 4000);
@@ -106,7 +110,7 @@ async function quote(code) {
       r = await fetch(LEGACY_SB.url + '/functions/v1/create-order', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: LEGACY_SB.key }, body });
     try { d = await r.json(); } catch (x) { /* empty */ }
   } catch (x) { return { error: 'network' }; }
-  return r.ok ? d : { error: d.error || 'server', min: d.min };
+  return r.ok ? d : { error: d.error || 'server', min: d.min, ids: d.ids };
 }
 let cpSeq = 0;
 async function applyCoupon(code, quiet) {
