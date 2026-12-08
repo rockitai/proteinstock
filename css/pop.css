@@ -377,3 +377,4 @@
   .pop-ph:has(.ph-art.lineup) h1,.pop-ph:has(.ph-art.lineup) .ph-tag{max-width:100%}
   .ph-art.row.lineup{inset:auto 0 0 0;width:100%;height:124px;padding:0 2% 12px}
 }
+.ph-art.row.lineup.cans img{height:min(100%,21.5cqw)}   /* cans are wider than bottles: 14 of them still fit */
