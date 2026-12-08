@@ -364,3 +364,7 @@
 @media(max-width:600px){.klogos img{height:50px}.klogos .kl-row{gap:14px}}
 /* row tiles (drinks/energy): keep whole bottles/cans clear of the tile top and the caption */
 .pop-tile .pics.row{inset:0 0 25% 0;padding-top:9%}
+/* category banner, drinks/energy (8.12): tall bottles/cans stand whole in a row, sized by the banner height */
+.ph-art.row{inset:0 auto 0 0;width:40%;display:flex;direction:ltr;align-items:center;justify-content:center;gap:2%;padding:16px 0 16px 2%}
+.ph-art.row img{position:static;height:100%;width:auto;max-width:31%;object-fit:contain;transform:none}
+@media (max-width:700px){.ph-art.row{width:36%;padding:14px 0 14px 1%}.ph-art.row img{display:block}}
