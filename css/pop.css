@@ -368,3 +368,12 @@
 .ph-art.row{inset:0 auto 0 0;width:40%;display:flex;direction:ltr;align-items:center;justify-content:center;gap:2%;padding:16px 0 16px 2%}
 .ph-art.row img{position:static;height:100%;width:auto;max-width:31%;object-fit:contain;transform:none}
 @media (max-width:700px){.ph-art.row{width:36%;padding:14px 0 14px 1%}.ph-art.row img{display:block}}
+/* protein drinks banner (8.12): all 14 drinks in one lineup; boxes shrink, bottles keep their shape (contain) */
+.ph-art.row.lineup{width:56%;gap:0;padding:14px 1%;container-type:inline-size}
+.ph-art.row.lineup img{flex:0 0 auto;width:auto;max-width:none;height:min(100%,26cqw);margin-left:-2.2cqw}   /* bottles stand shoulder to shoulder, overlapping a little */
+.ph-art.row.lineup img:first-child{margin-left:0}
+@media (max-width:700px){
+  .pop-ph:has(.ph-art.lineup){align-items:flex-start;padding:24px 0 128px}
+  .pop-ph:has(.ph-art.lineup) h1,.pop-ph:has(.ph-art.lineup) .ph-tag{max-width:100%}
+  .ph-art.row.lineup{inset:auto 0 0 0;width:100%;height:124px;padding:0 2% 12px}
+}
