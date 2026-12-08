@@ -362,3 +362,5 @@
 .klogos .kl-row{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
 .klogos img{height:62px;width:auto}
 @media(max-width:600px){.klogos img{height:50px}.klogos .kl-row{gap:14px}}
+/* row tiles (drinks/energy): keep whole bottles/cans clear of the tile top and the caption */
+.pop-tile .pics.row{inset:0 0 25% 0;padding-top:9%}
