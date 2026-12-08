@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style-pop.css?v=8">
-<link rel="stylesheet" href="css/pop.css?v=36">
+<link rel="stylesheet" href="css/style-pop.css?v=9">
+<link rel="stylesheet" href="css/pop.css?v=37">
 </head>
 <body>
 <main id="main">
@@ -51,6 +51,7 @@ $('brand').innerHTML+=brands.map(b=>`<option>${esc(b)}</option>`).join('');
 $('q').value=st.q; $('brand').value=st.brand;
 /* pop category banner (1.12): splash background + appetizing products per category */
 /* an opened bar of each brand for its banner (6.12): ChatGPT pictures copied from the brand's real bar (own photo / official cut-bar photo), cut out */
+const BRAND_ROW={'Red Bull':['img/pop/can_rb_winter_pear.webp','img/pop/can_rb_citrus.webp','img/pop/can_rb_cherry.webp','img/pop/can_rb_pink.webp','img/pop/can_rb_summer.webp','img/pop/can_rb_tropical.webp','img/pop/can_rb_winter_berry.webp','img/pop/can_rb_lilac.webp']};   // 8.12: brands whose banner shows every can standing in a row (like the energy-drinks banner)
 const BRAND_MORE={'Mars':{packs:6,open2:'img/pop/open_mars_cookie.webp?v=1'}};   // Mars cookie: ChatGPT picture of the Salted Caramel cookie copied from its pack, cut out (content10/gpt_cut/src/mars_cookie_open.png)
 const BRAND_OPEN={'Snickers':'img/pop/open_snickers.webp','Mars':'img/pop/open_mars.webp','Warrior':'img/pop/wc_cut.webp?v=1',"M&M's":'img/pop/mm_cut.webp?v=1','Applied Nutrition':'img/pop/open_applied.webp','Muscle Moose':'img/pop/open_dinky.webp','ProPud':'img/pop/open_propud.webp','Profusion':'img/pop/open_profusion.webp','Monster':'img/pop/open_monster.webp','UFIT':'img/pop/open_ufit.webp','Hubba Bubba':'img/pop/open_hubba.webp'};
 const PH_ART={
@@ -63,6 +64,7 @@ const PH_ART={
   'protein-fortified-oatmeal':{bg:'img/cats/oats.webp',tag:'ארוחת בוקר עם 23 גרם חלבון!',imgs:['img/pop/oats_drip.webp?v=1']}
 };
 function render(){
+  { const have=new Set([...$('brand').options].map(o=>o.value)); [...new Set(PRODUCTS.map(p=>p.brand))].filter(b=>b&&!have.has(b)).sort().forEach(b=>$('brand').add(new Option(b,b))); if(st.brand) $('brand').value=st.brand; }   // 8.12: brands that arrive with the live products (Red Bull) join the brand list
   let l=PRODUCTS.filter(p=>(!st.cat||inCat(p,st.cat))&&(!st.brand||p.brand===st.brand)&&(!st.stock||!p.out)&&(!st.p20||p.protein>=20)&&(!st.q||(p.title+' '+p.brand+' '+catName(p.cat)).toLowerCase().includes(st.q.toLowerCase())));
   /* flavour chips (2.12): the tastes found in the current list, each in its card colour */
   const fls=[...new Set(l.map(flavourOf))].sort((a,b)=>FLAVOURS.findIndex(f=>f[0]===a)-FLAVOURS.findIndex(f=>f[0]===b));
@@ -73,6 +75,11 @@ function render(){
   if(st.sort==='pa') l.sort((a,b)=>a.out-b.out||a.price-b.price); else if(st.sort==='pd') l.sort((a,b)=>a.out-b.out||b.price-a.price); else if(st.sort==='pr') l.sort((a,b)=>a.out-b.out||b.protein-a.protein);
   else if(st.cat==='over-20g-protein') l.sort((a,b)=>a.out-b.out||b.protein-a.protein);   // most protein first
   else if(st.cat==='up-to-200-calories') l.sort((a,b)=>a.out-b.out||KCAL[a.id]-KCAL[b.id]);   // fewest calories first
+  else if(st.cat==='energy-drinks'){   // 8.12: brands mixed through the page (Red Bull spread evenly between the Monsters), not one block per brand
+    const pos={},cnt={}; l.forEach(p=>{const k=p.out+'|'+p.brand;cnt[k]=(cnt[k]||0)+1;});
+    const key=new Map(l.map(p=>{const k=p.out+'|'+p.brand;pos[k]=(pos[k]||0)+1;return [p,(pos[k]-.5)/cnt[k]];}));
+    l.sort((a,b)=>a.out-b.out||key.get(a)-key.get(b));
+  }
   else l.sort((a,b)=>a.out-b.out);
   document.querySelectorAll('.chip-btn').forEach(b=>b.classList.toggle('on',b.dataset.c===st.cat));
   const name=st.cat?catName(st.cat):(st.brand||'כל המוצרים');
@@ -85,7 +92,8 @@ function render(){
     ph.style.backgroundImage=''; $('phtag').textContent='כל המוצרים של המותג'; $('pharts').classList.remove('row','lineup','cans');
     const more=BRAND_MORE[st.brand]||{};   // 7.12: some brands show all their packs and a second opened snack
     const packs=PRODUCTS.filter(p=>p.brand===st.brand&&CUT_IMG.has(p.id)).sort((a,b)=>a.out-b.out).slice(0,more.packs||3);
-    $('pharts').innerHTML=(BRAND_OPEN[st.brand]?`<img class="pbo${/open_(monster|ufit|hubba)/.test(BRAND_OPEN[st.brand])?' tall':''}" src="${BRAND_OPEN[st.brand]}" alt="">`:'')+(more.open2?`<img class="pbc" src="${more.open2}" alt="">`:'')+packs.map((p,i)=>`<img class="pb${i}" src="img/pc/${p.id}.webp${p.demo?"?v=2":""}" alt="">`).join('');
+    if(BRAND_ROW[st.brand]){ $('pharts').classList.add('row','lineup','cans'); $('pharts').innerHTML=BRAND_ROW[st.brand].map((u,i)=>`<img class="pa${i}" src="${u}" alt="">`).join(''); }
+    else $('pharts').innerHTML=(BRAND_OPEN[st.brand]?`<img class="pbo${/open_(monster|ufit|hubba)/.test(BRAND_OPEN[st.brand])?' tall':''}" src="${BRAND_OPEN[st.brand]}" alt="">`:'')+(more.open2?`<img class="pbc" src="${more.open2}" alt="">`:'')+packs.map((p,i)=>`<img class="pb${i}" src="img/pc/${p.id}.webp${p.demo?"?v=2":""}" alt="">`).join('');
   } else {
     $('title').textContent=name;
     const ART=PH_ART[st.cat]||PH_ART[''];
@@ -96,7 +104,7 @@ function render(){
   $('count').textContent=l.length?`${l.length} מוצרים`:'';
   $('grid').innerHTML=l.length?l.map(card).join(''):'<div class="empty" style="grid-column:1/-1"><p style="font-size:2.4rem">🔍</p><p>לא נמצאו מוצרים. נסו לשנות את הסינון.</p></div>';
 }
-$('bstrip').innerHTML=BRAND_ORDER.filter(b=>PRODUCTS.some(p=>p.brand===b)).map(b=>brandTile(b,'brand-tile sm')).join('');
+$('bstrip').innerHTML=BRAND_ORDER.filter(b=>BRAND_LOGOS[b]||PRODUCTS.some(p=>p.brand===b)).map(b=>brandTile(b,'brand-tile sm')).join('');
 (function(el){ /* 7.12: the brand strip moves by itself like the home page's: endless loop, pauses on hover/touch, swipe still works */
   el.innerHTML+=el.innerHTML.replace(/<a /g,'<a aria-hidden="true" tabindex="-1" ');
   el.style.scrollSnapType='none';

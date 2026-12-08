@@ -1037,3 +1037,5 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .klogos .kl-row{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
 .klogos img{height:62px;width:auto}
 @media(max-width:600px){.klogos img{height:50px}.klogos .kl-row{gap:14px}}
+/* 8.12: tile rows sized to the tile so a tall logo (Red Bull: bulls over the wordmark) shrinks to fit instead of being cut */
+.brand-tile{grid-template-rows:100%;grid-template-columns:100%}

@@ -31,8 +31,8 @@ const VCATS = [
 ];
 const SHOP_CATS = [...VCATS, ...CATS];
 /* brand logos (img/brands/<file>.webp); brands without a logo show their name */
-const BRAND_LOGOS = {'Snickers':'snickers','Mars':'mars',"M&M's":'mms','Warrior':'warrior','Monster':'monster','Applied Nutrition':'applied-nutrition','UFIT':'ufit','Muscle Moose':'muscle-moose','Hubba Bubba':'hubba-bubba','ProPud':'propud','Profusion':'profusion','WIN':'win'};   // 7.12: ProPud + Profusion official SVGs from their sites, WIN recreated from the wrapper
-const BRAND_ORDER = ['Snickers','Mars','Warrior','Monster',"M&M's",'Applied Nutrition','UFIT','Muscle Moose','Hubba Bubba','ProPud','Profusion','WIN'];
+const BRAND_LOGOS = {'Snickers':'snickers','Mars':'mars',"M&M's":'mms','Warrior':'warrior','Monster':'monster','Applied Nutrition':'applied-nutrition','UFIT':'ufit','Muscle Moose':'muscle-moose','Hubba Bubba':'hubba-bubba','ProPud':'propud','Profusion':'profusion','WIN':'win','Red Bull':'red-bull'};   // 7.12: ProPud + Profusion official SVGs from their sites, WIN recreated from the wrapper
+const BRAND_ORDER = ['Snickers','Mars','Warrior','Monster','Red Bull',"M&M's",'Applied Nutrition','UFIT','Muscle Moose','Hubba Bubba','ProPud','Profusion','WIN'];
 const brandLogo = b => BRAND_LOGOS[b] ? '/img/brands/'+BRAND_LOGOS[b]+'.webp?v=5' : '';   // bump v when a logo file changes (images are cached for a year)
 const brandTile = (b, cls) => `<a class="${cls||'brand-tile'}" href="/products?brand=${encodeURIComponent(b)}" aria-label="${String(b).replace(/"/g,'&quot;')}">${brandLogo(b)?`<img src="${brandLogo(b)}" alt="${String(b).replace(/"/g,'&quot;')}" loading="lazy" width="160" height="80">`:`<span>${String(b).replace(/[<>&]/g,'')}</span>`}</a>`;
 /* every category each product was listed in on the old store (Zappy), so category pages show the same products as before */
