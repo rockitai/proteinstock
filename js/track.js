@@ -67,6 +67,8 @@
   const once = key => { try { const k = 'ps_tr_' + key; if (sessionStorage.getItem(k)) return false; sessionStorage.setItem(k, '1'); return true; } catch (e) { return true; } };
   const eid = (name, k) => name + '.' + k;   // event_id, so the browser and any server-side copy can be de-duplicated
   const log = (...a) => { (window.__psTrackLog = window.__psTrackLog || []).push(a); };
+  // the same store events to the store's own statistics (js/stats.js; queued until it has loaded)
+  const st = (t, o) => { try { if (window.PSStats) PSStats.ev(t, o); else (window.__psq = window.__psq || []).push([t, o]); } catch (e) { /* ignore */ } };
 
   const T = {
     viewItem(p) {
@@ -75,7 +77,7 @@
       gtag('event', 'view_item', { currency: CUR, value: v, items: [it] });
       fbq('track', 'ViewContent', { content_ids: [p.id], content_type: 'product', content_name: p.name, value: v, currency: CUR });
       tt('ViewContent', { contents: [ttc(it)], content_type: 'product', value: v, currency: CUR });
-      log('view_item', p.id);
+      log('view_item', p.id); st('vi', { pid: p.id, val: v });
     },
     addToCart(p, q, v) {
       if (!p) return; q = q || 1;
@@ -83,7 +85,7 @@
       gtag('event', 'add_to_cart', { currency: CUR, value: val, items: [it] });
       fbq('track', 'AddToCart', { content_ids: [p.id], content_type: 'product', content_name: p.name, contents: [{ id: p.id, quantity: q }], value: val, currency: CUR });
       tt('AddToCart', { contents: [ttc(it)], content_type: 'product', value: val, currency: CUR });
-      log('add_to_cart', p.id, q);
+      log('add_to_cart', p.id, q); st('atc', { pid: p.id, val });
     },
     beginCheckout(lines, total) {
       const items = lines.map(l => { const p = prod(l.id); return p ? item(p, l.q, l.v) : null; }).filter(Boolean);
@@ -91,7 +93,7 @@
       gtag('event', 'begin_checkout', { currency: CUR, value: total, items });
       fbq('track', 'InitiateCheckout', { content_ids: items.map(i => i.item_id), contents: items.map(i => ({ id: i.item_id, quantity: i.quantity })), content_type: 'product', num_items: items.reduce((s, i) => s + i.quantity, 0), value: total, currency: CUR });
       tt('InitiateCheckout', { contents: items.map(ttc), content_type: 'product', value: total, currency: CUR });
-      log('begin_checkout', items.length, total);
+      log('begin_checkout', items.length, total); st('co', { val: total });
     },
     purchase(order) {
       if (!order || !order.number || !once('purchase_' + order.number)) return;
@@ -101,26 +103,26 @@
       gtag('event', 'purchase', { transaction_id: order.number, currency: CUR, value, coupon: order.coupon || undefined, shipping: order.shipping || undefined, items });
       fbq('track', 'Purchase', { content_ids: items.map(i => i.item_id), contents: items.map(i => ({ id: i.item_id, quantity: i.quantity })), content_type: 'product', num_items: items.reduce((s, i) => s + (i.quantity || 1), 0), value, currency: CUR }, { eventID: eid('purchase', order.number) });
       tt('CompletePayment', { contents: items.map(ttc), content_type: 'product', value, currency: CUR }, { event_id: eid('purchase', order.number) });
-      log('purchase', order.number, value);
+      log('purchase', order.number, value); st('buy', { ord: order.number, val: value });
     },
     contact(kind) {   // kind: whatsapp | phone | email | form
       gtag('event', kind === 'whatsapp' ? 'whatsapp_click' : kind === 'phone' ? 'phone_click' : kind === 'email' ? 'email_click' : 'generate_lead', { method: kind, page_path: location.pathname });
       fbq('track', 'Contact', { content_name: kind });
       tt(kind === 'form' ? 'SubmitForm' : 'Contact', { description: kind });
-      log('contact', kind);
+      log('contact', kind); st('ct', { kind });
     },
     lead(kind) {      // newsletter / wholesale quote
       gtag('event', kind === 'newsletter' ? 'sign_up' : 'generate_lead', { method: kind });
       fbq('track', kind === 'newsletter' ? 'CompleteRegistration' : 'Lead', { content_name: kind });
       tt(kind === 'newsletter' ? 'CompleteRegistration' : 'SubmitForm', { description: kind });
-      log('lead', kind);
+      log('lead', kind); st('ld', { kind });
     },
     search(q) {
       if (!q) return;
       gtag('event', 'search', { search_term: q });
       fbq('track', 'Search', { search_string: q });
       tt('Search', { query: q });
-      log('search', q);
+      log('search', q); st('q', { q });
     },
     /* cart abandonment: save the checkout draft (debounced) */
     draft: (function () {

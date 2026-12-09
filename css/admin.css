@@ -576,3 +576,49 @@ button.bo-ab-ord:hover{text-decoration:underline}
 .sh-nav .nv .nv-badge{margin-inline-start:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#e5342b;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;flex:none}
 .burger{position:relative}
 .has-alerts .burger::after{content:"";position:absolute;top:4px;inset-inline-end:3px;width:9px;height:9px;border-radius:50%;background:#e5342b;box-shadow:0 0 0 2px var(--bg,#fff)}
+
+/* ---------- נתוני כניסות (js/admin-stats.js) ---------- */
+.st-tabs{flex:0 1 auto}
+.st-tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
+.st-note{margin:4px 2px 20px}
+.st-live{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:10px 14px;margin-bottom:12px}
+.st-live i{width:9px;height:9px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.18)}
+.st-ins ul{margin:0;padding-inline-start:18px;display:grid;gap:6px;line-height:1.55}
+.st-ch{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;align-items:center;column-gap:8px;row-gap:3px;padding:7px 0;border-bottom:1px solid var(--line)}
+.st-ch:last-child{border-bottom:0}
+.st-ch .bo-meter{grid-column:2/4}
+.st-ch .st-conv{grid-column:4;font-size:12px;color:var(--mute);white-space:nowrap}
+.st-dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle}
+.st-chn{font-weight:550;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-funnel{display:grid;gap:10px;margin-top:6px}
+.st-fl{display:flex;align-items:baseline;gap:8px;font-size:13px}
+.st-fl b{font-size:16px}
+.st-fb{height:14px;background:var(--chip);border-radius:7px;overflow:hidden;margin-top:3px}
+.st-fb i{display:block;height:100%;background:linear-gradient(90deg,#2a78d6,#6aa3ec);border-radius:7px}
+.st-h3{font-size:12px;font-weight:650;color:var(--mute);margin:14px 0 4px}
+.st-h3:first-of-type{margin-top:2px}
+.st-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:5px 0;font-size:13px}
+.st-row .mute{font-size:12px;text-align:end}
+.st-row .bo-meter{margin:0}
+.st-path{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px;text-align:start}
+.st-l{text-align:start}
+.st-hl{text-decoration:none;font-size:15px}
+.st-flow{line-height:1.9}
+.st-flow span{display:inline-block;background:var(--chip);border-radius:6px;padding:0 7px;font-size:12.5px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.st-flow i{font-style:normal;color:var(--mute);margin:0 4px}
+.st-hours{display:grid;grid-template-columns:44px repeat(24,minmax(0,1fr));gap:2px;margin-top:8px;font-size:10.5px;color:var(--mute)}
+.st-hh{text-align:center}
+.st-hd{text-align:end;padding-inline-end:6px;direction:rtl;line-height:18px}
+.st-hc{height:18px;border-radius:3px;background:rgba(42,120,214,var(--a));box-shadow:inset 0 0 0 1px rgba(15,27,51,.05)}
+.st-hmbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.st-hmbar select{min-width:220px;max-width:100%;height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;padding:0 8px}
+.st-hmbar .tb{flex:0 0 auto}
+.st-hmgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.st-hmcard{padding:10px;background:#eef1f6}
+.st-hmwrap{position:relative;overflow:hidden;direction:ltr;margin:0 auto}
+.st-hmwrap iframe,.st-hmwrap canvas{position:absolute;top:0;left:0;transform-origin:0 0;border:0;pointer-events:none;background:#fff}
+.st-hmwrap canvas{background:transparent}
+.st-rage{font-size:12px;color:var(--bad)}
+@media (max-width:1200px){.st-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1000px){.st-hmgrid{grid-template-columns:1fr}}
+@media (max-width:520px){.st-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.st-hours{grid-template-columns:34px repeat(24,minmax(0,1fr));font-size:9px}.st-hours .st-hh{visibility:hidden}.st-hours .st-hh:nth-child(6n+2){visibility:visible}.st-ch{grid-template-columns:12px minmax(0,1fr) auto}.st-ch .bo-meter{grid-column:2/-1}.st-ch .st-conv{grid-column:2/-1}}

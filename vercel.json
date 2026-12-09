@@ -3069,6 +3069,10 @@
       "destination": "/api/ops?fn=store&path=:path*"
     },
     {
+      "source": "/api/s",
+      "destination": "/api/ops?fn=s"
+    },
+    {
       "source": "/api/rpc/:name",
       "destination": "/api/ops?fn=rpc&name=:name"
     },

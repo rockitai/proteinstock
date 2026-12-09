@@ -128,6 +128,7 @@ textarea:focus{outline:2px solid var(--blue);outline-offset:2px}
 <script src="js/admin-products.js"></script>
 <script src="js/admin-coupons.js"></script>
 <script src="js/admin-bo.js"></script>
+<script src="js/admin-stats.js"></script>
 <script src="js/admin-passkey.js"></script>
 <script src="js/admin-alerts.js"></script>
 <script>
@@ -206,7 +207,7 @@ const ICO = {
   back: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l5 5-5 5"/></svg>',
   out: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5H4.5v13H8"/><path d="M12 6.5L15.5 10 12 13.5M15.5 10H8"/></svg>'
 };
-Object.assign(ICO, BO_ICO);   // back office icons (js/admin-bo.js)
+Object.assign(ICO, BO_ICO, ST_ICO);   // back office icons (js/admin-bo.js)
 const NAVI = ICO;
 function closeNav() { const n = document.getElementById('nav'), b = document.getElementById('nbd'); if (n) n.classList.remove('open'); if (b) b.classList.remove('open'); }
 /* Page header inside the panel: icon + title on the start side, actions on the end side. */
@@ -227,7 +228,7 @@ async function enter(session) {
     return;
   }
   document.body.classList.add('sh');
-  const items = [['home', 'לוח בקרה'], ['orders', 'הזמנות'], ['customers', 'לקוחות'], ['products', 'מוצרים'], ['inventory', 'מלאי'],['coupons', 'קופונים'], ['couponUse', 'שימוש בקופונים'], ['abandoned', 'עגלות נטושות'],['leads', 'לידים'],['dns', 'DNS ודומיין'],['ai', 'בנייה עם AI'], ['pay', 'סליקה']];
+  const items = [['home', 'לוח בקרה'], ['stats', 'נתוני כניסות'], ['orders', 'הזמנות'], ['customers', 'לקוחות'], ['products', 'מוצרים'], ['inventory', 'מלאי'],['coupons', 'קופונים'], ['couponUse', 'שימוש בקופונים'], ['abandoned', 'עגלות נטושות'],['leads', 'לידים'],['dns', 'DNS ודומיין'],['ai', 'בנייה עם AI'], ['pay', 'סליקה']];
   const mail = session.user.email;
   app.innerHTML = `<div class="sh-body"><aside class="sh-nav" id="nav" aria-label="ניווט">
     <a class="sh-logo" href="/" title="חזרה לאתר"><img src="img/protein-stock-sports-nutrition-e-commerce-logo.webp" alt=""><b>פרוטאין סטוק</b></a>
@@ -245,7 +246,7 @@ async function enter(session) {
   document.getElementById('lo').onclick = () => sb.auth.signOut();
   document.getElementById('nbd').onclick = closeNav;
   const tabs = [...app.querySelectorAll('[data-t]')];
-  const go = t => { tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.getElementById('aib').hidden = t === 'ai'; closeNav(); ({ home, orders, customers, couponUse, abandoned, leads, dns, inventory, products, coupons, ai, settings, pay: async () => { await settings(); const el = document.getElementById('pp'); if (el) el.scrollIntoView({ block: 'start' }); } }[t])(); };
+  const go = t => { tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.getElementById('aib').hidden = t === 'ai'; closeNav(); ({ home, stats, orders, customers, couponUse, abandoned, leads, dns, inventory, products, coupons, ai, settings, pay: async () => { await settings(); const el = document.getElementById('pp'); if (el) el.scrollIntoView({ block: 'start' }); } }[t])(); };
   tabs.forEach(b => b.onclick = () => go(b.dataset.t));
   document.getElementById('aib').onsubmit = e => { e.preventDefault(); const i = document.getElementById('aib-in'); const v = i.value.trim(); if (!v) return; i.value = ''; window.__pendingAsk = v; go('ai'); };
   const gs = document.getElementById('gs');
@@ -291,7 +292,7 @@ async function enter(session) {
     else if (e.key === 'Escape') { gs.value = ''; gs.blur(); gsClose(); }
   };
   window.onkeydown = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); closeNav(); gs.focus(); } };
-  if (!boDeepLink()) go({ '#orders': 'orders', '#leads': 'leads' }[location.hash] || 'home');
+  if (!boDeepLink()) go({ '#orders': 'orders', '#leads': 'leads', '#stats': 'stats' }[location.hash] || 'home');
   if (window.ALERTS) ALERTS.start();
 }
 const pane = () => document.getElementById('pane');
