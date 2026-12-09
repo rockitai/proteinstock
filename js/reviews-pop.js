@@ -85,6 +85,10 @@ async function load(id, force){
   catch(e){ cache[id] = { reviews: [], avg: 0, count: 0, me: {}, failed: true }; }
   if(cur && cur.id === id){ render(); jump(); }
 }
+// the page has <base href="/">, so a plain href="#reviews" would open the home page: scroll in place instead
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a.rv-sum'); if(!a) return; e.preventDefault();
+  const el = document.getElementById('reviews'); if(el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  try{ history.replaceState(history.state, '', location.pathname + location.search + '#reviews'); }catch(x){} });
 let jumped = false;   // arriving at ...#reviews (e.g. from the email): the section is filled after the page loads, so scroll once it is there
 function jump(){ if(jumped || location.hash !== '#reviews') return; jumped = true; const el = document.getElementById('rv-form') || document.getElementById('reviews'); if(el) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80); }
 
