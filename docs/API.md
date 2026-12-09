@@ -57,6 +57,7 @@ curl -H "x-api-key: $KEY" "https://proteinstock.co.il/api/v1/orders?phone=050123
 - `tracking_number`: מספר המשלוח (3-80 תווים), או `null` כדי למחוק
 - `fulfillment_status`: `pending` / `processing` / `shipped` / `completed` / `cancelled`. אם שולחים מספר משלוח בלי סטטוס, הסטטוס עובר ל-`shipped`
 - `shipping_method`: חברת השליחויות או שיטת המשלוח (טקסט חופשי)
+- `delivered_at`: חברת השליחויות סימנה שהחבילה **נמסרה ללקוח**. שולחים את זמן המסירה בפורמט ISO 8601, או `true` לזמן הנוכחי. זה לא משנה את סטטוס המשלוח, אבל מפעיל את מייל "דרגו את המוצר" כמה ימים אחרי המסירה. אפשר לשלוח את השדה לבד. אם שולחים אותו שוב, נשמרת המסירה הראשונה.
 
 ```bash
 curl -X PATCH -H "x-api-key: $KEY" -H "content-type: application/json" \n  -d '{"tracking_number":"YG123456789","shipping_method":"ישג\"ב"}' "https://proteinstock.co.il/api/v1/orders/PS7K2Q9M"

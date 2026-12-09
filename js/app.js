@@ -192,10 +192,17 @@ function card(p){
   const prot=p.protein?`<span class="pprot"><b>${p.protein}</b> גרם חלבון</span>`:p.supp?`<span class="pprot"><b>${p.supp.big}</b> ${p.supp.bigU}</span>`:'';
   return `<article class="pcard fl-${fl}${bgk?' has-fbg':''}${cut?' is-cut':''}${full?' is-full':''}${p.out?' is-out':''}" style="--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(${fbgUrl(bgk)})`:''}"><a class="pimg" href="${purl(p.id)}" aria-label="${esc(p.name)}"><span class="pburst" aria-hidden="true"></span><img src="${src}"${cut?'':` srcset="${thumb(p.img)} 400w, ${p.img} 800w" sizes="(max-width:600px) 46vw, 280px"`} alt="${esc(p.name)}" loading="lazy" decoding="async" width="400" height="400"><div class="ptags">${tags.join('')}</div>${p.out?'<span class="pout">אזל זמנית</span>':''}</a>
   <button class="like${liked?' on':''}" type="button" data-like="${p.id}" aria-pressed="${liked}" aria-label="אהבתי: ${esc(p.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg><span class="lc">${n?n:''}</span></button>
-  <div class="pbody"><span class="pbrand">${esc(p.brand)}</span><a class="pname" href="${purl(p.id)}">${esc(p.name)}</a>${prot}
+  <div class="pbody"><span class="pbrand">${esc(p.brand)}</span><a class="pname" href="${purl(p.id)}">${esc(p.name)}</a>${rateHtml(p.id)}${prot}
   <div class="pfoot"><span class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</span>
   ${p.out?`<a class="notify" href="${purl(p.id)}#soa">עדכנו אותי</a>`:`<button class="add" data-add="${p.id}" aria-label="הוסף לעגלה: ${esc(p.name)}">${ICON.plus}</button>`}</div></div></article>`;
 }
+/* review stars on the cards: average and count of visible reviews from /api/reviews (summary), shown only once a product has one */
+const RATES={};
+function rateHtml(id){ const r=RATES[id]; return `<span class="prate" data-rate="${id}">${r&&r[1]?`<span class="pr-st" style="--v:${r[0]}" aria-hidden="true"></span><b>${r[0]}</b><span class="pr-n">(${r[1]})</span><span class="sr">דירוג ${r[0]} מתוך 5, ${r[1]} ביקורות</span>`:''}</span>`; }
+window.PSRatings={ async refresh(){ try{ const r=await fetch('/api/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"summary"}'}); if(!r.ok) return; const j=await r.json(); if(!j||typeof j!=='object') return;
+  Object.keys(RATES).forEach(k=>delete RATES[k]); Object.assign(RATES,j);
+  document.querySelectorAll('[data-rate]').forEach(el=>{ el.outerHTML=rateHtml(el.dataset.rate); }); }catch(e){} } };
+setTimeout(()=>PSRatings.refresh(),700);
 /* hearts: the visitor's own likes are kept in the browser; the public count comes from /api/rpc/ps_like_counts once the
    database function exists (db/likes.sql) - until then only the visitor's own heart shows */
 async function loadLikeCounts(){ try{ const r=await fetch('/api/rpc/ps_like_counts',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}); if(!r.ok) return; const j=await r.json(); if(j&&typeof j==='object'){ LIKES.counts=j; document.querySelectorAll('[data-like]').forEach(b=>{ const n=j[b.dataset.like]||0; b.querySelector('.lc').textContent=n||''; }); } }catch(e){} }

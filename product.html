@@ -8,17 +8,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261209c">
+<link rel="stylesheet" href="css/style.css?v=20261210r">
 <link rel="stylesheet" href="css/pop.css?v=37">
 </head>
 <body>
 <main id="main"><div class="wrap" id="pp"></div>
+<section class="rv-sec" id="reviews" aria-label="ביקורות"></section>
 <section class="sec-soft"><div class="wrap"><div class="sec-head"><h2>אולי יעניין אותך גם</h2></div><div class="grid" id="rel"></div></div></section></main>
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/info.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261209c"></script>
+<script src="js/app.js?v=20261210r"></script>
+<script src="js/reviews-pop.js?v=3"></script>
 <script>
 /* Product specs, parsed from the title ("| 57 גרם | 20 גרם חלבון | 12 יחידות במארז | Brand"). */
 function parseSpecs(p){
@@ -202,7 +204,7 @@ function draw(){
 if(!PID&&(pathSlug||QS.get('slug'))){ const m=bySlug(pathSlug||QS.get('slug')); if(m){ PID=m.id; try{ history.replaceState(null,'',purl(m.id)); }catch(x){} } }   // only slugs without a product id are matched by name
 const p=byId(PID);
 if(p&&pathSlug&&typeof SLUGS!=='undefined'&&SLUGS[p.id]&&decodeURIComponent(pathSlug)!==SLUGS[p.id]){ try{ history.replaceState(null,'',purl(p.id)); }catch(x){} }   // an older address of the same product -> its current one
-const relSec=document.querySelector('section');
+const relSec=document.querySelector('section.sec-soft');
 if(!p&&!window.__liveReady&&!giveUp){ host.innerHTML='<div class="empty"><p style="padding:60px 0">טוען מוצר…</p></div>'; if(relSec) relSec.hidden=true; return; }
 if(!p){ host.innerHTML='<div class="empty"><h1>המוצר לא נמצא</h1><p style="margin:12px 0 22px">ייתכן שהמוצר הוסר מהקטלוג.</p><a class="btn btn-dark" href="products">לכל המוצרים</a></div>'; if(relSec) relSec.hidden=true;  if(!window.__nfT) window.__nfT=setTimeout(()=>{ if(!byId(PID)) location.replace('/products'); },4000);}
 else{
@@ -212,7 +214,7 @@ else{
   const q=1; let qty=1;
   host.innerHTML=`<div class="crumbs" style="padding-top:24px"><a href="/">בית</a> / <a href="products">מוצרים</a> / <a href="category/${p.cat}">${catName(p.cat)}</a></div>
   <div class="pp"><div class="pp-gal">${galHtml(p)}</div>
-  <div><span class="pbrand">${esc(p.brand)}</span><h1>${esc(p.name)}</h1>${p.prem?`<div class="supp-prem">${p.prem.map((x,i)=>`<span${i?'':' class="pr"'}>${i?'':'⭐ '}${esc(x)}</span>`).join('')}</div>`:''}
+  <div><span class="pbrand">${esc(p.brand)}</span><h1>${esc(p.name)}</h1><div id="rv-sum"></div>${p.prem?`<div class="supp-prem">${p.prem.map((x,i)=>`<span${i?'':' class="pr"'}>${i?'':'⭐ '}${esc(x)}</span>`).join('')}</div>`:''}
   <div class="ptags" style="position:static;flex-direction:row;flex-wrap:wrap;margin-bottom:12px">${p.sale?`<span class="tag sale">${p.pct}%- הנחה</span>`:''}${(p.prem?[]:p.tags.filter(t=>!KTAG.test(t))).map(t=>`<span class="tag green">${esc(t)}</span>`).join('')}</div>
   <div class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</div><p class="vat">המחיר כולל מע"מ</p>
   ${p.supp?`<div class="supp-big" style="--fc:${flavourInfo(flavourOf(p))[3]};--fc2:${flavourInfo(flavourOf(p))[4]}"><b>${esc(p.supp.big)}</b><span><em>${esc(p.supp.bigU)}</em>${esc(p.supp.bigSub)}</span></div>`:''}
@@ -252,6 +254,7 @@ else{
     }catch(x){b.disabled=false;m.textContent=x.message||'לא הצלחנו לרשום כרגע. אפשר לפנות אלינו בוואטסאפ.';}
   };
   galInit(host);
+  if(window.PSReviews) PSReviews.mount(p);
   const rel=PRODUCTS.filter(x=>x.cat===p.cat&&x.id!==p.id&&!x.out).slice(0,4);
   document.getElementById('rel').innerHTML=rel.map(card).join('');
   if(relSec) relSec.hidden=!rel.length;

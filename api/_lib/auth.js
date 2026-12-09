@@ -70,3 +70,17 @@ export function customerEmail(req) {
   let p; try { p = JSON.parse(Buffer.from(v, 'base64url').toString('utf8')); } catch { return null; }
   return p?.e && p.x > Date.now() ? String(p.e).toLowerCase() : null;
 }
+
+// Signed links in emails (e.g. "rate the product you bought"): a payload with an expiry, same key as the session cookies.
+export function signToken(payload, days) {
+  const v = Buffer.from(JSON.stringify({ ...payload, x: Date.now() + days * 864e5 })).toString('base64url');
+  return `${v}.${sign(v)}`;
+}
+export function readToken(t) {
+  const s = String(t || ''), dot = s.lastIndexOf('.');
+  if (dot < 1 || s.length > 2000) return null;
+  const v = s.slice(0, dot), sig = s.slice(dot + 1), good = sign(v);
+  if (sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
+  let p; try { p = JSON.parse(Buffer.from(v, 'base64url').toString('utf8')); } catch { return null; }
+  return p && p.x > Date.now() ? p : null;
+}

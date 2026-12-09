@@ -1033,6 +1033,33 @@ begin
   raise exception 'bad action';
 end $function$;
 
+-- Product reviews (stars 1-5) by customers who bought the product; api/_lib/reviews.js also creates it on first use.
+create table if not exists public."product_reviews" (
+  "id" bigint generated always as identity primary key,
+  "product_id" text not null,
+  "email" text not null,
+  "order_id" uuid,
+  "display_name" text not null check (char_length(display_name) between 2 and 30),
+  "rating" smallint not null check (rating between 1 and 5),
+  "body" text not null check (char_length(body) between 5 and 1000),
+  "hidden" boolean not null default false,
+  "hidden_by" text,
+  "hidden_at" timestamp with time zone,
+  "admin_edited_by" text,
+  "created_at" timestamp with time zone default now() not null,
+  "updated_at" timestamp with time zone,
+  constraint "product_reviews_product_email_key" UNIQUE (product_id, email)
+);
+create index if not exists product_reviews_product on public.product_reviews (product_id) where not hidden;
+-- "rate your purchase" emails: one row per order handled (sent or skipped), and buyers who asked not to get them
+create table if not exists public."review_invites" (
+  "order_id" uuid primary key, "email" text not null, "products" text[] default '{}'::text[] not null,
+  "sent_at" timestamp with time zone default now() not null, "ok" boolean not null, "note" text
+);
+create table if not exists public."review_optouts" ("email" text primary key, "at" timestamp with time zone default now() not null);
+-- when the daily run first saw an order as delivered (fulfillment = completed); the review email goes N days later
+create table if not exists public."review_delivered" ("order_id" uuid primary key, "seen_at" timestamp with time zone default now() not null);
+
 -- ---------- triggers ----------
 drop trigger if exists products_touch on products;
 create trigger products_touch before update on public.products for each row execute function touch_product();

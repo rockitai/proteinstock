@@ -6,6 +6,7 @@
 //   /api/dns-admin       DNS records of proteinstock.co.il (Cloudflare)          env CLOUDFLARE_API_TOKEN
 //   /api/v1/...          store API for external systems (API keys)
 //   /api/s               the store's own visit statistics from js/stats.js (api/_lib/stats.js)
+//   /api/reviews         product reviews with stars: list / summary (public), submit (customer who bought it), moderate (admin)
 // Until DATABASE_URL is set, /api/rpc and /api/v1 pass the request on to the old Supabase project, so the shop keeps working during the move.
 import { q, one, db, isLive } from './_lib/db.js';
 import { json, readJson } from './_lib/http.js';
@@ -14,6 +15,7 @@ import { cfg, orderPayload, deliver } from './_lib/order-webhook.js';
 import { syncCartRecovery } from './_lib/cart-recovery.js';
 import { notifyLead } from './_lib/push.js';
 import { collect } from './_lib/stats.js';
+import { reviews, markDelivered } from './_lib/reviews.js';
 
 const SB = { url: 'https://yplzliqpohqehypllxdq.supabase.co', key: 'sb_publishable_Gcr_7r00CovbMZj-tJin8g_Jp8B1JcB' };   // public key only
 // Which function and arguments: from the address itself (/api/rpc/<name>, /api/v1/<path>), or from the rewrite's ?fn=&name=&path=.
@@ -21,7 +23,7 @@ function route(req) {
   const u = new URL(req.url, 'http://x'), qy = req.query || {};
   const get = (k) => (qy[k] != null ? (Array.isArray(qy[k]) ? qy[k].join('/') : String(qy[k])) : u.searchParams.get(k));
   const r = { fn: get('fn'), name: get('name'), path: get('path') || '', sp: u.searchParams };
-  const m = u.pathname.match(/^\/api\/(?:rpc\/([a-z_]+)|(order-webhook|passkey|dns-admin|s)|v1(?:\/(.*))?)\/?$/);
+  const m = u.pathname.match(/^\/api\/(?:rpc\/([a-z_]+)|(order-webhook|passkey|dns-admin|s|reviews)|v1(?:\/(.*))?)\/?$/);
   if (m) { if (m[1]) { r.fn = 'rpc'; r.name = m[1]; } else if (m[2]) r.fn = m[2]; else { r.fn = 'store'; r.path = m[3] || ''; } }
   return r;
 }
@@ -378,11 +380,17 @@ async function store(req, res) {
       if (!FULFILL.includes(body.fulfillment_status)) return err(res, 400, 'bad_request', 'fulfillment_status must be one of ' + FULFILL.join(', '));
       set('fulfillment', body.fulfillment_status);
     } else if (tracking) set('fulfillment', 'shipped');   // a tracking number means it was handed to the courier
-    if (!sets.length) return err(res, 400, 'bad_request', 'send tracking_number, fulfillment_status, shipping_method or notes_append');
+    // delivered_at: the courier (Isgav) reported the parcel delivered - starts the "rate your purchase" email clock; fulfillment is not changed
+    const delivered = body.delivered_at !== undefined && body.delivered_at !== null && body.delivered_at !== false;
+    if (delivered && typeof body.delivered_at === 'string' && isNaN(Date.parse(body.delivered_at))) return err(res, 400, 'bad_request', 'delivered_at must be an ISO 8601 time, or true for now');
+    if (!sets.length && !delivered) return err(res, 400, 'bad_request', 'send tracking_number, fulfillment_status, shipping_method, notes_append or delivered_at');
     vals.push(number);
-    const rows = await q(`update orders set ${sets.join(', ')} where number = $${vals.length} returning *`, vals);
+    const rows = sets.length ? await q(`update orders set ${sets.join(', ')} where number = $${vals.length} returning *`, vals)
+      : await q('select * from orders where number = $1', [number]);
     if (!rows.length) return err(res, 404, 'not_found', 'No order with this number.');
-    return out(res, { order: (await withItems(rows))[0] });
+    const result = { order: (await withItems(rows))[0] };
+    if (delivered) result.delivered_at = await markDelivered(rows[0].id, body.delivered_at === true ? null : body.delivered_at);
+    return out(res, result);
   }
 
   if (parts[0] === 'products' && req.method === 'GET') {
@@ -428,12 +436,12 @@ async function store(req, res) {
   return err(res, 404, 'not_found', 'Unknown endpoint. GET / lists the endpoints.');
 }
 
-const ROUTES = { rpc, 'order-webhook': orderWebhook, passkey, 'dns-admin': dnsAdmin, store, s: collect };
+const ROUTES = { rpc, 'order-webhook': orderWebhook, passkey, 'dns-admin': dnsAdmin, store, s: collect, reviews };
 export default async function handler(req, res) {
   const fn = ROUTES[route(req).fn];
   if (!fn) return json(res, { error: 'not_found' }, 404);
   if (req.method === 'OPTIONS') { res.statusCode = 204; res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'x-api-key, authorization, content-type'); res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS'); return res.end(); }
-  if (fn !== store && req.method !== 'POST') return json(res, { error: 'method_not_allowed' }, 405);
+  if (fn !== store && req.method !== 'POST' && !(fn === reviews && req.method === 'GET')) return json(res, { error: 'method_not_allowed' }, 405);   // reviews: GET for the daily cron and the email opt-out link
   try {
     if (fn !== store && fn !== rpc && !(await isLive())) return json(res, { error: 'not_configured' }, 503);
     await fn(req, res);

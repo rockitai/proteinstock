@@ -1127,3 +1127,63 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 @media (max-width:860px){.pp-pop .pp-slide.k-framed img{width:80%;height:80%;padding:8px}}
 /* 8.12: tile rows sized to the tile so a tall logo (Red Bull: bulls over the wordmark) shrinks to fit instead of being cut */
 .brand-tile{grid-template-rows:100%;grid-template-columns:100%}
+
+/* ---------- product reviews (demo 7.12.2026, js/reviews-pop.js): stars fill from the right (RTL) ---------- */
+.rv-stars{position:relative;display:inline-block;line-height:1;font-size:1.15rem;letter-spacing:1px;white-space:nowrap;vertical-align:middle}
+.rv-stars.sm{font-size:.95rem}
+.rv-s-bg{color:#d6dde4}
+.rv-s-fg{position:absolute;top:0;inset-inline-start:0;width:calc(var(--v) / 5 * 100%);overflow:hidden;color:#ffb400}
+.rv-sum{display:inline-flex;align-items:center;gap:7px;margin:-4px 0 12px;font-size:var(--t-sm);color:var(--muted);text-decoration:none}
+.rv-sum b{color:var(--ink);font-weight:800}
+.rv-sum:hover span{text-decoration:underline}
+.rv-sec{padding:36px 0 44px;border-top:1px solid var(--border);scroll-margin-top:90px}
+.rv-sec:empty{display:none}
+.rv-grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:32px;align-items:start}
+.rv-side{display:flex;flex-direction:column;gap:16px;position:sticky;top:96px}
+.rv-avg{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rv-avg b{font-size:2.6rem;font-weight:800;line-height:1;color:var(--ink)}
+.rv-avg .rv-stars{font-size:1.4rem}
+.rv-avg>span:last-child{color:var(--muted);font-size:var(--t-sm)}
+.rv-bars{display:flex;flex-direction:column;gap:5px;font-size:var(--t-sm);color:var(--muted)}
+.rv-bar{display:grid;grid-template-columns:34px 1fr 26px;align-items:center;gap:8px}
+.rv-bar i{display:block;height:8px;border-radius:99px;background:#edf1f5;overflow:hidden}
+.rv-bar em{display:block;height:100%;background:#ffb400;border-radius:99px}
+.rv-gate,.rv-form{background:var(--light);border:1px solid var(--light-2);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.rv-gate p{margin:0;font-weight:700;color:var(--ink)}
+.rv-gate .rv-hint,.rv-hint{font-weight:400;color:var(--muted);font-size:var(--t-sm);margin:0}
+.rv-form h3{margin:0;font-size:1.1rem}
+.rv-login{display:flex;flex-direction:column;gap:10px}
+.rv-f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:var(--t-sm);color:var(--ink);position:relative}
+.rv-f input,.rv-f textarea{font:inherit;font-weight:400;font-size:1rem;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink);resize:vertical}
+.rv-f input:focus,.rv-f textarea:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.rv-f small{align-self:flex-end;font-weight:400;color:var(--muted)}
+.rv-pick{border:0;margin:0;padding:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rv-pick legend{font-weight:700;font-size:var(--t-sm);margin-bottom:4px;padding:0}
+.rv-pick-row{display:inline-flex;flex-direction:row-reverse;justify-content:flex-end}
+.rv-pick-row input{position:absolute;opacity:0;width:1px;height:1px}
+.rv-pick-row label{font-size:2rem;line-height:1;color:#cfd6dd;cursor:pointer;padding:0 2px;transition:transform .12s,color .12s}
+/* stars are in the page as 5..1; row-reverse (RTL) puts star 1 on the right; a checked/hovered star lights itself and every star to its right */
+.rv-pick-row input:checked ~ label,.rv-pick-row label:hover,.rv-pick-row label:hover ~ label{color:#ffb400}
+.rv-pick-row label:hover{transform:scale(1.15)}
+.rv-pick-row input:focus-visible + label{outline:2px solid var(--blue);border-radius:6px}
+.rv-pick-l{font-size:var(--t-sm);color:var(--muted)}
+.rv-msg{min-height:1.2em;font-size:var(--t-sm);font-weight:700;color:var(--blue-d)}
+.rv-link{background:none;border:0;padding:0;color:var(--blue);font:inherit;text-decoration:underline;cursor:pointer;align-self:flex-start}
+.rv-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.rv-item{padding:16px 0;border-bottom:1px solid var(--border)}
+.rv-item:first-child{padding-top:0}
+.rv-item.is-hidden{opacity:.55}
+.rv-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.rv-name{font-weight:800;color:var(--ink)}
+.rv-ver{font-size:.78rem;font-weight:700;color:var(--ok);background:#e6f4ec;border-radius:99px;padding:2px 9px}
+.rv-top time{font-size:var(--t-sm);color:var(--muted);margin-inline-start:auto}
+.rv-hid{font-size:.78rem;font-weight:700;color:#fff;background:var(--danger);border-radius:99px;padding:2px 9px}
+.rv-text{margin:8px 0 0;white-space:normal;overflow-wrap:anywhere}
+.rv-mod{margin-top:8px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:4px 10px;font:inherit;font-size:var(--t-sm);cursor:pointer;color:var(--danger)}
+.rv-empty{color:var(--muted);margin:0}
+@media (max-width:820px){.rv-grid{grid-template-columns:1fr;gap:22px}.rv-side{position:static}}
+/* stars on the product cards */
+.prate{display:flex;align-items:center;gap:4px;font-size:.8rem;color:var(--muted);line-height:1}
+.prate:empty{display:none}
+.prate b{color:var(--ink);font-weight:700}
+.pr-st::before{content:"★★★★★";letter-spacing:1px;background:linear-gradient(to left,#ffb400 calc(var(--v) / 5 * 100%),#d6dde4 0);-webkit-background-clip:text;background-clip:text;color:transparent}

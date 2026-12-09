@@ -3054,6 +3054,12 @@
       "permanent": true
     }
   ],
+  "crons": [
+    {
+      "path": "/api/reviews?cron=invites",
+      "schedule": "0 7 * * *"
+    }
+  ],
   "functions": {
     "api/setup.js": {
       "includeFiles": "db/schema.sql"
@@ -3087,6 +3093,10 @@
     {
       "source": "/api/dns-admin",
       "destination": "/api/ops?fn=dns-admin"
+    },
+    {
+      "source": "/api/reviews",
+      "destination": "/api/ops?fn=reviews"
     },
     {
       "source": "/product-feed.xml",
