@@ -11,7 +11,9 @@ const LEGACY_SB = { url:'https://yplzliqpohqehypllxdq.supabase.co', key:'sb_publ
 try{ if(/order-success/.test(location.pathname)){ const l=JSON.parse(sessionStorage.getItem('ps_last')||'null'), o=(new URLSearchParams(location.search).get('order')||'').toUpperCase(); if(l&&String(l.number).toUpperCase()===o) window.__psLastOrder=l; } }catch(e){}
 (function(){ const s=document.createElement('script'); s.src='/js/track.js?v=6'; s.async=true; document.head.appendChild(s); })();
 /* The store's own visit statistics for the admin (no cookies, no personal data): js/stats.js */
-(function(){ if(/\/admin/.test(location.pathname)) return; const s=document.createElement('script'); s.src='/js/stats.js?v=1'; s.async=true; document.head.appendChild(s); })();
+(function(){ if(/\/admin/.test(location.pathname)) return; const s=document.createElement('script'); s.src='/js/stats.js?v=2'; s.async=true; document.head.appendChild(s); })();
+/* Heatmap button on the store's pages, only on a device where an admin signed in to /admin: js/heat-view.js */
+(function(){ try{ if(/\/admin/.test(location.pathname) || localStorage.getItem('ps_hm')!=='1') return; }catch(e){ return; } const s=document.createElement('script'); s.src='/js/heat-view.js?v=1'; s.async=true; document.head.appendChild(s); })();
 /* Newsletter popup removed 7.12.2026 (owner's decision): visitors sign up only by clicking the newsletter banner/link (js/news-popup.js kept but no longer loaded) */
 /* Accessibility menu: js/a11y.js */
 (function(){ if(/\/admin/.test(location.pathname)) return; const s=document.createElement('script'); s.src='/js/a11y.js?v=1'; s.async=true; document.head.appendChild(s); })();

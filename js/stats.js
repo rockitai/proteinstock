@@ -3,10 +3,11 @@
    (referrer host, utm_source/medium/campaign, and only WHICH ad click id was present, never its value), clicks for the
    heatmap (position + the button/link text, never what was typed), scroll depth, time on page, and the store events
    (product view, add to cart, checkout, purchase, search, WhatsApp/phone click). Sent to /api/s, kept 90 days.
-   Loaded by js/app.js on storefront pages; never on /admin or inside the admin's preview frame. */
+   Loaded by js/app.js on storefront pages; never on /admin, inside the admin's preview frame, or on a device where an admin signed in. */
 (function () {
   if (window.PSStats || /\/admin/.test(location.pathname) || navigator.webdriver) return;
   try { if (window.self !== window.top) return; } catch (e) { return; }
+  try { if (localStorage.getItem('ps_hm') === '1') return; } catch (e) { /* ignore */ }   // the owner's own devices (signed in to /admin) are not counted
   const EP = '/api/s', now = () => Date.now();
   const rid = () => { try { return crypto.randomUUID().replace(/-/g, '').slice(0, 20); } catch (e) { return (Math.random().toString(36).slice(2) + now().toString(36)).slice(0, 20); } };
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* private mode */ } return null; };

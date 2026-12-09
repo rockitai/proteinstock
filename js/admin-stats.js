@@ -206,6 +206,7 @@ async function stHeat(body, from, to) {
   const pages = data.pages.slice();
   const cur = H.path || '/';
   const opts = [['/product/*', 0], ...pages.map(p => [p.path, p.n])];
+  Object.keys(ST_PAGES).filter(p => p !== '/index' && !opts.some(o => o[0] === p)).forEach(p => opts.push([p, 0]));   // every main page, also before it has clicks
   if (!opts.some(o => o[0] === cur)) opts.unshift([cur, 0]);
   const D = data.depth, views = D.views || 0, W = H.dev === 'desktop' ? 1280 : 390;
   const maxE = Math.max(1, ...data.elements.map(e => e.n));
