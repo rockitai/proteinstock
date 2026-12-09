@@ -42,6 +42,36 @@
   ],
   "redirects": [
     {
+      "source": "/demo-home",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/demo-products",
+      "destination": "/products",
+      "permanent": false
+    },
+    {
+      "source": "/demo-product",
+      "destination": "/product",
+      "permanent": false
+    },
+    {
+      "source": "/demo-cart",
+      "destination": "/cart",
+      "permanent": false
+    },
+    {
+      "source": "/demo-checkout",
+      "destination": "/checkout",
+      "permanent": false
+    },
+    {
+      "source": "/demo-newsletter",
+      "destination": "/newsletter",
+      "permanent": false
+    },
+    {
       "source": "/p/ecio0t",
       "destination": "/product/marz-12-ych-pchyvt-monster-ultra-violet-btam-anbym-vhdrym-500-ml-ecio0t",
       "permanent": true

@@ -2,21 +2,24 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>תשלום — פרוטאין סטוק - PROTEIN STOCK</title>
-<meta name="robots" content="noindex,nofollow">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="img/protein-stock-sports-nutrition-e-commerce-logo.webp">
-<link rel="stylesheet" href="css/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261209">
+<link rel="stylesheet" href="css/shop-pop.css?v=1">
 </head>
 <body class="ck-body">
 <header class="ck-top"><div class="ck-in"><a href="/" class="ck-logo" aria-label="פרוטאין סטוק - חזרה לחנות"><img src="img/protein-stock-sports-nutrition-e-commerce-logo.webp" alt="פרוטאין סטוק" width="130" height="40"></a>
-  <a class="ck-bag" href="cart" aria-label="חזרה לעגלה"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h3l2.4 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L21 7.5H6.2"/></svg><span class="ck-bagn" id="ck-bagn">0</span></a></div></header>
+  <a class="ck-bag" href="cart" id="ck-bagl" aria-label="חזרה לעגלה"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h3l2.4 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L21 7.5H6.2"/></svg><span class="ck-bagn" id="ck-bagn">0</span></a></div></header>
 <main id="main" class="ck-main"><h1 class="ck-h1">תשלום</h1><div class="ck-in" id="ck"></div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
-<script src="js/app.js"></script>
+<script src="js/demo-supps.js?v=5"></script>
+<script src="js/app.js?v=20261209"></script>
 <script>
 const host = document.getElementById('ck');
 const FKEY = 'ps_checkout';
@@ -70,11 +73,7 @@ const note = () => { try { return sessionStorage.getItem('ps_note') || ''; } cat
 let busy = false, built = false, openStep = 1, giveUp = false, method = 'shipping';
 let coupon = null;   // { code, discount } — the discount is always priced by the server for the current cart
 const CP_ERR = { coupon_invalid: 'קוד הקופון לא קיים או שאינו פעיל', coupon_expired: 'תוקף הקופון פג', coupon_not_started: 'הקופון עדיין לא בתוקף', coupon_used_up: 'הקופון כבר נוצל', coupon_not_applicable: 'הקופון לא חל על המוצרים שבעגלה', coupon_min_order: 'הקופון תקף בהזמנה מעל ', network: 'אין חיבור לשרת, נסו שוב' };
-/* a sold-out item in the cart makes the whole quote fail: say so, instead of blaming the coupon */
-const soldOutNames = ids => (ids || []).map(id => { const p = typeof byId === 'function' ? byId(id) : null; return p ? p.name.split('|')[0].trim().slice(0, 60) : ''; }).filter(Boolean);
-const cpMsg = d => d.error === 'coupon_min_order' ? CP_ERR.coupon_min_order + money(d.min || 0)
-  : d.error === 'unavailable' ? (n => 'הקופון תקין, אבל ' + (n.length ? 'המוצרים האלה אזלו מהמלאי: ' + n.join(', ') + '. ' : 'יש בעגלה מוצר שאזל מהמלאי. ') + 'הסירו מהעגלה את מה שאזל ונסו שוב.')(soldOutNames(d.ids))
-  : (CP_ERR[d.error] || 'לא הצלחנו לבדוק את הקופון, נסו שוב');
+const cpMsg = d => d.error === 'coupon_min_order' ? CP_ERR.coupon_min_order + money(d.min || 0) : (CP_ERR[d.error] || 'לא הצלחנו לבדוק את הקופון, נסו שוב');
 const savedCoupon = () => { try { return sessionStorage.getItem('ps_coupon') || ''; } catch (e) { return ''; } };
 const keepCoupon = c => { try { c ? sessionStorage.setItem('ps_coupon', c) : sessionStorage.removeItem('ps_coupon'); } catch (e) { /* ignore */ } };
 setTimeout(() => { giveUp = true; if (!built) buildForm(); }, 4000);
@@ -110,7 +109,7 @@ async function quote(code) {
       r = await fetch(LEGACY_SB.url + '/functions/v1/create-order', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: LEGACY_SB.key }, body });
     try { d = await r.json(); } catch (x) { /* empty */ }
   } catch (x) { return { error: 'network' }; }
-  return r.ok ? d : { error: d.error || 'server', min: d.min, ids: d.ids };
+  return r.ok ? d : { error: d.error || 'server', min: d.min };
 }
 let cpSeq = 0;
 async function applyCoupon(code, quiet) {
@@ -140,7 +139,7 @@ function paintCoupon() {
 let rq = 0;
 function requote() { if (!coupon) return; clearTimeout(rq); const c = coupon.code; rq = setTimeout(() => applyCoupon(c, true), 350); }
 function itemsHtml() {
-  return Cart.items.filter(i => byId(i.id)).map(i => { const p = byId(i.id); return `<div class="ck-item"><div class="ck-thumb"><img src="${thumb(p.img)}" alt="" width="64" height="64"><i>${i.q}</i></div><div class="ck-iname"><span>${esc(p.name)}</span>${i.v ? `<small>הרכב: ${esc(i.v)}</small>` : ''}${p.brand ? `<small>${esc(p.brand)}</small>` : ''}</div><b>${money(p.price * i.q)}</b></div>`; }).join('');
+  return Cart.items.filter(i => byId(i.id)).map(i => { const p = byId(i.id); return `<div class="ck-item"><div class="ck-thumb">${miniImg(p,64)}<i>${i.q}</i></div><div class="ck-iname"><span>${esc(p.name)}</span>${i.v ? `<small>הרכב: ${esc(i.v)}</small>` : ''}${p.brand ? `<small>${esc(p.brand)}</small>` : ''}</div><b>${money(p.price * i.q)}</b></div>`; }).join('');
 }
 
 const step = (n, key, title, icon, body) => `<section class="ck-step${openStep === n ? ' open' : ''}" data-step="${n}" id="st-${key}">
@@ -196,7 +195,7 @@ function buildForm() {
     ${step(3, 'pay', 'תשלום', I.card, `
       <div class="ck-paybox"><p><b>🔒 תשלום מאובטח</b></p><p>לאחר לחיצה על "בצע הזמנה" תועברו לדף תשלום מוצפן של PayPlus (כרטיס אשראי ועוד). פרטי הכרטיס לא נשמרים באתר שלנו.</p><p class="ck-small">אם התשלום המקוון אינו זמין כרגע, ההזמנה תישמר ונחזור אליכם להשלמת התשלום.</p></div>
       <button type="button" class="ck-next" data-next="3">הבא</button>`)}
-    ${step(4, 'items', 'פריטים', I.tag, `<div class="ck-items" id="ck-items">${itemsHtml()}</div><a class="ck-edit" href="cart">עריכת העגלה</a>`)}
+    ${step(4, 'items', 'פריטים', I.tag, `<div class="ck-items" id="ck-items">${itemsHtml()}</div><a class="ck-edit" href="${CART_URL}">עריכת העגלה</a>`)}
   </form>
   <aside class="ck-sum" aria-label="פרטי ההזמנה"><h2>פרטי ההזמנה</h2><hr>
     <div class="ck-coupon" id="ck-coupon"><button type="button" class="ck-cp-toggle" id="cp-toggle" aria-expanded="false" aria-controls="cp-row">יש לך קוד קופון?</button>
@@ -277,6 +276,7 @@ function paintLines() {
   set('contact', openStep !== 1 && val('name') && val('phone') ? `${val('name')} · ${val('phone')}` : '');
   set('ship', openStep !== 2 ? (method === 'pickup' ? 'איסוף עצמי' : (noStreet() ? (val('city') ? `${val('lot')}, ${val('city')}` : '') : val('street') && val('city') ? `${val('street')} ${val('house')}, ${val('city')}` : '')) : '');
 }
+document.getElementById('ck-bagl').href = CART_URL;
 function paintBag() { const n = Cart.count(); const b = document.getElementById('ck-bagn'); if (b) { b.textContent = n; b.style.display = n ? 'grid' : 'none'; } }
 
 /* live refresh of totals only (never rebuilds the form, so typing is not lost) */

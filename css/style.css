@@ -134,7 +134,7 @@ section{padding:64px 0}
 .add:hover{background:var(--navy)}
 .add[disabled]{background:#c9d4de;cursor:not-allowed}
 .add svg{width:18px;height:18px}
-.pcard.is-out .pimg img{opacity:.45;filter:grayscale(.6)}
+
 
 /* brands */
 .brands{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
@@ -278,8 +278,9 @@ footer a{display:block;padding:3px 0;color:#c9d9e8}
 footer a:hover{color:#6cb8f2}
 .flogo{height:48px;width:auto;background:#fff;padding:6px 10px;border-radius:var(--r);margin-bottom:16px}
 .social{display:flex;gap:10px;margin-top:16px}
-.social a{width:40px;height:40px;border-radius:var(--r);background:rgba(255,255,255,.1);display:grid;place-items:center;padding:0;font-weight:700;font-size:.8rem;color:#fff}
-.social a:hover{background:var(--blue)}
+.social a{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;padding:0;overflow:hidden;transition:transform .15s}
+.social a:hover{transform:translateY(-2px)}
+.social svg{display:block;width:40px;height:40px}
 .fbottom{border-top:1px solid rgba(255,255,255,.14);padding:18px 0;font-size:.88rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .wa{position:fixed;bottom:22px;right:22px;left:auto;width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px -8px rgba(37,211,102,.7);z-index:90;transition:transform .15s}
 .wa:hover{transform:scale(1.08)}
@@ -1031,11 +1032,97 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .ck-chip:hover{background:#ececec}
 #ck-lot[hidden],.ck-check[hidden]{display:none}
 
-/* kashrut logos on the product page (7.12) */
-.klogos{margin:14px 0 4px;padding:12px 16px;border:1px solid #e3e8e5;border-radius:16px;background:#fff}
-.klogos .kl-h{display:block;font-weight:800;font-size:13px;color:#555;margin-bottom:8px}
-.klogos .kl-row{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
-.klogos img{height:62px;width:auto}
-@media(max-width:600px){.klogos img{height:50px}.klogos .kl-row{gap:14px}}
+/* payment marks (footer + home trust section) */
+.fpay{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:16px 0;border-top:1px solid rgba(255,255,255,.14);font-size:.9rem}
+.fpay>span:first-child{margin-inline-end:4px}
+.pm{display:inline-grid;place-items:center;height:36px;min-width:64px;padding:0 10px;background:#fff;border:1px solid #d9dee8;border-radius:8px;color:#16243d}
+.pm svg{height:24px;width:auto;display:block;direction:ltr;unicode-bidi:isolate}
+.pm-isra svg{height:18px}
+/* bigger header search (31.11) */
+@media (min-width:1181px){.hsearch{max-width:440px}.nav a,.nav button{padding:0 9px}.header .wrap{gap:16px}}
+.hsearch input{padding-block:11px}
+@media (max-width:1040px){
+  .header .wrap{flex-wrap:wrap;height:auto;row-gap:0;padding-block:10px}
+  .header .hsearch{display:block;order:10;flex:1 1 100%;max-width:none;margin:8px 0 0}
+}
+@media (max-width:900px){
+  .header .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:10px}
+  .header .logo{min-width:0}
+  .header .logo img{max-width:100%}
+  .header .hsearch{grid-column:1/-1;grid-row:2}
+}
+/* mobile menu: divider between items */
+@media (max-width:900px){
+  .nav>a,.nav .has-menu>a,.nav .has-menu .menu a{border-bottom:1px solid var(--border)}
+  .nav>a:last-child{border-bottom:0}
+}
+
+/* ===== pop product card (1.12): flavour-coloured burst behind the product, yellow/blue tag pills, heart, bold protein ===== */
+.pcard{--fc:#1f5bff;--fc2:#6fb8ff;border:0;border-radius:22px;box-shadow:0 6px 18px -8px rgba(10,25,41,.35);overflow:hidden}
+.pimg img{position:relative;padding:10%;mix-blend-mode:multiply;filter:saturate(1.08)}
+.pcard.is-cut .pimg img{mix-blend-mode:normal;padding:8%;filter:drop-shadow(0 12px 14px rgba(0,0,0,.35))}
+.ptags{top:12px;inset-inline-start:12px;z-index:2}
+.ptags .tag{font-size:.8rem;font-weight:800;padding:4px 12px;border-radius:999px;background:#ffe600;color:#1a1a1a;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.ptags .tag+.tag{background:#1f4fff;color:#fff}
+.ptags .tag.sale{background:#ff1f4b;color:#fff}.ptags .tag.out{background:#1a1a1a;color:#fff}
+.like{position:absolute;top:10px;inset-inline-end:10px;z-index:3;min-width:40px;height:40px;padding:0 9px;border-radius:999px;background:#fff;display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 3px 8px rgba(0,0,0,.2);color:#1a1a1a;font-weight:800;font-size:.85rem}
+.like svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.like.on{color:#ff1f4b}.like.on svg{fill:#ff1f4b;stroke:#ff1f4b}
+.like .lc:empty{display:none}
+.like.pop svg{animation:likepop .35s ease}
+@keyframes likepop{40%{transform:scale(1.35)}}
+.pbrand{font-size:.9rem;color:#1f4fff}
+.pname{color:#1a1a1a;font-weight:600}
+.pprot{align-self:flex-start;display:inline-flex;align-items:baseline;gap:5px;margin-top:4px;padding:5px 14px;border-radius:999px;background:linear-gradient(135deg,#ffe600,#ffc400);color:#1a1a1a;font-weight:800;font-size:.95rem;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.pprot b{font-size:1.35rem;font-weight:900;line-height:1}
+.price{font-size:1.45rem;font-weight:900;color:#1f4fff}
+.add{border-radius:12px;background:#1f4fff;width:46px;height:42px}
+@media(max-width:600px){.pprot{font-size:.82rem;padding:4px 10px}.pprot b{font-size:1.15rem}.like{min-width:34px;height:34px}.ptags .tag{font-size:.72rem;padding:3px 9px}}
+
+.pcard.is-cut .pimg img{padding:13%}
+.pcard.is-full .pimg img{mix-blend-mode:normal;padding:0;object-fit:cover}
+
+/* card picture (2.12): one solid colour per flavour (set inline from FLAVOURS in app.js as --fc / --fc2) and a lighter
+   starburst that comes out from BEHIND the pack - the same layout on every card, only the colour changes */
+.pimg{border-bottom:0;background:var(--fc);overflow:hidden;isolation:isolate}
+.pimg::before{display:none}
+.pburst{position:absolute;inset:9%;z-index:0;background:var(--fc2);clip-path:polygon(50.0% 0.0%,55.6% 14.4%,65.5% 2.4%,66.3% 17.9%,79.4% 9.5%,75.5% 24.5%,90.5% 20.6%,82.1% 33.7%,97.6% 34.5%,85.6% 44.4%,100.0% 50.0%,85.6% 55.6%,97.6% 65.5%,82.1% 66.3%,90.5% 79.4%,75.5% 75.5%,79.4% 90.5%,66.3% 82.1%,65.5% 97.6%,55.6% 85.6%,50.0% 100.0%,44.4% 85.6%,34.5% 97.6%,33.7% 82.1%,20.6% 90.5%,24.5% 75.5%,9.5% 79.4%,17.9% 66.3%,2.4% 65.5%,14.4% 55.6%,0.0% 50.0%,14.4% 44.4%,2.4% 34.5%,17.9% 33.7%,9.5% 20.6%,24.5% 24.5%,20.6% 9.5%,33.7% 17.9%,34.5% 2.4%,44.4% 14.4%);opacity:.9;animation:pburst 40s linear infinite;pointer-events:none}
+.pburst::after{content:"";position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,0) 70%)}
+@keyframes pburst{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.pburst{animation:none}}
+.pimg img{z-index:1;padding:12%}
+.pcard.is-cut .pimg img{padding:12%;filter:drop-shadow(0 10px 12px rgba(0,0,0,.3))}
+.pcard.is-full .pimg img{mix-blend-mode:normal;padding:0;object-fit:cover}
+.pcard.is-full .pburst{display:none}
+/* out of stock: the picture keeps its colour; a black tape across it and 'עדכנו אותי' instead of the cart button */
+.pout{position:absolute;z-index:2;inset-inline:-6%;bottom:16%;transform:rotate(-6deg);background:#1a1a1a;color:#ffe600;text-align:center;font-weight:900;font-size:1.05rem;letter-spacing:.02em;padding:6px 0;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.notify{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 14px;border-radius:12px;background:#1a1a1a;color:#fff;font-weight:800;font-size:.88rem;white-space:nowrap;text-decoration:none}
+.notify:hover{background:#1f4fff;color:#fff}
+@media(max-width:600px){.pout{font-size:.85rem;padding:4px 0}.notify{height:36px;padding:0 10px;font-size:.78rem}}
+/* flavour filter chips on the shop page */
+.flchips{display:flex;gap:7px;flex-wrap:wrap;align-items:center;flex:1 1 100%;min-width:0;max-width:100%}
+.flchips:empty{display:none}
+.flc-h{font-weight:800;color:#1a1a1a;margin-inline-end:2px}
+.flc{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 14px;border-radius:999px;border:2px solid var(--fc);background:#fff;color:#1a1a1a;font-weight:700;font-size:.86rem;cursor:pointer}
+.flc i{width:12px;height:12px;border-radius:50%;background:var(--fc);box-shadow:0 0 0 2px var(--fc2)}
+.flc:hover{background:color-mix(in srgb,var(--fc2) 35%,#fff)}
+.flc.on{background:var(--fc);color:#fff}.flc.on i{background:#fff}
+@media(max-width:760px){.flchips{max-width:none;flex:none;width:calc(100% + var(--gut)*2);flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--gut)*-1);padding:2px var(--gut) 6px;scrollbar-width:none}.flchips::-webkit-scrollbar{display:none}.flc{flex:none;white-space:nowrap}.flc-h{flex:none}}
+/* flavours with a ChatGPT background (FBG2 in app.js): the picture replaces the drawn burst */
+.pcard.has-fbg .pimg{background:var(--fbg) center/cover no-repeat,var(--fc)}
+.pcard.has-fbg .pburst{display:none}
+.pcard.has-fbg.is-cut .pimg img{padding:11%;filter:drop-shadow(0 14px 16px rgba(0,0,0,.35))}
+
+/* ---------- redesign: product page gallery on the product's flavour background (galHtml in product.html) ---------- */
+.pp-img.pp-pop{background:var(--fbg,none) center/cover no-repeat,radial-gradient(circle at 50% 45%,var(--fc2,#fff),var(--fc,#eee) 78%);border:0;border-radius:24px;box-shadow:0 12px 30px rgba(10,25,41,.14)}
+.pp-pop .pp-slide.k-cut img{padding:11%;filter:drop-shadow(0 18px 20px rgba(0,0,0,.35))}
+.pp-pop .pp-slide.k-full img{padding:0}
+.pp-pop .pp-slide.k-framed img{width:74%;height:74%;padding:12px;background:#fff;border-radius:20px;box-shadow:0 16px 34px rgba(0,0,0,.3)}
+.pp-pop .pp-count{background:rgba(10,25,41,.8)}
+.pp-th.pop{background:var(--fbg,none) center/cover no-repeat,var(--fc,#eee);border:2px solid transparent;border-radius:12px;padding:3px;display:grid;place-items:center}
+.pp-th.pop.on{border-color:var(--navy,#0a1929);box-shadow:none}
+.pp-th.pop.k-cut img{padding:6%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.pp-th.pop.k-framed img{width:78%;height:78%;padding:2px;background:#fff;border-radius:6px}
+@media (max-width:860px){.pp-pop .pp-slide.k-framed img{width:80%;height:80%;padding:8px}}
 /* 8.12: tile rows sized to the tile so a tall logo (Red Bull: bulls over the wordmark) shrinks to fit instead of being cut */
 .brand-tile{grid-template-rows:100%;grid-template-columns:100%}

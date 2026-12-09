@@ -1,5 +1,5 @@
-/* WellBe supplements (7.12.2026) — DEMO ONLY: loaded by the /demo-* pages only, not in the products table yet, so they are not
-   for sale on the live site. Source: the owner's Drive (info@): label PDFs 11-0202-02/03/08/09/11, the product-description docs
+/* WellBe supplements (7.12.2026; live since the redesign launch 9.12.2026, rows in the products table). This file adds the
+   rich product-page content (pack size, comparison, label claims). Source: the owner's Drive (info@): label PDFs 11-0202-02/03/08/09/11, the product-description docs
    and the product photos (Frame 16/19/22/25/31). Benefits are the label's own claims ("תורם ל...") only; anything beyond that
    is left to the linked NIH Office of Dietary Supplements fact sheet. Prices from the owner, 7.12.2026.
    When moving to the live site: add the 5 rows to the products table and drop this file. */
