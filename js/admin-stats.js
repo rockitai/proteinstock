@@ -205,12 +205,10 @@ async function stHeat(body, from, to) {
   if (!document.getElementById('st-body') || ST.tab !== 'heat') return;
   const pages = data.pages.slice();
   const cur = H.path || '/';
-  const opts = [['/product/*', 0], ...pages.map(p => [p.path, p.n])];
-  Object.keys(ST_PAGES).filter(p => p !== '/index' && !opts.some(o => o[0] === p)).forEach(p => opts.push([p, 0]));   // every main page, also before it has clicks
-  if (!opts.some(o => o[0] === cur)) opts.unshift([cur, 0]);
+  const opts = stHeatPages(pages, cur);
   const D = data.depth, views = D.views || 0, W = H.dev === 'desktop' ? 1280 : 390;
   const maxE = Math.max(1, ...data.elements.map(e => e.n));
-  body.innerHTML = `<div class="st-hmbar"><select id="st-hp" aria-label="עמוד">${opts.map(([p, n]) => `<option value="${esc(p)}"${p === cur ? ' selected' : ''}>${esc(stPage(p))}${n ? ` · ${n} לחיצות` : ''}</option>`).join('')}</select>
+  body.innerHTML = `<div class="st-hmbar"><select id="st-hp" aria-label="עמוד">${opts.map(([g, list]) => `<optgroup label="${esc(g)}">${list.map(([p, n, name]) => `<option value="${esc(p)}"${p === cur ? ' selected' : ''}>${esc(name || stPage(p))}${n ? ` · ${n} לחיצות` : ''}</option>`).join('')}</optgroup>`).join('')}</select>
       <div class="tb" role="tablist"><button role="tab" data-dev="mobile" aria-selected="${H.dev !== 'desktop'}">📱 נייד</button><button role="tab" data-dev="desktop" aria-selected="${H.dev === 'desktop'}">🖥️ מחשב</button></div>
       <span class="mute">${stNum(data.clicks.length)} לחיצות · ${stNum(views)} צפיות</span></div>
     <div class="st-hmgrid"><section class="sp-card st-hmcard"><div class="st-hmwrap" id="st-hw">${data.sample ? `<iframe id="st-hf" src="${esc(data.sample)}" title="תצוגת העמוד" loading="eager" style="width:${W}px" tabindex="-1"></iframe><canvas id="st-hc"></canvas>` : '<p class="sp-empty">אין עדיין לחיצות על דפי מוצר.</p>'}</div></section>
@@ -232,6 +230,21 @@ async function stHeat(body, from, to) {
     stHeatDraw(cv, data.clicks, W, PH, views ? D : null);
   };
   f.onload = () => { layout(); setTimeout(layout, 1500); setTimeout(layout, 4000); };
+}
+// every page of the store for the page picker: pages with clicks first, then main pages, categories and all products
+function stHeatPages(pages, cur) {
+  const n = Object.fromEntries(pages.map(p => [p.path, p.n])), seen = new Set();
+  const take = list => list.filter(([p]) => !seen.has(p) && seen.add(p));
+  const groups = [];
+  const clicked = take(pages.map(p => [p.path, p.n]));
+  if (!clicked.some(o => o[0] === cur) && !Object.keys(ST_PAGES).includes(cur)) clicked.unshift([cur, n[cur] || 0]), seen.add(cur);
+  if (clicked.length) groups.push(['עמודים עם לחיצות', clicked]);
+  groups.push(['עמודים ראשיים', take(Object.keys(ST_PAGES).filter(p => p !== '/index').map(p => [p, n[p] || 0]))]);
+  const cats = [...(typeof CATS !== 'undefined' ? CATS : []), ...(typeof VCATS !== 'undefined' ? VCATS : [])];
+  if (cats.length) groups.push(['קטגוריות', take(cats.map(c => ['/category/' + c.id, n['/category/' + c.id] || 0, 'קטגוריה: ' + c.name]))]);
+  if (typeof SLUGS !== 'undefined') groups.push(['מוצרים', take(Object.entries(SLUGS).filter(([id]) => !(ST.names && Object.keys(ST.names).length) || ST.names[id])   // only products that still exist
+    .map(([id, slug]) => ['/product/' + slug, n['/product/' + slug] || 0, (ST.names && ST.names[id]) || slug.replace(/-/g, ' ').slice(0, 60)]).sort((a, b) => String(a[2]).localeCompare(String(b[2]), 'he')))]);
+  return groups.filter(g => g[1].length);
 }
 function stHeatDraw(cv, clicks, W, PH, D) {
   const f = Math.min(1, Math.sqrt(4e6 / (W * PH)));   // keep the canvas small on long desktop pages

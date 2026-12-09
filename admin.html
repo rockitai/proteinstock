@@ -229,7 +229,7 @@ async function enter(session) {
     return;
   }
   document.body.classList.add('sh');
-  try { localStorage.setItem('ps_hm', '1'); } catch (e) { /* ignore */ }   // this device belongs to an admin: heatmap button on the store's pages, and its visits are not counted (js/heat-view.js, js/stats.js)
+  try { localStorage.setItem('ps_hm', '1'); } catch (e) { /* ignore */ }   // this device belongs to an admin: its visits to the store are not counted in the visit statistics (js/stats.js)
   const items = [['home', 'לוח בקרה'], ['stats', 'נתוני כניסות'], ['orders', 'הזמנות'], ['customers', 'לקוחות'], ['products', 'מוצרים'], ['inventory', 'מלאי'],['coupons', 'קופונים'], ['couponUse', 'שימוש בקופונים'], ['abandoned', 'עגלות נטושות'],['leads', 'לידים'], ['reviews', 'ביקורות'],['dns', 'DNS ודומיין'],['ai', 'בנייה עם AI'], ['pay', 'סליקה']];
   const mail = session.user.email;
   app.innerHTML = `<div class="sh-body"><aside class="sh-nav" id="nav" aria-label="ניווט">
