@@ -176,9 +176,11 @@ function miniImg(p,size){
   const fl=flavourOf(p), fi=flavourInfo(fl), cut=CUT_IMG.has(p.id), bgk=cut&&BG_OF[p.id];
   return `<span class="pmini${cut?' is-cut':''}" style="--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(${fbgUrl(bgk)})`:''}"><img src="${cut?`img/pc/${p.id}.webp${p.demo?"?v=2":""}`:thumb(p.img)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async"></span>`;
 }
+/* kashrut supervision tags are long: shown only in the product page's spec table, never on the photo (9.12, owner's decision) */
+const KTAG=/השגח|כשר/;
 function card(p){
   const tags=[]; if(p.sale) tags.push(`<span class="tag sale">${p.pct}%- הנחה</span>`);
-  p.tags.slice(0,2).forEach(t=>tags.push(`<span class="tag">${esc(t)}</span>`));
+  p.tags.filter(t=>!KTAG.test(t)).slice(0,2).forEach(t=>tags.push(`<span class="tag">${esc(t)}</span>`));
   const fl=flavourOf(p), fi=flavourInfo(fl), cut=CUT_IMG.has(p.id), full=FULL_IMG.has(p.id), bgk=cut&&BG_OF[p.id],   /* the picture background only behind a transparent cutout */
     src=cut?`img/pc/${p.id}.webp${p.demo?"?v=2":""}`:thumb(p.img);
   const liked=LIKES.mine.has(p.id), n=LIKES.counts[p.id]||0;
