@@ -3,6 +3,7 @@
 // Item ids and titles are the old store's (Zappy) where known, so Merchant Center / Meta / TikTok keep each product's history.
 // Reads the public product list (same data the storefront shows) and the product page addresses from js/data.js.
 import { HD } from './_lib/hd-images.js';
+import { FEED_IMG } from './_lib/feed-images.js';
 import { q, isLive } from './_lib/db.js';
 import { gzipSync } from 'node:zlib';
 const SITE = 'https://proteinstock.co.il';
@@ -13,6 +14,14 @@ const text = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbs
 const abs = (p) => (!p ? '' : /^https?:\/\//.test(p) ? p : SITE + '/' + String(p).replace(/^\/+/, ''));
 // 1600px copies of the product photos (img/p/hd, made for Google's high-resolution image check); photos without one go as they are
 const hd = (u) => { const n = String(u || '').split('/').pop(); if (/^\/?img\/p\/[^/]+$/.test(u || '') && HD.has(n)) return 'img/p/hd/' + n; if ((/\/product-media\/gallery\//.test(u || '') || /^\/?img\/p\/g\/[^/]+$/.test(u || '')) && HD.has('g/' + n)) return 'img/p/hd/g/' + n; return u; };
+// Designed pictures for Google/Meta (tools/feed-images.py): the shop's cutout on its flavour background, flattened to one JPG.
+// A product that has one sends it as image_link and its plain photo becomes the first additional_image_link;
+// a product without one keeps its photo as before.
+const feedImages = (p) => {
+  const photos = [p.image, ...(Array.isArray(p.images) ? p.images : []).filter((u) => u && u !== p.image)].filter(Boolean).map((u) => abs(hd(u)));
+  const main = FEED_IMG[p.id] ? abs(FEED_IMG[p.id]) : photos.shift() || '';
+  return { main, extra: photos.slice(0, 10) };
+};
 const money = (n) => Number(n).toFixed(2) + ' ILS';
 // Merchant Center / Meta allow 150 characters. Titles look like "name | size | protein | pack | brand": drop whole
 // "| …" parts from the end until it fits, and only if the first part alone is too long cut it at a word boundary.
@@ -101,15 +110,15 @@ export default async function handler(req, res) {
     const items = list.filter((p) => !p.hidden && (!p.status || p.status === 'active')).map((p) => {
       const link = SITE + '/' + (S[p.id] ? 'product/' + S[p.id] : 'product?id=' + encodeURIComponent(p.id));
       const sale = Number(p.old_price) > Number(p.price);
-      const extra = (Array.isArray(p.images) ? p.images : []).filter((u) => u && u !== p.image).slice(0, 10);
+      const img = feedImages(p);
       const gtin = /^\d{8,14}$/.test(String(p.sku || '')) ? p.sku : '';
       return `<item>
 <g:id>${x(p.zappy_id || p.id)}</g:id>
 <g:title>${x(fitTitle(p.zappy_title || p.title))}</g:title>
 <g:description>${x((text(p.description) || p.title).slice(0, 4990))}</g:description>
 <g:link>${x(link)}</g:link>
-<g:image_link>${x(abs(hd(p.image)))}</g:image_link>
-${extra.map((u) => `<g:additional_image_link>${x(abs(hd(u)))}</g:additional_image_link>`).join('\n')}
+<g:image_link>${x(img.main)}</g:image_link>
+${img.extra.map((u) => `<g:additional_image_link>${x(u)}</g:additional_image_link>`).join('\n')}
 <g:availability>${p.out_of_stock ? 'out of stock' : 'in stock'}</g:availability>
 <g:condition>new</g:condition>
 <g:price>${money(sale ? p.old_price : p.price)}</g:price>
