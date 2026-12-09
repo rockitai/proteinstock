@@ -384,3 +384,22 @@
 .brand-ph[data-b="red-bull"] .crumbs,.brand-ph[data-b="red-bull"] .crumbs a{text-shadow:none}
 .brand-ph[data-b="red-bull"] .ph-blogo{--lf:drop-shadow(0 6px 10px rgba(12,31,92,.25))}
 .brand-ph[data-b="red-bull"] .ph-art.row.lineup.cans img{height:min(100%,33cqw)}
+/* newsletter page (demo-newsletter, 9.12.2026) */
+.nl-ph{background:#ffd400 url(../img/pop/bg_news.webp) center/cover no-repeat;min-height:300px}
+.nl-ph::after{background:none}
+.nl-ph .crumbs,.nl-ph .crumbs a{color:var(--pop-ink);text-shadow:none}
+.nl-ph h1{color:var(--pink)}
+.nl-ph .ph-tag{color:#fff}
+.nl-ph .nl-pct{font-size:1.5em;color:var(--pink)}
+.nl-ph .nl-sub{font-weight:800;color:var(--pop-ink)!important;margin-top:14px;max-width:55%;font-size:1.1rem}
+.nl-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:28px 40px;align-items:start;padding-block:40px 70px}
+.nl-perks{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.nl-perks li{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:16px;align-items:center;color:#fff;border:3px solid var(--pop-ink);border-radius:20px;padding:18px 20px;box-shadow:6px 6px 0 var(--pop-ink)}
+.nl-perks .ic{grid-row:1/3;width:64px;height:64px;display:grid;place-items:center;font-size:2.1rem;background:#fff;border:3px solid var(--pop-ink);border-radius:50%;transform:rotate(-8deg)}
+.nl-perks b{font-family:var(--fd);font-style:italic;font-weight:900;font-size:1.6rem;line-height:1.1;-webkit-text-stroke:1.5px var(--pop-ink);paint-order:stroke fill;text-shadow:2px 2px 0 var(--pop-ink)}
+.nl-perks small{font-weight:700;font-size:1rem;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.nl-form{background:#fff;border:3px solid var(--pop-ink);border-radius:22px;box-shadow:8px 8px 0 var(--pop-ink);overflow:hidden}
+.nl-form iframe{display:block;width:100%;height:700px;border:0}
+.nl-note{color:var(--muted);font-size:.95rem;margin:18px 4px 0}
+.nl-note a{color:var(--pink-d);font-weight:700}
+@media (max-width:860px){.nl-body{grid-template-columns:1fr}.nl-form{order:-1}.nl-ph{min-height:240px;background-position:30% center}.nl-ph .nl-sub{max-width:100%;display:inline-block;background:#fff;border:2px solid var(--pop-ink);border-radius:12px;padding:6px 12px;font-size:1rem}}
