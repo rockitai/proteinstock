@@ -1064,6 +1064,7 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .ptags{top:12px;inset-inline-start:12px;z-index:2}
 .ptags .tag{font-size:.8rem;font-weight:800;padding:4px 12px;border-radius:999px;background:#ffe600;color:#1a1a1a;box-shadow:0 2px 0 rgba(0,0,0,.15)}
 .ptags .tag+.tag{background:#1f4fff;color:#fff}
+.ptags .tag.b{background:#1f4fff;color:#fff}.ptags .tag+.tag.y{background:#ffe600;color:#1a1a1a}
 .ptags .tag.sale{background:#ff1f4b;color:#fff}.ptags .tag.out{background:#1a1a1a;color:#fff}
 .like{position:absolute;top:10px;inset-inline-end:10px;z-index:3;min-width:40px;height:40px;padding:0 9px;border-radius:999px;background:#fff;display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 3px 8px rgba(0,0,0,.2);color:#1a1a1a;font-weight:800;font-size:.85rem}
 .like svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}

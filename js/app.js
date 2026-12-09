@@ -180,7 +180,10 @@ function miniImg(p,size){
 const KTAG=/השגח|כשר/;
 function card(p){
   const tags=[]; if(p.sale) tags.push(`<span class="tag sale">${p.pct}%- הנחה</span>`);
-  p.tags.filter(t=>!KTAG.test(t)).slice(0,2).forEach(t=>tags.push(`<span class="tag">${esc(t)}</span>`));
+  { let tg=p.tags.filter(t=>!KTAG.test(t)).slice(0,2);
+    /* supplements (9.12, owner's decision): the blue two-word tag on top, the short yellow "פרמיום" under it */
+    if(p.cat==='creatine-and-nutritional-supplements' && tg.length===2 && tg[0]==='פרמיום') tags.push(`<span class="tag b">${esc(tg[1])}</span>`,`<span class="tag y">${esc(tg[0])}</span>`);
+    else tg.forEach(t=>tags.push(`<span class="tag">${esc(t)}</span>`)); }
   const fl=flavourOf(p), fi=flavourInfo(fl), cut=CUT_IMG.has(p.id), full=FULL_IMG.has(p.id), bgk=cut&&BG_OF[p.id],   /* the picture background only behind a transparent cutout */
     src=cut?`img/pc/${p.id}.webp${p.demo?"?v=2":""}`:thumb(p.img);
   const liked=LIKES.mine.has(p.id), n=LIKES.counts[p.id]||0;
