@@ -210,7 +210,7 @@ export function inviteEmail({ site, name, products, stopUrl, coupon, googleUrl }
       </tr></table></td></tr>`).join('');
   const html = `<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;background:#f4f7fa;padding:24px 12px">
   <table role="presentation" width="100%" style="max-width:560px;margin:0 auto;background:#fff;border-radius:16px" cellpadding="0" cellspacing="0"><tr><td style="text-align:right;padding:24px">
-    <img src="${site}/img/protein-stock-sports-nutrition-e-commerce-logo.webp" alt="פרוטאין סטוק" width="150" style="display:block;margin:0 0 18px">
+    <img src="${site}/img/email-logo.png" alt="פרוטאין סטוק" width="180" height="51" style="display:block;width:180px;height:51px;border:0;margin:0 0 18px">
     <p style="font-size:17px;color:#102031;margin:0 0 10px;font-weight:700">${escH(hi)}</p>
     <p style="font-size:15px;color:#102031;line-height:1.6;margin:0 0 8px">תודה שקנית בפרוטאין סטוק! מקווים שההזמנה הגיעה בשלום ושנהנית ממנה. נשמח לשמוע מה דעתך!</p>
     ${couponHtml}
@@ -238,6 +238,8 @@ function buildInvite(site, cfg, email, name, items, coupon) {
   const googleUrl = /^https:\/\/[^\s"'<>]+$/.test(cfg.google_url || '') ? cfg.google_url : '';
   return inviteEmail({ site, name, products, stopUrl, coupon, googleUrl });
 }
+// customers' replies to the thank-you email go to the shop's main inbox
+const REPLY_TO = 'info@proteinstock.co.il';
 const couponPct = (cfg) => Math.max(0, Math.min(40, Math.round(Number(cfg.coupon_pct) || 0)));
 const couponDays = (cfg) => Math.max(7, Math.min(365, Math.round(Number(cfg.coupon_days) || 30)));
 // valid `coupon_days` days from the day the email goes out
@@ -294,7 +296,7 @@ export async function runInvites(site, { limit = 40 } = {}) {
     try {
       coupon = await makeCoupon(cfg, email, orders[orders.length - 1].paid_at);
       const m = buildInvite(site, cfg, email, orders[orders.length - 1].customer_name, items, coupon);
-      await sendEmail({ to: email, ...m });
+      await sendEmail({ to: email, ...m, replyTo: REPLY_TO });
       await mark(true, coupon ? 'coupon ' + coupon.code : null, items.map((p) => p.id)); sent++;
     } catch (e) { console.error('review invite', e); await dropCoupon(coupon); failed++; }
   }
@@ -331,7 +333,7 @@ async function sampleInvite(site) {
 const invitesPreview = async (req, res) => json(res, await sampleInvite(SITE(req)));
 async function invitesTest(req, res, b, admin) {
   const m = await sampleInvite(SITE(req));
-  await sendEmail({ to: admin, subject: '[בדיקה] ' + m.subject, text: m.text, html: m.html });
+  await sendEmail({ to: admin, subject: '[בדיקה] ' + m.subject, text: m.text, html: m.html, replyTo: REPLY_TO });
   return json(res, { ok: true, to: admin });
 }
 const invitesRun = async (req, res) => json(res, await runInvites(SITE(req)));

@@ -6,7 +6,7 @@ export function parseFrom(s = process.env.MAIL_FROM || DEFAULT_FROM) {
   return m ? { name: m[1].replace(/^"|"$/g, ''), email: m[2].trim() } : { name: '', email: String(s).trim() };
 }
 
-export async function sendEmail({ to, subject, text, html }) {
+export async function sendEmail({ to, subject, text, html, replyTo }) {
   const p = mailProvider();
   if (!p) { const e = new Error('mail_not_configured'); e.code = 'mail_not_configured'; throw e; }
   const from = parseFrom();
@@ -14,12 +14,12 @@ export async function sendEmail({ to, subject, text, html }) {
     ? await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ sender: from.name ? from : { email: from.email }, to: [{ email: to }], subject, textContent: text, htmlContent: html }),
+        body: JSON.stringify({ sender: from.name ? from : { email: from.email }, to: [{ email: to }], subject, textContent: text, htmlContent: html, ...(replyTo ? { replyTo: { email: replyTo } } : {}) }),
       })
     : await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: from.name ? `${from.name} <${from.email}>` : from.email, to: [to], subject, text, html }),
+        body: JSON.stringify({ from: from.name ? `${from.name} <${from.email}>` : from.email, to: [to], subject, text, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
       });
   if (!r.ok) { const t = await r.text().catch(() => ''); const e = new Error('mail_failed: ' + t.slice(0, 200)); e.code = 'mail_failed'; throw e; }
 }
