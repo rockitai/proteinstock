@@ -11,7 +11,11 @@ from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'img', 'p', 'feed')
-S = 1080
+S = 1080                                 # width; the picture is portrait 2:3 (1080x1620)
+H = 1620
+# Google Shopping shows products in tall tiles (~9:16) and centre-crops each picture into them; a square picture with
+# fruit near its edges was letterboxed with white bands instead. A 2:3 picture needs only a small trim of plain
+# background to fill the tile, and the pack stays inside the central 1080x1080 square for square crops (Meta).
 MARGIN = round(S * 119 / 1080)           # same padding as the carousel cards
 SHADOW_Y, SHADOW_BLUR, SHADOW_A = round(S * 48 / 1080), S * 26 / 1080, 0.35
 
@@ -28,9 +32,10 @@ if os.path.exists(supps):
 
 def background(key):
     im = Image.open(os.path.join(ROOT, 'img', 'fbg2', f'{key}.webp')).convert('RGB')
-    side = min(im.size)                   # background-size: cover, centred
-    l, t = (im.width - side) // 2, (im.height - side) // 2
-    return im.crop((l, t, l + side, t + side)).resize((S, S), Image.LANCZOS)
+    cw = min(im.width, round(im.height * S / H))   # background-size: cover, centred
+    ch = round(cw * H / S)
+    l, t = (im.width - cw) // 2, (im.height - ch) // 2
+    return im.crop((l, t, l + cw, t + ch)).resize((S, H), Image.LANCZOS)
 
 
 def pack(pid):
@@ -45,8 +50,8 @@ def pack(pid):
 def card(pid, key):
     canvas = background(key).convert('RGBA')
     p = pack(pid)
-    x, y = (S - p.width) // 2, (S - p.height) // 2
-    shadow = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    x, y = (S - p.width) // 2, (H - p.height) // 2
+    shadow = Image.new('RGBA', (S, H), (0, 0, 0, 0))
     a = p.split()[3].point(lambda v: round(v * SHADOW_A))
     shadow.paste(Image.new('RGBA', p.size, (0, 0, 0, 255)), (x, y + SHADOW_Y), a)
     canvas.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(SHADOW_BLUR)))
