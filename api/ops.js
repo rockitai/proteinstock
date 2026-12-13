@@ -16,6 +16,7 @@ import { syncCartRecovery } from './_lib/cart-recovery.js';
 import { notifyLead } from './_lib/push.js';
 import { collect } from './_lib/stats.js';
 import { reviews, markDelivered } from './_lib/reviews.js';
+import { neonUsage } from './_lib/neon-usage.js';
 
 const SB = { url: 'https://yplzliqpohqehypllxdq.supabase.co', key: 'sb_publishable_Gcr_7r00CovbMZj-tJin8g_Jp8B1JcB' };   // public key only
 // Which function and arguments: from the address itself (/api/rpc/<name>, /api/v1/<path>), or from the rewrite's ?fn=&name=&path=.
@@ -23,7 +24,7 @@ function route(req) {
   const u = new URL(req.url, 'http://x'), qy = req.query || {};
   const get = (k) => (qy[k] != null ? (Array.isArray(qy[k]) ? qy[k].join('/') : String(qy[k])) : u.searchParams.get(k));
   const r = { fn: get('fn'), name: get('name'), path: get('path') || '', sp: u.searchParams };
-  const m = u.pathname.match(/^\/api\/(?:rpc\/([a-z_]+)|(order-webhook|passkey|dns-admin|s|reviews)|v1(?:\/(.*))?)\/?$/);
+  const m = u.pathname.match(/^\/api\/(?:rpc\/([a-z_]+)|(order-webhook|passkey|dns-admin|s|reviews|neon-usage)|v1(?:\/(.*))?)\/?$/);
   if (m) { if (m[1]) { r.fn = 'rpc'; r.name = m[1]; } else if (m[2]) r.fn = m[2]; else { r.fn = 'store'; r.path = m[3] || ''; } }
   return r;
 }
@@ -436,12 +437,12 @@ async function store(req, res) {
   return err(res, 404, 'not_found', 'Unknown endpoint. GET / lists the endpoints.');
 }
 
-const ROUTES = { rpc, 'order-webhook': orderWebhook, passkey, 'dns-admin': dnsAdmin, store, s: collect, reviews };
+const ROUTES = { rpc, 'order-webhook': orderWebhook, passkey, 'dns-admin': dnsAdmin, store, s: collect, reviews, 'neon-usage': neonUsage };
 export default async function handler(req, res) {
   const fn = ROUTES[route(req).fn];
   if (!fn) return json(res, { error: 'not_found' }, 404);
   if (req.method === 'OPTIONS') { res.statusCode = 204; res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'x-api-key, authorization, content-type'); res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS'); return res.end(); }
-  if (fn !== store && req.method !== 'POST' && !(fn === reviews && req.method === 'GET')) return json(res, { error: 'method_not_allowed' }, 405);   // reviews: GET for the daily cron and the email opt-out link
+  if (fn !== store && req.method !== 'POST' && !((fn === reviews || fn === neonUsage) && req.method === 'GET')) return json(res, { error: 'method_not_allowed' }, 405);   // reviews, neon-usage: GET for the daily cron and the email opt-out link
   try {
     if (fn !== store && fn !== rpc && !(await isLive())) return json(res, { error: 'not_configured' }, 503);
     await fn(req, res);

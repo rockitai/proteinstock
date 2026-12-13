@@ -3058,6 +3058,10 @@
     {
       "path": "/api/reviews?cron=invites",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/neon-usage",
+      "schedule": "30 6 * * *"
     }
   ],
   "functions": {
@@ -3097,6 +3101,10 @@
     {
       "source": "/api/reviews",
       "destination": "/api/ops?fn=reviews"
+    },
+    {
+      "source": "/api/neon-usage",
+      "destination": "/api/ops?fn=neon-usage"
     },
     {
       "source": "/product-feed.xml",

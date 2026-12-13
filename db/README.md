@@ -60,3 +60,8 @@ Supabase project automatically (storefront, checkout, forms, admin, store API), 
    the fallbacks in `checkout.html`, `cart.html`, `account.html`, `js/db-client.js`, `js/admin-passkey.js`, and the pass-through in `api/ops.js`.
 
 `db/schema.sql` is plain PostgreSQL and also works on any other host (RDS, Railway, self-hosted): just set `DATABASE_URL`.
+
+## Traffic alert
+
+A daily Vercel cron (`/api/neon-usage`) reads the month's network transfer from Neon and emails once per billing period when it
+passes the limit. Env: `NEON_API_KEY` (project-scoped key), `USAGE_ALERT_EMAIL`, optional `USAGE_ALERT_GB` (default 10).
