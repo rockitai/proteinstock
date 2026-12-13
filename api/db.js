@@ -122,6 +122,21 @@ async function attachEmbeds(rows, embeds, t) {
   }
 }
 
+// The storefront reads the whole catalog (~330 KB) on every page view. Keep it in this server's memory and ask the database only
+// whether a product changed: xmin is replaced on every insert/update of a row, so any edit, new or deleted product gives a new
+// version and is served on the very next request. The version is read before the rows, so a change in between is picked up next time.
+const catalog = new Map();   // sql -> { version, rows }
+async function catalogRows(sql) {
+  const version = (await q(`select count(*) || ':' || coalesce(md5(string_agg(id || ' ' || xmin::text, ',' order by id)), '') v from products`))[0].v;
+  const hit = catalog.get(sql);
+  if (hit && hit.version === version) return hit.rows;
+  const rows = await q(sql);
+  if (!hit && catalog.size >= 10) catalog.delete(catalog.keys().next().value);
+  catalog.set(sql, { version, rows });
+  console.log('catalog read from the database');
+  return rows;
+}
+
 export default handler(['POST'], async (req, res) => {
   const b = await readJson(req, 300000);
   const t = T[b.table];
@@ -152,7 +167,7 @@ export default handler(['POST'], async (req, res) => {
       }
       const lim = Math.min(Number(b.limit) || 1000, 1000);
       sql += ` limit ${lim}`;
-      const rows = await q(sql, params);
+      const rows = isPublic && b.table === 'products' && !params.length ? await catalogRows(sql) : await q(sql, params);
       await attachEmbeds(rows, sel.embeds, t);
       if (!sel.cols.includes(t.pk) && sel.embeds.length) rows.forEach((r) => delete r[t.pk]);
       return json(res, { data: rows });
