@@ -192,7 +192,7 @@ create table if not exists public."orders" (
   constraint "orders_pkey" PRIMARY KEY (id),
   constraint "orders_delivery_check" CHECK ((delivery = ANY (ARRAY['shipping'::text, 'pickup'::text]))),
   constraint "orders_discount_check" CHECK ((discount >= (0)::numeric)),
-  constraint "orders_fulfillment_check" CHECK (((fulfillment IS NULL) OR (fulfillment = ANY (ARRAY['pending'::text, 'processing'::text, 'shipped'::text, 'completed'::text, 'cancelled'::text])))),
+  constraint "orders_fulfillment_check" CHECK (((fulfillment IS NULL) OR (fulfillment = ANY (ARRAY['pending'::text, 'processing'::text, 'ready'::text, 'shipped'::text, 'completed'::text, 'cancelled'::text])))),
   constraint "orders_shipping_check" CHECK ((shipping >= (0)::numeric)),
   constraint "orders_status_check" CHECK ((status = ANY (ARRAY['pending'::text, 'paid'::text, 'failed'::text, 'cancelled'::text, 'refunded'::text]))),
   constraint "orders_subtotal_check" CHECK ((subtotal >= (0)::numeric)),

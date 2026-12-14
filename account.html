@@ -43,7 +43,7 @@ const PROFILE = 'ps_profile';
 const setProfile = p => { try { if (p) localStorage.setItem(PROFILE, JSON.stringify(p)); else localStorage.removeItem(PROFILE); } catch (e) { /* ignore */ } };
 const fmtDate = d => new Date(d).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
 const PAY = { paid: ['שולם', 'ok'], pending: ['ממתין לתשלום', 'wait'], failed: ['התשלום נכשל', 'bad'], cancelled: ['בוטל', 'bad'], refunded: ['זוכה', 'mute'] };
-const SHIPST = { pending: 'התקבלה', processing: 'בטיפול', shipped: 'נשלחה', completed: 'נמסרה', cancelled: 'בוטלה' };
+const SHIPST = { pending: 'התקבלה', processing: 'בהכנה', shipped: 'נשלחה', completed: 'נמסרה', cancelled: 'בוטלה' };
 const STEPS = ['pending', 'processing', 'shipped', 'completed'];
 
 function loginView(email, sent) {
@@ -96,7 +96,7 @@ function loginView(email, sent) {
 
 function orderCard(o) {
   const pay = PAY[o.status] || [o.status, 'mute'];
-  const ful = o.status === 'cancelled' ? 'cancelled' : (o.fulfillment || 'pending');
+  const ful = o.status === 'cancelled' ? 'cancelled' : o.fulfillment === 'ready' ? 'processing' : (o.fulfillment || 'pending');   // "מוכן" is still "בהכנה" for the customer
   const at = STEPS.indexOf(ful);
   const items = (o.items || []).map(i => { const p = byId(i.id); return `<li>${p ? `<img src="${esc(thumb(p.img))}" alt="" width="48" height="48" loading="lazy">` : '<span class="acc-noimg"></span>'}<span class="acc-it">${p ? `<a href="${purl(p.id)}">${esc(i.title)}</a>` : esc(i.title)}<small>${i.q} × ${money(i.price)}</small></span></li>`; }).join('');
   const again = (o.items || []).some(i => { const p = byId(i.id); return p && !p.out; });

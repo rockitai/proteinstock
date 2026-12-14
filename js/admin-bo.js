@@ -19,7 +19,7 @@ const boCompact = n => { n = Number(n) || 0; return Math.abs(n) >= 10000 ? '₪'
 const boPhone = p => String(p || '').replace(/\D/g, '').replace(/^972/, '0');
 const boWa = p => 'https://wa.me/' + boPhone(p).replace(/^0/, '972');
 const boImg = (src, cls) => `<img class="${cls || 'bo-pimg'}" src="${esc(src ? (/^(https?:)?\/\//.test(src) || src.startsWith('/') ? src : '/' + src) : '/img/protein-stock-sports-nutrition-e-commerce-logo.webp')}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/img/protein-stock-sports-nutrition-e-commerce-logo.webp'">`;
-const FUL = { pending: 'ממתינה לטיפול', processing: 'בטיפול', shipped: 'נשלחה', completed: 'הושלמה', cancelled: 'בוטלה' };
+const FUL = { pending: 'ממתינה לטיפול', processing: 'משלוח להכנה', ready: 'מוכן', shipped: 'עבר לישגב', completed: 'הושלמה', cancelled: 'בוטלה' };
 const boFul = f => f ? `<span class="badge ful-${esc(f)}">${esc(FUL[f] || f)}</span>` : '';
 const boSrc = o => o.source === 'zappy' ? '<span class="bo-src" title="הזמנה מהחנות הקודמת ב-Zappy">Zappy</span>' : '';
 const boBadge = s => `<span class="badge ${esc(s)}">${esc(STATUS[s] || s)}</span>`;
@@ -286,7 +286,7 @@ function boOrdersTable(rows, opt = {}) {
       <td class="hm mute bo-nw">${o.paid_at ? boWhen(o.paid_at) : '—'}</td><td class="num bo-tot"><b>${boMoney(o.total)}</b></td></tr>`).join('')}
   </tbody></table></div>`;
 }
-/* one "order status" per order, changeable right in the list: pending → processing → shipped → completed, or cancelled.
+/* one "order status" per order, changeable right in the list: pending → processing (משלוח להכנה, set automatically when the Isgav shipment opens) → ready → shipped (handed to Isgav) → completed, or cancelled.
    Cancelling also cancels the payment status, which returns the items to stock (and the coupon use, if it was paid). */
 /* save errors from the database, in Hebrew (the raw message is English and technical) */
 function boErrMsg(error) {

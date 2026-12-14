@@ -35,7 +35,7 @@ function orderFilters(b, params = []) {
   else if (b.coupon) { params.push(str(b.coupon, 40).toUpperCase()); w.push(`o.coupon_code = $${params.length}`); }
   if (b.delivery === 'pickup' || b.delivery === 'shipping') { params.push(b.delivery); w.push(`o.delivery = ${params.length}`); }
   if (b.fulfillment === 'none') w.push('o.fulfillment is null');
-  else if (['pending', 'processing', 'shipped', 'completed', 'cancelled'].includes(b.fulfillment)) { params.push(b.fulfillment); w.push(`o.fulfillment = ${params.length}`); }
+  else if (['pending', 'processing', 'ready', 'shipped', 'completed', 'cancelled'].includes(b.fulfillment)) { params.push(b.fulfillment); w.push(`o.fulfillment = ${params.length}`); }
   if (b.customer) { params.push(str(b.customer, 30).replace(/\D/g, '').replace(/^972/, '0')); w.push(`${PHONE_KEY} = $${params.length}`); }
   const text = str(b.q, 100);
   if (text) {

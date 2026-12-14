@@ -6,7 +6,7 @@ import { flushWebhooks } from './_lib/order-webhook.js';
 
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
 const STATUSES = ['pending', 'paid', 'failed', 'cancelled', 'refunded'];
-const FULFILLMENT = ['pending', 'processing', 'shipped', 'completed', 'cancelled'];   // same as the admin's order screen
+import { FULFILL as FULFILLMENT, OPENED_SQL, ensureFulfill } from './_lib/fulfillment.js';   // same as the admin's order screen
 const MAX_ROUNDS = 10;
 const HOURLY_LIMIT = 40;
 
@@ -142,9 +142,11 @@ async function runTool(name, input, email) {
       const number = String(input?.number ?? '').trim().toUpperCase();
       let ful = null, trk;
       if (input?.fulfillment !== undefined) { if (!FULFILLMENT.includes(input.fulfillment)) return { result: { error: 'bad_fulfillment' } }; ful = input.fulfillment; }
-      if (typeof input?.tracking_number === 'string') { trk = input.tracking_number.trim().slice(0, 80) || null; if (!ful && trk) ful = 'shipped'; }
+      if (typeof input?.tracking_number === 'string') { trk = input.tracking_number.trim().slice(0, 80) || null; }
       if (!ful && trk === undefined) return { result: { error: 'nothing_to_change' } };
-      const rows = await q(`update orders set fulfillment = coalesce($1, fulfillment), tracking_number = case when $3 then $2 else tracking_number end where number = $4 returning number`, [ful, trk ?? null, trk !== undefined, number]);
+      if (ful === 'ready') await ensureFulfill();
+      // a tracking number alone = the courier shipment was opened -> "משלוח להכנה" (unless the order is already further along)
+      const rows = await q(`update orders set fulfillment = coalesce($1, ${trk ? OPENED_SQL : 'fulfillment'}), tracking_number = case when $3 then $2 else tracking_number end where number = $4 returning number`, [ful, trk ?? null, trk !== undefined, number]);
       if (!rows.length) return { result: { error: 'order_not_found' } };
       await logRow(email, 'change', { tool: 'set_order_fulfillment', number, fulfillment: ful, tracking_number: trk });
       return { result: { ok: true, fulfillment: ful, tracking_number: trk }, action: `הזמנה ${number}: ${ful ?? ''}${trk ? ` מעקב ${trk}` : ''}` };

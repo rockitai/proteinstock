@@ -6,6 +6,7 @@ import { json, readJson, handler } from './_lib/http.js';
 import { adminEmail } from './_lib/auth.js';
 import { flushWebhooks } from './_lib/order-webhook.js';
 import { syncCartRecovery } from './_lib/cart-recovery.js';
+import { ensureFulfill } from './_lib/fulfillment.js';
 
 const T = {
   products: {
@@ -196,6 +197,7 @@ export default handler(['POST'], async (req, res) => {
 
     if (op === 'update') {
       const keys = cleanRow(t, b.values);
+      if (b.table === 'orders' && b.values.fulfillment === 'ready') await ensureFulfill();   // the "מוכן" status is newer than the table
       const sets = keys.map((k) => `${ident(k)} = ${valueSql(t, k, b.values[k], params)}`);
       if (b.table === 'site_settings') sets.push('"updated_at" = now()');
       const where = whereSql(t, b.filters, params, t.cols);

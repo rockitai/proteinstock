@@ -17,6 +17,7 @@ import { notifyLead } from './_lib/push.js';
 import { collect } from './_lib/stats.js';
 import { reviews, markDelivered } from './_lib/reviews.js';
 import { neonUsage } from './_lib/neon-usage.js';
+import { FULFILL, OPENED_SQL, ensureFulfill } from './_lib/fulfillment.js';
 
 const SB = { url: 'https://yplzliqpohqehypllxdq.supabase.co', key: 'sb_publishable_Gcr_7r00CovbMZj-tJin8g_Jp8B1JcB' };   // public key only
 // Which function and arguments: from the address itself (/api/rpc/<name>, /api/v1/<path>), or from the rewrite's ?fn=&name=&path=.
@@ -253,7 +254,6 @@ async function dnsAdmin(req, res) {
 
 /* ---------------- /api/v1 (store API for external systems) ---------------- */
 const ORDER_STATUS = ['pending', 'paid', 'failed', 'cancelled', 'refunded'];
-const FULFILL = ['pending', 'processing', 'shipped', 'completed', 'cancelled'];
 const P_COLS = 'id,sku,title,vendor,category,price,old_price,quantity,low_stock_threshold,out_of_stock,status,image,updated_at';
 const out = (res, body, status = 200) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('Access-Control-Allow-Origin', '*'); res.end(JSON.stringify(body, null, 2)); };
 const err = (res, status, code, message) => out(res, { error: { code, message } }, status);
@@ -379,12 +379,16 @@ async function store(req, res) {
     }
     if (body.fulfillment_status !== undefined) {
       if (!FULFILL.includes(body.fulfillment_status)) return err(res, 400, 'bad_request', 'fulfillment_status must be one of ' + FULFILL.join(', '));
-      set('fulfillment', body.fulfillment_status);
-    } else if (tracking) set('fulfillment', 'shipped');   // a tracking number means it was handed to the courier
+      // the courier system sends "shipped" together with the tracking number when it OPENS the shipment - that is
+      // "משלוח להכנה" here; "עבר לישגב" (shipped) is marked by hand when the parcel is really handed over
+      if (body.fulfillment_status === 'shipped' && tracking) sets.push(`fulfillment = ${OPENED_SQL}`);
+      else set('fulfillment', body.fulfillment_status);
+    } else if (tracking) sets.push(`fulfillment = ${OPENED_SQL}`);   // a tracking number = the shipment was opened
     // delivered_at: the courier (Isgav) reported the parcel delivered - starts the "rate your purchase" email clock; fulfillment is not changed
     const delivered = body.delivered_at !== undefined && body.delivered_at !== null && body.delivered_at !== false;
     if (delivered && typeof body.delivered_at === 'string' && isNaN(Date.parse(body.delivered_at))) return err(res, 400, 'bad_request', 'delivered_at must be an ISO 8601 time, or true for now');
     if (!sets.length && !delivered) return err(res, 400, 'bad_request', 'send tracking_number, fulfillment_status, shipping_method, notes_append or delivered_at');
+    if (body.fulfillment_status === 'ready') await ensureFulfill();
     vals.push(number);
     const rows = sets.length ? await q(`update orders set ${sets.join(', ')} where number = $${vals.length} returning *`, vals)
       : await q('select * from orders where number = $1', [number]);
