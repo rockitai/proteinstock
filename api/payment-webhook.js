@@ -1,5 +1,5 @@
 // PayPlus callback: verifies the signature, then marks the order paid (idempotent) or failed.
-import { q, one } from './_lib/db.js';
+import { q, one, tx } from './_lib/db.js';
 import { json, rawBody, handler } from './_lib/http.js';
 import { getProvider } from './_lib/payplus.js';
 import { flushWebhooks } from './_lib/order-webhook.js';
@@ -26,6 +26,7 @@ export default handler(['POST'], async (req, res) => {
   if (!ev) return json(res, { ok: true, ignored: true });
 
   if (ev.status === 'paid') {
+    await reviveFailedOrder(ev.orderNumber);   // a first card attempt failed, then the customer paid on the same page
     const r = await one('select mark_order_paid($1,$2,$3,$4,$5,$6::jsonb) r',
       [ev.orderNumber, name, ev.eventId, ev.ref ?? null, ev.amount, JSON.stringify(ev.raw ?? null)]);
     if (r.r === 'amount_mismatch' || r.r === 'order_not_found') { console.error('payment problem', r.r, ev.orderNumber); return json(res, { result: r.r }, 422); }
@@ -38,3 +39,16 @@ export default handler(['POST'], async (req, res) => {
   await q(`update orders set status = 'failed', payment_provider = $1, payment_ref = $2 where number = $3 and status = 'pending'`, [name, ev.ref ?? null, ev.orderNumber]);
   return json(res, { result: 'failed_recorded' });
 });
+
+// PayPlus can report a declined attempt and then, from the same payment page, a successful one. The decline already
+// marked the order 'failed' (and its stock went back), so mark_order_paid would answer 'not_payable' and the paid order
+// would vanish. Move it back to 'pending' and take its stock again, so the payment below is recorded normally.
+async function reviveFailedOrder(number) {
+  await tx(async (sql) => {
+    const [o] = await sql(`update orders set status = 'pending' where number = $1 and status = 'failed' returning id`, [number]);
+    if (!o) return;
+    await sql(`update products p set quantity = greatest(p.quantity - oi.qty, 0), out_of_stock = (p.quantity - oi.qty) <= 0
+                 from order_items oi where oi.order_id = $1 and oi.product_id = p.id and p.quantity is not null`, [o.id]);
+    console.warn('paid after a failed attempt: order back to pending', number);
+  });
+}
