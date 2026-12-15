@@ -69,3 +69,7 @@
   .ev-form{grid-template-columns:1fr}
 }
 @media (max-width:520px){.ev-form .cxl-form{grid-template-columns:1fr}.ev-gallery{grid-template-columns:1fr 1fr;gap:10px}.evp{border-width:2px;border-radius:12px;box-shadow:3px 3px 0 var(--pop-ink)}.ev-form .cxl-form{padding:20px 16px}.ev-form-side{padding:24px 18px}}
+.ev-logos{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 14px;max-width:560px}
+.ev-logos img{width:86px;height:46px;object-fit:contain;background:#fff;border:3px solid var(--pop-ink);border-radius:12px;padding:4px 8px;box-shadow:3px 3px 0 var(--pop-ink)}
+@media (max-width:900px){.ev-logos{justify-content:center;margin-inline:auto}}
+@media (max-width:520px){.ev-logos{gap:6px}.ev-logos img{width:60px;height:36px;padding:2px 4px;border-width:2px;border-radius:10px;box-shadow:2px 2px 0 var(--pop-ink)}}
