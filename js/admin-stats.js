@@ -11,7 +11,7 @@ const ST_CH = {
   referral: ['קישור מאתר אחר', '#64748b'], other: ['קמפיין אחר', '#a855f7'], direct: ['ישיר / לא ידוע', '#94a3b8'],
 };
 const ST_PAGES = { '/': 'דף הבית', '/index': 'דף הבית', '/products': 'כל המוצרים', '/cart': 'עגלת קניות', '/checkout': 'דף תשלום', '/order-success': 'הזמנה הושלמה',
-  '/account': 'החשבון שלי', '/contact': 'צור קשר', '/articles': 'מאמרים', '/newsletter': 'ניוזלטר', '/business-wholesale': 'לעסקים', '/event-bar': 'בר לאירועים', '/global-brands': 'מותגים',
+  '/account': 'החשבון שלי', '/contact': 'צור קשר', '/articles': 'מאמרים', '/newsletter': 'ניוזלטר', '/business-wholesale': 'לעסקים', '/event-bar': 'בר חלבון לאירועים', '/global-brands': 'מותגים',
   '/why-protein-stock': 'למה פרוטאין סטוק', '/privacy': 'מדיניות פרטיות', '/terms': 'תקנון', '/shipping-policy': 'משלוחים', '/return-policy': 'החזרות', '/product/*': 'כל דפי המוצר' };
 const ST_DEV = { mobile: 'נייד', desktop: 'מחשב', tablet: 'טאבלט' };
 const ST_APP = { tiktok: 'דפדפן בתוך טיקטוק', instagram: 'דפדפן בתוך אינסטגרם', facebook: 'דפדפן בתוך פייסבוק', none: 'דפדפן רגיל' };
