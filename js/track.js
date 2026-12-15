@@ -205,5 +205,6 @@
     if (f.id === 'news') T.lead('newsletter');
     else if (f.id === 'f' && /\/contact/.test(location.pathname)) T.contact('form');
     else if (/\/business-wholesale/.test(location.pathname)) T.lead('wholesale');
+    else if (/\/event-bar/.test(location.pathname)) T.lead('event_bar');
   }, true);
 })();
