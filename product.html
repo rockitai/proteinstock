@@ -66,7 +66,7 @@ function bndLabel(x){
 function bndImg(x){ return CUT_IMG.has(x.id)?`img/pc/${x.id}.webp${x.demo?'?v=2':''}`:thumb(x.img); }
 function bundleHtml(p){
   const slots=bundleSlots(p.id);
-  return `<p class="bnd-nocp">מחיר קבוע לכל שילוב שתבחרו. מארזי המבצע לא כוללים הנחות וקופונים.</p><div class="bnd" id="bnd">${slots.map((sl,i)=>`<div class="bnd-step" data-slot="${sl.key}"><h3 class="bnd-h"><i>${i+1}</i>${esc(sl.title)}<small data-cur></small></h3>
+  return `<p class="bnd-nocp"><b>שימו לב:</b> זהו מחיר מבצע – ברכישת מארז לא ניתן לממש קופונים והנחות. המחיר קבוע לכל שילוב שתבחרו.</p><div class="bnd" id="bnd">${slots.map((sl,i)=>`<div class="bnd-step" data-slot="${sl.key}"><h3 class="bnd-h"><i>${i+1}</i>${esc(sl.title)}<small data-cur></small></h3>
     <div class="bnd-list" role="radiogroup" aria-label="${esc(sl.title)}">${sl.items.map(x=>{const u=parseSpecs(x).unit;return `<button type="button" class="bnd-o" role="radio" aria-checked="false" data-id="${x.id}" ${x.out?'disabled':''}><img src="${esc(bndImg(x))}" alt="" loading="lazy" width="88" height="88"><b>${esc(bndLabel(x))}</b><span>${x.out?'אזל מהמלאי':(u?u+" יח' · ":'')+'שווי '+money(x.price)}</span></button>`}).join('')}</div></div>`).join('')}
   <div class="bnd-sum" id="bnd-sum" aria-live="polite"></div></div>`;
 }
