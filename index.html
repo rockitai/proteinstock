@@ -9,6 +9,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/favicon-192.png" type="image/png" sizes="192x192">
 <link rel="stylesheet" href="css/style.css?v=20261216a">
 <link rel="stylesheet" href="css/pop.css?v=37">
+<link rel="stylesheet" href="css/bundles.css?v=3">
 </head>
 <body>
 <main id="main" class="pop">
@@ -40,6 +41,13 @@
       <a class="pop-tile burst splash t-p20" href="products?cat=over-20g-protein"><span class="big"><span class="p20" dir="ltr">20G+<img class="arm" src="img/pop/arm_mock.webp?v=1" alt="" width="348" height="511"></span></span><span class="lbl"><i aria-hidden="true"></i>מעל 20 גרם חלבון</span></a>
     </nav>
   </div>
+
+  <section class="wrap hb-deals" aria-labelledby="deals-h">   <!-- deal bundles (owner 16.12.2026) -->
+    <div class="pop-head"><h2 id="deals-h">🎁 מארזי מבצע משתלמים</h2></div>
+    <p class="hb-sub">חטיפי חלבון + משקה חלבון + קריאטין לבחירה – 3 מוצרים במחיר אחד</p>
+    <div class="hb-grid" id="deals"></div>
+    <p class="hb-note">* מחיר מבצע: ברכישת מארז לא ניתן לממש קופונים והנחות</p>
+  </section>
 
   <div class="pop-promos">
       <a class="pop-promo burst p-applied has-bg" href="products?cat=creatine-and-nutritional-supplements">
@@ -110,7 +118,18 @@ document.getElementById('tpay').innerHTML = '<span>אפשר לשלם ב:</span>'
   document.querySelector('.pop-brandrail .next').onclick=()=>go(1);
   document.querySelector('.pop-brandrail .prev').onclick=()=>go(-1);
 })();
+function paintDeals(){
+  const el=document.getElementById('deals'); if(!el||!window.DEAL_BUNDLES) return;
+  el.innerHTML=DEAL_BUNDLES.map(b=>{
+    /* "worth up to": the dearest in-stock pick of each of the three choices */
+    const worth=bundleSlots(b.id).reduce((s,sl)=>s+Math.max(0,...sl.items.filter(x=>!x.out).map(x=>x.price)),0);
+    return `<a class="hb-card" href="${purl(b.id)}"><img src="img/p/${b.id}_w.webp" alt="${esc(b.title.split(' – ')[0])}" loading="lazy" width="1600" height="900">
+      <span class="hb-body"><b class="hb-name">${esc(b.title.split(' – ')[0])}</b>
+      <span class="hb-price"><strong>${money(b.price)}</strong>${worth>b.price?`<s>שווי עד ${money(worth)}</s><em>חוסכים עד ${money(worth-b.price)}</em>`:''}</span>
+      <span class="hb-go">בחרו את המארז ←</span></span></a>`; }).join('');
+}
 function paintHome(){
+  paintDeals();
   const feat=['0zpa50','nho05h','wu794d','5g4sp7','vdx2p0','abm5zw','24lhib','s5r79f','euudrs','jkos5i'].map(byId).filter(p=>p&&!p.out);
   document.getElementById('featured').innerHTML = feat.map(card).join('');
 }
