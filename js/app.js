@@ -64,10 +64,54 @@ async function loadShipping(){
 }
 const ORDER_ERR = { unavailable:'חלק מהמוצרים כבר לא זמינים — רעננו את הדף ונסו שוב', rate_limited:'יותר מדי הזמנות בזמן קצר, נסו שוב בעוד כמה דקות', invalid_phone:'מספר הטלפון אינו תקין', invalid_name:'נא למלא שם מלא', invalid_address:'נא להזין כתובת מלאה', pickup_unavailable:'איסוף עצמי אינו זמין כרגע' };
 
+/* Deal bundles (16.12.2026, the owner's prices): one bar pack + one protein-drink pack + one creatine, each chosen by the
+   customer, for one fixed price. Rows bndwar/bndsmm/bndapp in the products table hold the price the server charges;
+   this file adds what the product page needs (the three choice lists) and a fallback copy for when the table can't be read.
+   The owner's rules: the bundles never take a discount or coupon (enforced in api/create-order.js by the category),
+   and every choice is shown with its photo, not only its name.
+   Choices are built from the live catalog, so new flavours join by themselves:
+   bars   = the bundle's brands, category protein-snacks (cookies are a separate category and are not offered)
+   drinks = every protein drink (category protein-beverages)
+   creatine = the creatine products (category creatine-and-nutritional-supplements, "קריאטין" in the title). */
+window.DEAL_BUNDLES = (() => {
+  const DESC = (brand) => [
+    `מארז מבצע אחד במחיר קבוע, ובו שלושה מוצרים שאתם בוחרים: מארז חטיפי חלבון ${brand}, מארז משקאות חלבון לבחירה, וקריאטין לבחירה – גומי קריאטין של Applied Nutrition או אבקת קריאטין WellBe.`,
+    'בוחרים בדף המוצר את הטעם של כל אחד משלושת המוצרים. המחיר זהה לכל שילוב שתבחרו.',
+    'המארז נשלח עם המוצרים שבחרתם, באריזות המקוריות.',
+    'שימו לב: מארזי המבצע אינם כוללים הנחות נוספות ולא ניתן לממש בהם קופונים.'
+  ].join('\n');
+  return [
+    { id:'bndwar', price:299, brands:['Warrior'], brandName:'Warrior',
+      title:'מארז מבצע Warrior – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Warrior') },
+    { id:'bndsmm', price:309, brands:['Snickers','Mars',"M&M's"], brandName:'Snickers, Mars ו-M&M\'s',
+      title:'מארז מבצע Snickers, Mars ו-M&M\'s – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Snickers, Mars או M&M\'s') },
+    { id:'bndapp', price:289, brands:['Applied Nutrition'], brandName:'Applied Nutrition',
+      title:'מארז מבצע Applied Nutrition – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Applied Nutrition') }
+  ];
+})();
+window.BUNDLE_CAT = 'deal-bundles';
+/* the three choice lists of a bundle, from the current catalog (PRODUCTS) */
+window.bundleSlots = function (bid) {
+  const b = (window.DEAL_BUNDLES || []).find(x => x.id === bid); if (!b) return [];
+  const real = p => !p.bundle && p.price > 0;
+  const bars = PRODUCTS.filter(p => real(p) && p.cat === 'protein-snacks' && b.brands.includes(p.brand));
+  const drinks = PRODUCTS.filter(p => real(p) && p.cat === 'protein-beverages');
+  const cre = PRODUCTS.filter(p => real(p) && p.cat === 'creatine-and-nutritional-supplements' && /קריאטין/.test(p.title));
+  const order = l => l.slice().sort((x, y) => x.out - y.out || b.brands.indexOf(x.brand) - b.brands.indexOf(y.brand));
+  return [
+    { key:'bar', label:'חטיפים', title:'בחרו מארז חטיפי חלבון', items:order(bars) },
+    { key:'drink', label:'משקה', title:'בחרו מארז משקאות חלבון', items:order(drinks) },
+    { key:'cre', label:'קריאטין', title:'בחרו קריאטין', items:order(cre) }
+  ];
+};
+
 const PRODUCTS = RAW.map(build);
 /* WellBe supplements (js/demo-supps.js): rich content for the 5 products; their price/stock come from the products table */
 (window.DEMO_SUPPS||[]).forEach(s=>{ const p=build([s.id, s.title, s.price, s.old||0, (s.tags||[]).join(','), s.id+'.webp']);
   Object.assign(p,{brand:s.brand, cat:s.cat, cats:s.cats||[], desc:s.desc, supp:s.supp, srcBy:s.srcBy, prem:s.prem, cmp:s.cmp, klogos:s.klogos, fl:s.fl, demo:true}); p.imgs=[p.img, ...(s.imgs||[])]; PRODUCTS.push(p); });
+/* deal bundles (DEAL_BUNDLES above): fallback copy + the bundle flag; their price/stock come from the products table */
+(window.DEAL_BUNDLES||[]).forEach(b=>{ const p=build([b.id, b.title, b.price, 0, 'מארז מבצע', b.id+'.webp']);
+  Object.assign(p,{brand:b.brands[0], cat:window.BUNDLE_CAT, cats:[], desc:b.desc, bundle:true, demo:true}); p.imgs=[p.img]; PRODUCTS.push(p); });
 const byId = id => PRODUCTS.find(p=>p.id===id);
 /* Products from js/data.js have a static page at product/<slug> (the old store's address; built by tools/build-product-pages.mjs); products added in the admin use product?id=. */
 /* the hidden redesign demo pages (/demo-*) link to the demo product page, so the whole visit stays in the new design */
@@ -170,7 +214,7 @@ const flavourInfo=k=>FLAVOURS.find(f=>f[0]===k)||(window.DEMO_SUPP_FL||{})[k]||F
 const FBG_V={zaatar:2,chili:2,onion:2,lentil:2,chickpea:2}, fbgUrl=k=>'/img/fbg2/'+k+'.webp'+(FBG_V[k]?'?v='+FBG_V[k]:'');
 const CUT_IMG=new Set(['6kc8xu','h2o77q','2zxed7','n4ivfe','2ujdlb','lvnjmf','kb0qpa','ru0ut5','bla03u','dp9u4r','jkos5i','pi1shg','qcbpq9','vpk60w','0fswlm','0k7r7a','0oesf6','1se7a1','1wbn8q','1zv6tk','20kjyo','24lhib','2n052s','35eyfl','3o7nip','3wvtn8','4k5aj5','4v4i0n','57yf4w','5g4sp7','5k4qpy','5ytq8d','6rnjgr','75wklk','7jwocl','7jy4mn','8bduf7','9eoguz','abm5zw','airpzb','alw8g4','b3q82p','b6d4wx','ban3qt','c6s359','cgypj1','ciprpw','d20mju','d6i567','df1gcx','dwu0pp','dyh8uv','ebc0hm','ecio0t','euudrs','fbnnsk','frraw9','g5cl2p','gfynk6','glj0p8','h9umx1','hfygfs','hk1dvq','hqihcl','hwgbud','hz5ul4','l55t3o','lig89i','m9bno0','mnao75','mq2h95','n01acm','nfn76o','nho05h','ok9h5i','onpwcm','op107x','ozdi0k','ptrg0v','qtkqxx','rftzpe','rrivbm','sp0qrj','tgkbjf','tsn2s9','tt5tk9','uvfrli','vdx2p0','vlmmh5','w7pq7z','wc2qj8','wu794d','x06j8d','x1vyqh','xfm9y6','xhrk27','yakth3','ysom9e','yux81n','z5kewh','z6ei7d','zeynbx','zgivhu','zmr5rv','zrd28p','zwjee9']);
 /* products whose site image is already a full designed picture (mix packs): shown edge to edge, no blend */
-const FULL_IMG=new Set(['0zpa50','s5r79f']);
+const FULL_IMG=new Set(['0zpa50','s5r79f','bndwar','bndsmm','bndapp']);   // + the deal bundles' own designed pictures
 (window.DEMO_SUPPS||[]).forEach(s=>{ CUT_IMG.add(s.id); if(s.bg) BG_OF[s.id]=s.bg; });   // demo supplements: cutout + their own ChatGPT background
 const LIKES={ mine:(()=>{try{return new Set(JSON.parse(localStorage.getItem('ps_likes')||'[]'))}catch(e){return new Set()}})(), counts:{} };
 /* small product picture for the cart and checkout (redesign): the cutout on its flavour background when there is one */

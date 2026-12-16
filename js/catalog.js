@@ -1,5 +1,6 @@
 /* Catalog model shared by the storefront and the admin: categories, brand detection and the product builder. */
 const CATS = [
+  {id:'deal-bundles', name:'מארזי מבצע', icon:'🎁', desc:'חטיפי חלבון, משקה חלבון וקריאטין לבחירה – שלושה מוצרים במארז אחד ובמחיר קבוע.'},
   {id:'protein-snacks', name:'חטיפי חלבון', icon:'🍫', desc:'Snickers, Mars, Warrior, Muscle Moose ועוד — מושלם אחרי אימון או בכל רגע ביום.'},
   {id:'protein-cookies', name:'עוגיות חלבון', icon:'🍪', desc:'עוגיות רכות ואפויות של Snickers ו-Mars עם 15 גרם חלבון.'},
   {id:'protein-beverages', name:'משקאות חלבון', icon:'🥤', desc:'משקאות חלבון מוכנים לשתייה — עד 50 גרם חלבון בבקבוק.'},
@@ -29,7 +30,7 @@ const VCATS = [
   {id:'over-20g-protein', name:'מעל 20 גרם חלבון', icon:'🏋️', desc:'כל המוצרים עם 20 גרם חלבון ומעלה ביחידה — חטיפים, משקאות ודייסות.', test:p=>p.protein>=20},
   {id:'up-to-200-calories', name:'עד 200 קלוריות', icon:'🔥', desc:'חטיפים, משקאות ושייקים עם 200 קלוריות או פחות ביחידה — לפי טבלת התזונה של כל מוצר.', test:p=>KCAL[p.id]!=null&&KCAL[p.id]<=200}
 ];
-const SHOP_CATS = [...VCATS, ...CATS];
+const SHOP_CATS = [CATS[0], ...VCATS, ...CATS.slice(1)];   // the deal bundles first (16.12)
 /* brand logos (img/brands/<file>.webp); brands without a logo show their name */
 const BRAND_LOGOS = {'Snickers':'snickers','Mars':'mars',"M&M's":'mms','Warrior':'warrior','Monster':'monster','Applied Nutrition':'applied-nutrition','UFIT':'ufit','Muscle Moose':'muscle-moose','Hubba Bubba':'hubba-bubba','ProPud':'propud','Profusion':'profusion','WIN':'win','Red Bull':'red-bull'};   // 7.12: ProPud + Profusion official SVGs from their sites, WIN recreated from the wrapper
 const BRAND_ORDER = ['Snickers','Mars','Warrior','Monster','Red Bull',"M&M's",'Applied Nutrition','UFIT','Muscle Moose','Hubba Bubba','ProPud','Profusion','WIN'];

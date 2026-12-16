@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261215f">
 <link rel="stylesheet" href="css/shop-pop.css?v=1">
+<link rel="stylesheet" href="css/bundles.css?v=1">
 </head>
 <body class="ck-body">
 <header class="ck-top"><div class="ck-in"><a href="/" class="ck-logo" aria-label="פרוטאין סטוק - חזרה לחנות"><img src="img/protein-stock-sports-nutrition-e-commerce-logo.webp" alt="פרוטאין סטוק" width="130" height="40"></a>
@@ -19,7 +20,7 @@
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261215f"></script>
+<script src="js/app.js?v=20261216a"></script>
 <script>
 const host = document.getElementById('ck');
 const FKEY = 'ps_checkout';
@@ -72,7 +73,7 @@ const save = () => {
 const note = () => { try { return sessionStorage.getItem('ps_note') || ''; } catch (e) { return ''; } };
 let busy = false, built = false, openStep = 1, giveUp = false, method = 'shipping';
 let coupon = null;   // { code, discount } — the discount is always priced by the server for the current cart
-const CP_ERR = { coupon_invalid: 'קוד הקופון לא קיים או שאינו פעיל', coupon_expired: 'תוקף הקופון פג', coupon_not_started: 'הקופון עדיין לא בתוקף', coupon_used_up: 'הקופון כבר נוצל', coupon_not_applicable: 'הקופון לא חל על המוצרים שבעגלה', coupon_min_order: 'הקופון תקף בהזמנה מעל ', network: 'אין חיבור לשרת, נסו שוב' };
+const CP_ERR = { coupon_invalid: 'קוד הקופון לא קיים או שאינו פעיל', coupon_expired: 'תוקף הקופון פג', coupon_not_started: 'הקופון עדיין לא בתוקף', coupon_used_up: 'הקופון כבר נוצל', coupon_not_applicable: 'הקופון לא חל על המוצרים שבעגלה', coupon_not_on_bundles: 'קופונים לא חלים על מארזי מבצע', coupon_min_order: 'הקופון תקף בהזמנה מעל ', network: 'אין חיבור לשרת, נסו שוב' };
 const cpMsg = d => d.error === 'coupon_min_order' ? CP_ERR.coupon_min_order + money(d.min || 0) : (CP_ERR[d.error] || 'לא הצלחנו לבדוק את הקופון, נסו שוב');
 const savedCoupon = () => { try { return sessionStorage.getItem('ps_coupon') || ''; } catch (e) { return ''; } };
 const keepCoupon = c => { try { c ? sessionStorage.setItem('ps_coupon', c) : sessionStorage.removeItem('ps_coupon'); } catch (e) { /* ignore */ } };
@@ -200,7 +201,7 @@ function buildForm() {
   <aside class="ck-sum" aria-label="פרטי ההזמנה"><h2>פרטי ההזמנה</h2><hr>
     <div class="ck-coupon" id="ck-coupon"><button type="button" class="ck-cp-toggle" id="cp-toggle" aria-expanded="false" aria-controls="cp-row">יש לך קוד קופון?</button>
       <div class="ck-cp-row" id="cp-row" hidden><label for="f-coupon" class="sr-only">קוד קופון</label><input id="f-coupon" type="text" placeholder="קוד קופון" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"><button type="button" id="cp-apply">החלה</button></div>
-      <small class="ck-e" id="e-coupon" role="alert"></small></div>
+      <small class="ck-e" id="e-coupon" role="alert"></small><small class="ck-bnote" id="cp-bnote" hidden>מארזי המבצע לא כוללים הנחות וקופונים — קופון יחול רק על שאר המוצרים בעגלה.</small></div>
     <div class="ck-sl"><span>סכום ביניים:</span><b id="s-sub">${money(t.sub)}</b></div>
     <div class="ck-sl ck-disc" id="s-disc-row" hidden><span>הנחת קופון <b id="s-cp" dir="ltr"></b> <button type="button" class="ck-cp-x" id="cp-remove" aria-label="הסרת הקופון">הסרה</button></span><b id="s-disc">−${money(t.disc)}</b></div>
     <div class="ck-sl vat"><span>כולל מע"מ:</span><span id="s-vat">${money(t.vat)}</span></div>
@@ -239,6 +240,7 @@ function buildForm() {
   document.getElementById('f-coupon').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(e.target.value); } });
   document.getElementById('f-coupon').addEventListener('input', () => { document.getElementById('e-coupon').textContent = ''; });
   document.getElementById('cp-remove').addEventListener('click', removeCoupon);
+  { const bn = document.getElementById('cp-bnote'); if (bn) bn.hidden = !Cart.items.some(i => (byId(i.id) || {}).bundle); }   // deal bundles never take a coupon (16.12)
   paintCoupon();
   setMethod(method, true);
   paintLines(); paintBag();
@@ -329,7 +331,7 @@ async function submit(e) {
   const inv = document.getElementById('f-inv').checked ? { company: val('invname'), vat: val('invid').replace(/\D/g, '') } : null;
   if (inv && (inv.company.length < 2 || !/^\d{9}$/.test(inv.vat))) { document.getElementById('e-inv').textContent = 'נא להזין שם חברה ומספר ח.פ / ע.מ של 9 ספרות'; openAt(2); return; }
   const invNote = inv ? `חשבונית על שם: ${inv.company} · ח.פ/ע.מ ${inv.vat}\n` : '';
-  const body = { name: val('name'), phone: val('phone'), email: val('email'), delivery: method, address: method === 'pickup' ? '' : composeAddress(), notes: (invNote + packNotes() + val('notes')).slice(0, 300), items: mergedItems(), coupon: coupon ? coupon.code : undefined, invoice_company: inv ? inv.company : undefined, invoice_vat_id: inv ? inv.vat : undefined };
+  const body = { name: val('name'), phone: val('phone'), email: val('email'), delivery: method, address: method === 'pickup' ? '' : composeAddress(), notes: (invNote + packNotes() + val('notes')).slice(0, 500), items: mergedItems(), coupon: coupon ? coupon.code : undefined, invoice_company: inv ? inv.company : undefined, invoice_vat_id: inv ? inv.vat : undefined };
   const btn = document.getElementById('ck-go'), t = document.getElementById('ck-go-t'), err = document.getElementById('ck-err');
   busy = true; btn.disabled = true; t.textContent = 'שולחים…'; err.hidden = true;
   let res, d = {};

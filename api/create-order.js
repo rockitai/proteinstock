@@ -97,7 +97,10 @@ export default handler(['POST'], async (req, res) => {
     let c = (await one('select coupon_check($1) r', [code])).r;
     if (c.error === 'coupon_used_up') c = (await ownHold(code, phone, email)) || c;
     if (c.error) return json(res, { error: c.error }, 400);
-    const pr = priceCoupon(c, lines, subtotalC);
+    // deal bundles (category deal-bundles, owner's rule 16.12.2026) never take a coupon: price the coupon on the other lines only
+    const couponLines = lines.filter((l) => l.category !== 'deal-bundles');
+    if (!couponLines.length) return json(res, { error: 'coupon_not_on_bundles' }, 400);
+    const pr = priceCoupon(c, couponLines, couponLines.reduce((s, l) => s + l.cents, 0));
     if (pr.error) return json(res, { error: pr.error, min: pr.min ?? undefined }, 400);
     discountC = pr.discountC; perLine = pr.perLine; couponCode = c.code;
   }

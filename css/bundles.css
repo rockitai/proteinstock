@@ -1,0 +1,24 @@
+/* deal bundles (16.12.2026): the three photo pickers on the bundle's product page + checkout note */
+.bnd{margin:6px 0 18px;display:grid;gap:16px}
+.bnd-step{border:3px solid var(--pop-ink,#16121f);border-radius:18px;background:#fff;padding:12px 12px 14px;box-shadow:4px 4px 0 var(--pop-ink,#16121f)}
+.bnd-step.done{border-color:#0a8f4a;box-shadow:4px 4px 0 #0a8f4a}
+.bnd-h{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:1.05rem;font-weight:800}
+.bnd-h i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--pink,#ff2d87);color:#fff;font-style:normal;font-family:var(--fd,inherit);font-weight:900;border:2px solid var(--pop-ink,#16121f)}
+.bnd-step.done .bnd-h i{background:#0a8f4a}
+.bnd-h small{font-weight:600;color:#555;font-size:.85rem;margin-inline-start:auto;max-width:55%;text-align:end;line-height:1.25}
+.bnd-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px;padding:2px}
+.bnd-o{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 6px 8px;border:2px solid #e2dde9;border-radius:14px;background:#fff;cursor:pointer;font:inherit;text-align:center;transition:transform .12s,border-color .12s}
+.bnd-o:hover{transform:translateY(-2px);border-color:var(--pop-ink,#16121f)}
+.bnd-o img{width:88px;height:88px;object-fit:contain}
+.bnd-o b{font-size:.78rem;line-height:1.25;font-weight:700;color:#16121f}
+.bnd-o span{font-size:.72rem;color:#6b6478}
+.bnd-o.on{border:3px solid var(--pink,#ff2d87);background:#fff3f9;box-shadow:3px 3px 0 var(--pop-ink,#16121f)}
+.bnd-o.on::after{content:'✓';position:absolute;top:5px;inset-inline-start:6px;width:22px;height:22px;border-radius:50%;background:var(--pink,#ff2d87);color:#fff;font-weight:900;font-size:.8rem;display:grid;place-items:center}
+.bnd-o[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.bnd-sum{border:3px dashed var(--pop-ink,#16121f);border-radius:16px;padding:10px 14px;background:var(--yel,#ffe21a);font-weight:700;line-height:1.5}
+.bnd-sum s{opacity:.7}
+.bnd-sum em{font-style:normal;color:#b0005a}
+.bnd-nocp{font-size:.9rem;color:#6b1d3e;background:#fff0f6;border:1.5px solid #ffc2dc;border-radius:12px;padding:8px 12px;margin:0 0 12px}
+#buy.bnd-wait{opacity:.75}
+@media (max-width:520px){.bnd-list{grid-template-columns:repeat(3,1fr)}.bnd-o img{width:70px;height:70px}.bnd-h small{max-width:100%}}
+.ck-bnote{display:block;margin-top:6px;font-size:.82rem;color:#6b1d3e}

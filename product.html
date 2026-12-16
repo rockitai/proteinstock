@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261215f">
 <link rel="stylesheet" href="css/pop.css?v=37">
+<link rel="stylesheet" href="css/bundles.css?v=1">
 </head>
 <body>
 <main id="main"><div class="wrap" id="pp"></div>
@@ -19,7 +20,7 @@
 <script src="js/catalog.js"></script>
 <script src="js/info.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261215f"></script>
+<script src="js/app.js?v=20261216a"></script>
 <script src="js/reviews-pop.js?v=4"></script>
 <script>
 /* Product specs, parsed from the title ("| 57 גרם | 20 גרם חלבון | 12 יחידות במארז | Brand"). */
@@ -53,6 +54,37 @@ function packOptions(p){
 function packHtml(p){
   const o=packOptions(p); if(!o.length) return '';
   return `<div class="variants"><span class="vlabel">הרכב המארז: <b id="pack-cur">${esc(o[0])}</b></span><div class="vlist" id="pack">${o.map((x,i)=>`<button type="button" class="vopt${i?'':' on'}" data-pack="${i}">${esc(x)}</button>`).join('')}</div></div>`;
+}
+/* Deal bundles (16.12.2026): three photo pickers (bars / drink / creatine); the choice travels on the cart line like a pack mix */
+const BND_KIND=[[/crunch/i,'Crunch'],[/crisp/i,'Crisp'],[/flapjack|פלאפג'ק/i,"פלאפג'ק"],[/\boat|שיבולת שועל/i,'Oat'],[/diet/i,'Diet'],[/dinky/i,'Dinky'],[/^גומי/,'גומי'],[/^אבקת/,'אבקה']];
+function bndLabel(x){
+  if(/^מארז מיקס/.test(x.title)) return (x.brand==='Warrior'?'Warrior ':x.brand==='Applied Nutrition'?'Applied ':'')+'מארז מיקס טעמים';
+  const k=(BND_KIND.find(([re])=>re.test(x.title))||[])[1]||'';
+  const fl=parseSpecs(x).flavor?flavorShort(x).replace(/\s*ללא תוספת סוכר\s*/,' ').trim():'';
+  return [x.brand==='Applied Nutrition'?'Applied':x.brand, k, fl].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+}
+function bndImg(x){ return CUT_IMG.has(x.id)?`img/pc/${x.id}.webp${x.demo?'?v=2':''}`:thumb(x.img); }
+function bundleHtml(p){
+  const slots=bundleSlots(p.id);
+  return `<p class="bnd-nocp">מחיר קבוע לכל שילוב שתבחרו. מארזי המבצע לא כוללים הנחות וקופונים.</p><div class="bnd" id="bnd">${slots.map((sl,i)=>`<div class="bnd-step" data-slot="${sl.key}"><h3 class="bnd-h"><i>${i+1}</i>${esc(sl.title)}<small data-cur></small></h3>
+    <div class="bnd-list" role="radiogroup" aria-label="${esc(sl.title)}">${sl.items.map(x=>{const u=parseSpecs(x).unit;return `<button type="button" class="bnd-o" role="radio" aria-checked="false" data-id="${x.id}" ${x.out?'disabled':''}><img src="${esc(bndImg(x))}" alt="" loading="lazy" width="88" height="88"><b>${esc(bndLabel(x))}</b><span>${x.out?'אזל מהמלאי':(u?u+" יח' · ":'')+'שווי '+money(x.price)}</span></button>`}).join('')}</div></div>`).join('')}
+  <div class="bnd-sum" id="bnd-sum" aria-live="polite"></div></div>`;
+}
+function bundleInit(p){
+  const box=document.getElementById('bnd'); if(!box) return null;
+  const slots=bundleSlots(p.id), pick={};
+  const sum=()=>{ const ch=slots.map(sl=>sl.items.find(x=>x.id===pick[sl.key])).filter(Boolean);
+    const el=document.getElementById('bnd-sum'), worth=ch.reduce((a,x)=>a+x.price,0);
+    if(ch.length<slots.length){ el.innerHTML=`בחרו ${slots.length-ch.length===slots.length?'את שלושת המוצרים':'עוד '+(slots.length-ch.length)+(slots.length-ch.length===1?' מוצר':' מוצרים')} כדי להוסיף את המארז לעגלה`; }
+    else el.innerHTML=worth>p.price?`שווי המוצרים שבחרתם בנפרד: <s>${money(worth)}</s> · במארז: <b>${money(p.price)}</b> · <em>חוסכים ${money(worth-p.price)}</em>`:`המארז שלכם מוכן: <b>${money(p.price)}</b>`;
+    const b=document.getElementById('buy'); if(b) b.classList.toggle('bnd-wait',ch.length<slots.length); };
+  box.onclick=e=>{ const o=e.target.closest('.bnd-o'); if(!o||o.disabled) return; const st=o.closest('.bnd-step'), k=st.dataset.slot;
+    pick[k]=o.dataset.id; st.querySelectorAll('.bnd-o').forEach(x=>{ x.classList.toggle('on',x===o); x.setAttribute('aria-checked',x===o); });
+    st.classList.add('done'); st.querySelector('[data-cur]').textContent=bndLabel(byId(o.dataset.id)); sum(); };
+  sum();
+  return ()=>{ const miss=slots.find(sl=>!pick[sl.key]);
+    if(miss){ const st=box.querySelector(`[data-slot="${miss.key}"]`); st.scrollIntoView({behavior:'smooth',block:'center'}); toast('נא '+miss.title.replace(/^בחרו/,'לבחור')); return null; }
+    return slots.map(sl=>sl.label+': '+bndLabel(byId(pick[sl.key]))).join(' · '); };
 }
 function sugarOf(p){ if(p.sugar!=null) return p.sugar; const i=infoOf(p.id); return i&&i.n&&i.n.sugar!=null?i.n.sugar:null; }
 function benefits(p){
@@ -137,6 +169,7 @@ function suppHtml(p){
   return `<div class="info supp-info">${h}</div>`;
 }
 function productSpecs(p){
+  if(p.bundle) return [['3','מוצרים במארז'],['לבחירה','חטיפים, משקה וקריאטין'],['קבוע','מחיר לכל שילוב']];
   if(p.supp&&p.supp.specs) return p.supp.specs;
   const s=parseSpecs(p), out=[];
   if(p.protein) out.push([p.protein+' גרם','חלבון ליחידה']);
@@ -223,7 +256,7 @@ else{
     <input id="soa-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
     <label class="soa-ok"><input type="checkbox" id="soa-ok"> אני מאשר/ת לקבל הודעה אחת כשהמוצר חוזר למלאי</label>
     <button class="btn btn-primary" id="soa-b" type="submit">עדכנו אותי</button></form><div id="soa-m" role="status" aria-live="polite"></div></div>`:''}
-  ${variantsHtml(p)}${packHtml(p)}
+  ${variantsHtml(p)}${packHtml(p)}${p.bundle?bundleHtml(p):''}
   <div class="specs">${specs.map(s=>`<div class="spec"><b>${esc(s[0])}</b><span>${s[1]}</span></div>`).join('')}</div>
   <div class="buy"><div class="qty"><button id="m" aria-label="הפחת">−</button><span id="n">1</span><button id="pl" aria-label="הוסף">+</button></div>
   <button class="btn btn-primary" id="buy" ${p.out?'disabled':''} style="flex:1;min-width:200px">הוספה לעגלה</button></div>
@@ -234,7 +267,8 @@ else{
   document.getElementById('pl').onclick=()=>{qty=Math.min(20,qty+1);n.textContent=qty;};
   const packs=packOptions(p); let pack=0;
   const pk=document.getElementById('pack'); if(pk) pk.onclick=e=>{ const b=e.target.closest('[data-pack]'); if(!b) return; pack=+b.dataset.pack; pk.querySelectorAll('.vopt').forEach(x=>x.classList.toggle('on',x===b)); document.getElementById('pack-cur').textContent=packs[pack]; };
-  document.getElementById('buy').onclick=()=>{Cart.add(p.id,qty,pack?packs[pack]:'');Cart.open();};
+  const bndPick=p.bundle?bundleInit(p):null;
+  document.getElementById('buy').onclick=()=>{ if(bndPick){ const v=bndPick(); if(!v) return; Cart.add(p.id,qty,v); Cart.open(); return; } Cart.add(p.id,qty,pack?packs[pack]:'');Cart.open();};
   // מוצר שאזל: הרשמה לעדכון כשיחזור (נשמר במערכת המכירות של פרוטאין סטוק)
   const soa=document.getElementById('soa-f');
   if(soa&&location.hash==='#soa') setTimeout(()=>{document.getElementById('soa').scrollIntoView({block:'center'});document.getElementById('soa-c').focus({preventScroll:true});},60);   // from the shop card's 'עדכנו אותי' button
