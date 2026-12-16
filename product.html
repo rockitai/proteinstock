@@ -87,6 +87,7 @@ function bundleInit(p){
   box.onclick=e=>{ const o=e.target.closest('.bnd-o'); if(!o||o.disabled) return; const st=o.closest('.bnd-step'), k=st.dataset.slot;
     pick[k]=o.dataset.id; st.querySelectorAll('.bnd-o').forEach(x=>{ x.classList.toggle('on',x===o); x.setAttribute('aria-checked',x===o); });
     st.classList.add('done'); st.querySelector('[data-cur]').textContent=bndLabel(byId(o.dataset.id)); sum(); };
+  slots.forEach(sl=>{ const only=sl.items.filter(x=>!x.out); if(sl.items.length===1&&only.length===1){ const o=box.querySelector(`[data-slot="${sl.key}"] .bnd-o`); if(o) o.click(); } });   // a single choice (e.g. WIN Dubai): picked for the customer
   sum();
   return ()=>{ const miss=slots.find(sl=>!pick[sl.key]);
     if(miss){ const st=box.querySelector(`[data-slot="${miss.key}"]`); st.scrollIntoView({behavior:'smooth',block:'center'}); toast('נא '+miss.title.replace(/^בחרו/,'לבחור')); return null; }
@@ -175,7 +176,7 @@ function suppHtml(p){
   return `<div class="info supp-info">${h}</div>`;
 }
 function productSpecs(p){
-  if(p.pair) return [['2','מארזים לבחירה'],['12','יחידות בכל מארז'],['קבוע','מחיר לכל שילוב']];
+  if(p.pair) return [['2','מארזים לבחירה'],[String(p.units||12),'יחידות בכל מארז'],['קבוע','מחיר לכל שילוב']];
   if(p.bundle) return [['3','מוצרים במארז'],['לבחירה','חטיפים, משקה וקריאטין'],['קבוע','מחיר לכל שילוב']];
   if(p.supp&&p.supp.specs) return p.supp.specs;
   const s=parseSpecs(p), out=[];
