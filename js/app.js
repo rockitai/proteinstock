@@ -2,7 +2,7 @@
 /* An admin login link from the email can land on the home page (Supabase's site address): pass it on to the admin panel. */
 if (/[#&]access_token=/.test(location.hash) && /type=(magiclink|signup|invite|recovery)/.test(location.hash) && !/\/admin/.test(location.pathname)) location.replace('/admin' + location.hash);
 const SITE = { phone:'0556650400', wa:'972556650400', email:'info@proteinstock.co.il',
-  address:'שדרות הראשונים 20, ראשון לציון', freeShip:500, currency:'₪' };
+  address:'שדרות הראשונים 23, ראשון לציון', freeShip:500, currency:'₪' };
 /* Backend: our own API on the same domain (/api/*, PostgreSQL behind it). Prices and totals are always computed on the server.
    LEGACY_SB is the old Supabase project, used only as a fallback while the new database is being set up — remove after the move. */
 const LEGACY_SB = { url:'https://yplzliqpohqehypllxdq.supabase.co', key:'sb_publishable_Gcr_7r00CovbMZj-tJin8g_Jp8B1JcB' };
@@ -317,7 +317,7 @@ function layout(active){
     <div><h4>קטגוריות</h4>${SHOP_CATS.slice(0,6).map(c=>`<a href="category/${c.id}">${c.name}</a>`).join('')}</div>
     <div><h4>מידע</h4><a href="why-protein-stock">למה פרוטאין סטוק</a><a href="global-brands">מותגים מכל העולם</a><a href="articles">מאמרים</a><a href="business-wholesale">לעסקים</a><a href="event-bar">בר חלבון לאירועים</a><a href="newsletter">הרשמה לניוזלטר</a><a href="shipping-policy">מדיניות משלוחים</a><a href="return-policy">מדיניות החזרות</a><a href="transaction-cancellation">ביטול עסקה</a><a href="privacy">מדיניות פרטיות</a><a href="terms">תנאי שימוש</a><a href="accessibility">הצהרת נגישות</a><a href="#cookies">הגדרות עוגיות</a></div>
     <div><h4>יצירת קשר</h4><a href="mailto:${SITE.email}">${SITE.email}</a><a href="tel:${SITE.phone}">${SITE.phone}</a><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.address)}" target="_blank" rel="noopener">${SITE.address}</a><p style="margin-top:8px">א׳–ה׳ 09:00–16:00<br>ו׳–שבת סגור</p></div>
-  </div><div class="fpay"><span>אפשר לשלם ב:</span>${PAY_MARKS}</div><div class="fbottom"><span>© ${new Date().getFullYear()} פרוטאין סטוק — כל הזכויות שמורות</span><span>המחירים כוללים מע"מ</span></div></div></footer>`);
+  </div><div class="fpay"><span>אפשר לשלם ב:</span>${PAY_MARKS}</div><div class="fbottom"><span>© ${new Date().getFullYear()} פרוטאין סטוק בע"מ (PROTEIN STOCK LTD) · ח.פ 517353256 — כל הזכויות שמורות</span><span>המחירים כוללים מע"מ</span></div></div></footer>`);
 
   const nav=document.getElementById('nav'), burger=document.getElementById('burger');
   burger.onclick=()=>{const o=nav.classList.toggle('open');burger.setAttribute('aria-expanded',o);};
