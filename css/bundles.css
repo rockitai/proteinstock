@@ -22,3 +22,5 @@
 #buy.bnd-wait{opacity:.75}
 @media (max-width:520px){.bnd-list{grid-template-columns:repeat(3,1fr)}.bnd-o img{width:70px;height:70px}.bnd-h small{max-width:100%}}
 .ck-bnote{display:block;margin-top:6px;font-size:.82rem;color:#6b1d3e}
+/* owner 16.12: the WellBe creatine powder in the bundles is 420 g – stress it */
+.bnd-w{position:absolute;top:4px;inset-inline-end:4px;background:#ffe21a;color:#16121f;border:2px solid #16121f;border-radius:99px;padding:1px 7px;font-style:normal;font-weight:900;font-size:.74rem;box-shadow:2px 2px 0 #16121f}
