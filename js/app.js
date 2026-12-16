@@ -93,8 +93,8 @@ window.DEAL_BUNDLES = (() => {
     { id:'bndapp', price:289, brands:['Applied Nutrition'], brandName:'Applied Nutrition',
       title:'מארז מבצע Applied Nutrition – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Applied Nutrition') },
     /* pair deals (owner 16.12.2026): any 2 packs from a pool, same pack twice allowed, mixing brands allowed */
-    { id:'bpwsm', pair:true, short:"זוג מארזים Warrior / Snickers / Mars / M&M's", price:240, brands:['Warrior','Snickers','Mars',"M&M's"], cookies:true, brandName:"Warrior, Snickers, Mars ו-M&M's",
-      title:"מבצע זוג מארזים – 2 מארזי חטיפי חלבון ועוגיות חלבון לבחירה | Warrior, Snickers, Mars ו-M&M's", desc:PDESC("חטיפי חלבון של Warrior, Snickers, Mars ו-M&M's ועוגיות החלבון של Snickers ו-Mars", 'אפשר לערבב בין המותגים, בין חטיפים לעוגיות, או לבחור פעמיים את אותו מארז.') },
+    { id:'bpwsm', pair:true, short:"זוג מארזים Warrior / Snickers / Mars / M&M's / WIN", price:240, maxPrice:200, brands:['Warrior','Snickers','Mars',"M&M's",'WIN'], cookies:true, brandName:"Warrior, Snickers, Mars, M&M's ו-WIN",
+      title:"מבצע זוג מארזים – 2 מארזי חטיפי חלבון ועוגיות חלבון לבחירה | Warrior, Snickers, Mars, M&M's ו-WIN", desc:PDESC("חטיפי החלבון של Warrior, Snickers, Mars, M&M's ו-WIN (מארזי 12 יחידות) ועוגיות החלבון של Snickers ו-Mars", 'אפשר לערבב בין המותגים, בין חטיפים לעוגיות, או לבחור פעמיים את אותו מארז.') },
     { id:'bpmoo', pair:true, short:'זוג מארזים Muscle Moose Dinky', price:140, brands:['Muscle Moose'], brandName:'Muscle Moose',
       title:'מבצע זוג מארזים – 2 מארזי חטיפי חלבון מיני Muscle Moose Dinky לבחירה | 11 גרם חלבון בחטיף', desc:PDESC('חטיפי החלבון המיני Muscle Moose Dinky (35 גרם, 11 גרם חלבון בחטיף)', 'אפשר לבחור שני טעמים שונים או פעמיים את אותו טעם.') },
     { id:'bpapp', pair:true, short:'זוג מארזים Applied Nutrition', price:210, brands:['Applied Nutrition'], brandName:'Applied Nutrition',
@@ -111,7 +111,7 @@ window.bundleSlots = function (bid) {
   const cre = PRODUCTS.filter(p => real(p) && p.cat === 'creatine-and-nutritional-supplements' && /קריאטין/.test(p.title));
   const order = l => l.slice().sort((x, y) => x.out - y.out || b.brands.indexOf(x.brand) - b.brands.indexOf(y.brand));
   if (b.pair) {
-    const pool = order(PRODUCTS.filter(p => real(p) && b.brands.includes(p.brand) && (p.cat === 'protein-snacks' || (b.cookies && p.cat === 'protein-cookies'))));
+    const pool = order(PRODUCTS.filter(p => real(p) && b.brands.includes(p.brand) && (p.cat === 'protein-snacks' || (b.cookies && p.cat === 'protein-cookies')) && !(b.maxPrice && p.price > b.maxPrice)));   // maxPrice keeps out WIN's 18-bar packs (owner 16.12)
     return [
       { key:'p1', label:'מארז 1', title:'בחרו את המארז הראשון', items:pool },
       { key:'p2', label:'מארז 2', title:'בחרו את המארז השני', items:pool }
