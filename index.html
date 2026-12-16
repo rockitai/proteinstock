@@ -46,7 +46,7 @@
     <div class="pop-head"><h2 id="deals-h">🎁 מארזי מבצע משתלמים</h2></div>
     <p class="hb-sub">חטיפי חלבון + משקה חלבון + קריאטין לבחירה – 3 מוצרים במחיר מיוחד</p>
     <div class="hb-grid" id="deals"></div>
-    <p class="hb-note">* מחיר מבצע: ברכישת מארז לא ניתן לממש קופונים והנחות</p>
+    <p class="hb-note">* החיסכון מחושב לעומת המחיר המלא באתר של המוצרים היקרים ביותר שאפשר לבחור לכל מארז.<br>מחיר מבצע: ברכישת מארז לא ניתן לממש קופונים והנחות.</p>
   </section>
 
   <div class="pop-promos">
@@ -125,7 +125,7 @@ function paintDeals(){
     const worth=bundleSlots(b.id).reduce((s,sl)=>s+Math.max(0,...sl.items.filter(x=>!x.out).map(x=>x.price)),0);
     return `<a class="hb-card" href="${purl(b.id)}"><img src="img/p/${b.id}_w.webp" alt="${esc(b.title.split(' – ')[0])}" loading="lazy" width="1600" height="900">
       <span class="hb-body"><b class="hb-name">${esc(b.title.split(' – ')[0])}</b>
-      <span class="hb-price"><strong>${money(b.price)}</strong>${worth>b.price?`<s>שווי עד ${money(worth)}</s><em>חוסכים עד ${money(worth-b.price)}</em>`:''}</span>
+      <span class="hb-price"><strong>${money(b.price)}</strong>${worth>b.price?`<s>שווי עד ${money(worth)}</s><em>חוסכים עד ${money(worth-b.price)} · ${Math.floor((worth-b.price)*100/worth)}%*</em>`:''}</span>
       <span class="hb-go">בחרו את המארז ←</span></span></a>`; }).join('');
 }
 function paintHome(){
