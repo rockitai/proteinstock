@@ -39,4 +39,7 @@
 .hb-go{margin-top:2px;align-self:flex-start;background:#16121f;color:#fff;font-weight:800;border-radius:99px;padding:6px 14px}
 .hb-note{text-align:center;font-size:.85rem;font-weight:700;color:#b0005a;margin:12px 0 0}
 @media (max-width:860px){.hb-grid{grid-template-columns:1fr;gap:14px}}
-
+/* pair deals: price per bar (owner 16.12) */
+.bnd-unit{margin:0 0 8px;font-weight:800;font-size:1.05rem;color:#16121f}
+.bnd-unit b{color:#ff2d87;font-size:1.25rem}
+.hb-unit{font-weight:800;color:#16121f;background:#e8fff1;border:2px solid #16121f;border-radius:99px;padding:1px 10px;align-self:flex-start;font-size:.9rem}

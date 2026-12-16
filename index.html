@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/favicon-192.png" type="image/png" sizes="192x192">
 <link rel="stylesheet" href="css/style.css?v=20261216a">
 <link rel="stylesheet" href="css/pop.css?v=37">
-<link rel="stylesheet" href="css/bundles.css?v=3">
+<link rel="stylesheet" href="css/bundles.css?v=4">
 </head>
 <body>
 <main id="main" class="pop">
@@ -126,7 +126,7 @@ function paintDeals(){
     return `<a class="hb-card" href="${purl(b.id)}"><img src="img/p/${b.id}_w.webp" alt="${esc(b.short||b.title.split(' – ')[0])}" loading="lazy" width="1600" height="900">
       <span class="hb-body"><b class="hb-name">${esc(b.short||b.title.split(' – ')[0])}</b>
       <span class="hb-price"><strong>${money(b.price)}</strong>${worth>b.price?`<s>שווי עד ${money(worth)}</s><em>חוסכים עד ${money(worth-b.price)} · ${Math.floor((worth-b.price)*100/worth)}%*</em>`:''}</span>
-      <span class="hb-go">בחרו את המארז ←</span></span></a>`; }).join('');
+      ${b.pair?`<span class="hb-unit">יוצא ${money(b.price/(2*(b.units||12)))} לחטיף</span>`:''}<span class="hb-go">בחרו את המארז ←</span></span></a>`; }).join('');
 }
 function paintHome(){
   paintDeals();
