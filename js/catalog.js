@@ -1,6 +1,6 @@
 /* Catalog model shared by the storefront and the admin: categories, brand detection and the product builder. */
 const CATS = [
-  {id:'deal-bundles', name:'מארזי מבצע', icon:'🎁', desc:'חטיפי חלבון, משקה חלבון וקריאטין לבחירה – שלושה מוצרים במארז אחד ובמחיר קבוע.'},
+  {id:'deal-bundles', name:'מארזי מבצע', icon:'🎁', desc:'חטיפי חלבון, משקה חלבון וקריאטין לבחירה – שלושה מוצרים במארז אחד, במחיר מיוחד.'},
   {id:'protein-snacks', name:'חטיפי חלבון', icon:'🍫', desc:'Snickers, Mars, Warrior, Muscle Moose ועוד — מושלם אחרי אימון או בכל רגע ביום.'},
   {id:'protein-cookies', name:'עוגיות חלבון', icon:'🍪', desc:'עוגיות רכות ואפויות של Snickers ו-Mars עם 15 גרם חלבון.'},
   {id:'protein-beverages', name:'משקאות חלבון', icon:'🥤', desc:'משקאות חלבון מוכנים לשתייה — עד 50 גרם חלבון בבקבוק.'},
