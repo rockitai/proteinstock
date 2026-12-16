@@ -43,10 +43,10 @@
   </div>
 
   <section class="wrap hb-deals" aria-labelledby="deals-h">   <!-- deal bundles (owner 16.12.2026) -->
-    <div class="pop-head"><h2 id="deals-h">🎁 מארזי מבצע משתלמים</h2></div>
-    <p class="hb-sub">חטיפי חלבון + משקה חלבון + קריאטין לבחירה – 3 מוצרים במחיר מיוחד</p>
+    <div class="pop-head"><h2 id="deals-h">🎁 מארזים ומבצעים משתלמים</h2></div>
+    <p class="hb-sub">מארזי 3 מוצרים ומבצעי זוגות לבחירה – במחיר מיוחד</p>
     <div class="hb-grid" id="deals"></div>
-    <p class="hb-note">* החיסכון מחושב לעומת המחיר המלא באתר של המוצרים היקרים ביותר שאפשר לבחור לכל מארז.<br>מחיר מבצע: ברכישת מארז לא ניתן לממש קופונים והנחות.</p>
+    <p class="hb-note">* החיסכון מחושב לעומת המחיר המלא באתר של המוצרים היקרים ביותר שאפשר לבחור בכל מבצע.<br>מחיר מבצע: במארזים ובמבצעים לא ניתן לממש קופונים והנחות.</p>
   </section>
 
   <div class="pop-promos">
@@ -97,7 +97,7 @@
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261216a"></script>
+<script src="js/app.js?v=20261216b"></script>
 <script>
 layout('home');
 document.getElementById('tpay').innerHTML = '<span>אפשר לשלם ב:</span>' + PAY_MARKS;
@@ -123,8 +123,8 @@ function paintDeals(){
   el.innerHTML=DEAL_BUNDLES.map(b=>{
     /* "worth up to": the dearest in-stock pick of each of the three choices */
     const worth=bundleSlots(b.id).reduce((s,sl)=>s+Math.max(0,...sl.items.filter(x=>!x.out).map(x=>x.price)),0);
-    return `<a class="hb-card" href="${purl(b.id)}"><img src="img/p/${b.id}_w.webp" alt="${esc(b.title.split(' – ')[0])}" loading="lazy" width="1600" height="900">
-      <span class="hb-body"><b class="hb-name">${esc(b.title.split(' – ')[0])}</b>
+    return `<a class="hb-card" href="${purl(b.id)}"><img src="img/p/${b.id}_w.webp" alt="${esc(b.short||b.title.split(' – ')[0])}" loading="lazy" width="1600" height="900">
+      <span class="hb-body"><b class="hb-name">${esc(b.short||b.title.split(' – ')[0])}</b>
       <span class="hb-price"><strong>${money(b.price)}</strong>${worth>b.price?`<s>שווי עד ${money(worth)}</s><em>חוסכים עד ${money(worth-b.price)} · ${Math.floor((worth-b.price)*100/worth)}%*</em>`:''}</span>
       <span class="hb-go">בחרו את המארז ←</span></span></a>`; }).join('');
 }

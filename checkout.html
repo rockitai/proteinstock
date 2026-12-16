@@ -20,7 +20,7 @@
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261216a"></script>
+<script src="js/app.js?v=20261216b"></script>
 <script>
 const host = document.getElementById('ck');
 const FKEY = 'ps_checkout';
@@ -73,7 +73,7 @@ const save = () => {
 const note = () => { try { return sessionStorage.getItem('ps_note') || ''; } catch (e) { return ''; } };
 let busy = false, built = false, openStep = 1, giveUp = false, method = 'shipping';
 let coupon = null;   // { code, discount } — the discount is always priced by the server for the current cart
-const CP_ERR = { coupon_invalid: 'קוד הקופון לא קיים או שאינו פעיל', coupon_expired: 'תוקף הקופון פג', coupon_not_started: 'הקופון עדיין לא בתוקף', coupon_used_up: 'הקופון כבר נוצל', coupon_not_applicable: 'הקופון לא חל על המוצרים שבעגלה', coupon_not_on_bundles: 'קופונים לא חלים על מארזי מבצע', coupon_min_order: 'הקופון תקף בהזמנה מעל ', network: 'אין חיבור לשרת, נסו שוב' };
+const CP_ERR = { coupon_invalid: 'קוד הקופון לא קיים או שאינו פעיל', coupon_expired: 'תוקף הקופון פג', coupon_not_started: 'הקופון עדיין לא בתוקף', coupon_used_up: 'הקופון כבר נוצל', coupon_not_applicable: 'הקופון לא חל על המוצרים שבעגלה', coupon_not_on_bundles: 'קופונים לא חלים על מארזים ומבצעים', coupon_min_order: 'הקופון תקף בהזמנה מעל ', network: 'אין חיבור לשרת, נסו שוב' };
 const cpMsg = d => d.error === 'coupon_min_order' ? CP_ERR.coupon_min_order + money(d.min || 0) : (CP_ERR[d.error] || 'לא הצלחנו לבדוק את הקופון, נסו שוב');
 const savedCoupon = () => { try { return sessionStorage.getItem('ps_coupon') || ''; } catch (e) { return ''; } };
 const keepCoupon = c => { try { c ? sessionStorage.setItem('ps_coupon', c) : sessionStorage.removeItem('ps_coupon'); } catch (e) { /* ignore */ } };
@@ -201,7 +201,7 @@ function buildForm() {
   <aside class="ck-sum" aria-label="פרטי ההזמנה"><h2>פרטי ההזמנה</h2><hr>
     <div class="ck-coupon" id="ck-coupon"><button type="button" class="ck-cp-toggle" id="cp-toggle" aria-expanded="false" aria-controls="cp-row">יש לך קוד קופון?</button>
       <div class="ck-cp-row" id="cp-row" hidden><label for="f-coupon" class="sr-only">קוד קופון</label><input id="f-coupon" type="text" placeholder="קוד קופון" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"><button type="button" id="cp-apply">החלה</button></div>
-      <small class="ck-e" id="e-coupon" role="alert"></small><small class="ck-bnote" id="cp-bnote" hidden>מארזי המבצע לא כוללים הנחות וקופונים — קופון יחול רק על שאר המוצרים בעגלה.</small></div>
+      <small class="ck-e" id="e-coupon" role="alert"></small><small class="ck-bnote" id="cp-bnote" hidden>המארזים והמבצעים לא כוללים הנחות וקופונים — קופון יחול רק על שאר המוצרים בעגלה.</small></div>
     <div class="ck-sl"><span>סכום ביניים:</span><b id="s-sub">${money(t.sub)}</b></div>
     <div class="ck-sl ck-disc" id="s-disc-row" hidden><span>הנחת קופון <b id="s-cp" dir="ltr"></b> <button type="button" class="ck-cp-x" id="cp-remove" aria-label="הסרת הקופון">הסרה</button></span><b id="s-disc">−${money(t.disc)}</b></div>
     <div class="ck-sl vat"><span>כולל מע"מ:</span><span id="s-vat">${money(t.vat)}</span></div>

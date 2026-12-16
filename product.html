@@ -20,7 +20,7 @@
 <script src="js/catalog.js"></script>
 <script src="js/info.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261216a"></script>
+<script src="js/app.js?v=20261216b"></script>
 <script src="js/reviews-pop.js?v=4"></script>
 <script>
 /* Product specs, parsed from the title ("| 57 גרם | 20 גרם חלבון | 12 יחידות במארז | Brand"). */
@@ -56,17 +56,18 @@ function packHtml(p){
   return `<div class="variants"><span class="vlabel">הרכב המארז: <b id="pack-cur">${esc(o[0])}</b></span><div class="vlist" id="pack">${o.map((x,i)=>`<button type="button" class="vopt${i?'':' on'}" data-pack="${i}">${esc(x)}</button>`).join('')}</div></div>`;
 }
 /* Deal bundles (16.12.2026): three photo pickers (bars / drink / creatine); the choice travels on the cart line like a pack mix */
-const BND_KIND=[[/crunch/i,'Crunch'],[/crisp/i,'Crisp'],[/flapjack|פלאפג'ק/i,"פלאפג'ק"],[/\boat|שיבולת שועל/i,'Oat'],[/diet/i,'Diet'],[/dinky/i,'Dinky'],[/^גומי/,'גומי'],[/^אבקת/,'אבקה']];
+const BND_KIND=[[/crunch/i,'Crunch'],[/crisp/i,'Crisp'],[/flapjack|פלאפג'ק/i,"פלאפג'ק"],[/\boat|שיבולת שועל/i,'Oat'],[/diet/i,'Diet'],[/dinky/i,'Dinky'],[/^גומי/,'גומי'],[/^עוגיית/,'עוגייה'],[/^אבקת/,'אבקה']];
 function bndLabel(x){
-  if(/^מארז מיקס/.test(x.title)) return (x.brand==='Warrior'?'Warrior ':x.brand==='Applied Nutrition'?'Applied ':'')+'מארז מיקס טעמים';
+  if(/^מארז מיקס/.test(x.title)) return (x.brand==='Warrior'?'Warrior ':x.brand==='Applied Nutrition'?'Applied ':/Snickers, Mars/.test(x.title)?"Snickers/Mars/M&M's ":'')+'מארז מיקס טעמים';
   const k=(BND_KIND.find(([re])=>re.test(x.title))||[])[1]||'';
   const fl=parseSpecs(x).flavor?flavorShort(x).replace(/\s*ללא תוספת סוכר\s*/,' ').trim():'';
+  if(!fl){ const m=x.title.match(/Low Sugar\s+([^|A-Za-z]+?)\s*\|/i); if(m) return [x.brand, k, m[1].trim()].filter(Boolean).join(' '); }   // titles without a flavour word
   return [x.brand==='Applied Nutrition'?'Applied':x.brand, k, fl].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
 }
 function bndImg(x){ return CUT_IMG.has(x.id)?`img/pc/${x.id}.webp${x.demo?'?v=2':''}`:thumb(x.img); }
 function bundleHtml(p){
   const slots=bundleSlots(p.id);
-  return `<p class="bnd-nocp"><b>שימו לב:</b> זהו מחיר מבצע – ברכישת מארז לא ניתן לממש קופונים והנחות. המחיר קבוע לכל שילוב שתבחרו.</p><div class="bnd" id="bnd">${slots.map((sl,i)=>`<div class="bnd-step" data-slot="${sl.key}"><h3 class="bnd-h"><i>${i+1}</i>${esc(sl.title)}<small data-cur></small></h3>
+  return `<p class="bnd-nocp"><b>שימו לב:</b> זהו מחיר מבצע – ${p.pair?'במבצע הזוגות':'ברכישת מארז'} לא ניתן לממש קופונים והנחות. המחיר קבוע לכל שילוב שתבחרו.</p><div class="bnd" id="bnd">${slots.map((sl,i)=>`<div class="bnd-step" data-slot="${sl.key}"><h3 class="bnd-h"><i>${i+1}</i>${esc(sl.title)}<small data-cur></small></h3>
     <div class="bnd-list" role="radiogroup" aria-label="${esc(sl.title)}">${sl.items.map(x=>{const u=parseSpecs(x).unit;return `<button type="button" class="bnd-o" role="radio" aria-checked="false" data-id="${x.id}" ${x.out?'disabled':''}><img src="${esc(bndImg(x))}" alt="" loading="lazy" width="88" height="88">${x.id==='wbcrea'?'<em class="bnd-w">420 גרם</em>':''}<b>${esc(bndLabel(x))}</b><span>${x.out?'אזל מהמלאי':(u?u+" יח' · ":'')+'שווי '+money(x.price)}</span></button>`}).join('')}</div></div>`).join('')}
   <div class="bnd-sum" id="bnd-sum" aria-live="polite"></div></div>`;
 }
@@ -79,8 +80,9 @@ function bundleInit(p){
   const slots=bundleSlots(p.id), pick={};
   const sum=()=>{ const ch=slots.map(sl=>sl.items.find(x=>x.id===pick[sl.key])).filter(Boolean);
     const el=document.getElementById('bnd-sum'), worth=ch.reduce((a,x)=>a+x.price,0);
-    if(ch.length<slots.length){ el.innerHTML=`בחרו ${slots.length-ch.length===slots.length?'את שלושת המוצרים':'עוד '+(slots.length-ch.length)+(slots.length-ch.length===1?' מוצר':' מוצרים')} כדי להוסיף את המארז לעגלה`; }
-    else el.innerHTML=worth>p.price?`שווי המוצרים שבחרתם בנפרד: <s>${money(worth)}</s> · במארז: <b>${money(p.price)}</b> · <em>חוסכים ${money(worth-p.price)}</em>`:`המארז שלכם מוכן: <b>${money(p.price)}</b>`;
+    const left=slots.length-ch.length, unit=p.pair?['מארז','מארזים']:['מוצר','מוצרים'];
+    if(left){ el.innerHTML=`בחרו ${left===slots.length?(p.pair?'את שני המארזים':'את שלושת המוצרים'):'עוד '+(left===1?unit[0]+' אחד':left+' '+unit[1])} כדי להוסיף ${p.pair?'את המבצע':'את המארז'} לעגלה`; }
+    else el.innerHTML=worth>p.price?`שווי ${p.pair?'המארזים':'המוצרים'} שבחרתם בנפרד: <s>${money(worth)}</s> · ${p.pair?'במבצע':'במארז'}: <b>${money(p.price)}</b> · <em>חוסכים ${money(worth-p.price)}</em>`:`המארז שלכם מוכן: <b>${money(p.price)}</b>`;
     const b=document.getElementById('buy'); if(b) b.classList.toggle('bnd-wait',ch.length<slots.length); };
   box.onclick=e=>{ const o=e.target.closest('.bnd-o'); if(!o||o.disabled) return; const st=o.closest('.bnd-step'), k=st.dataset.slot;
     pick[k]=o.dataset.id; st.querySelectorAll('.bnd-o').forEach(x=>{ x.classList.toggle('on',x===o); x.setAttribute('aria-checked',x===o); });
@@ -173,6 +175,7 @@ function suppHtml(p){
   return `<div class="info supp-info">${h}</div>`;
 }
 function productSpecs(p){
+  if(p.pair) return [['2','מארזים לבחירה'],['12','יחידות בכל מארז'],['קבוע','מחיר לכל שילוב']];
   if(p.bundle) return [['3','מוצרים במארז'],['לבחירה','חטיפים, משקה וקריאטין'],['קבוע','מחיר לכל שילוב']];
   if(p.supp&&p.supp.specs) return p.supp.specs;
   const s=parseSpecs(p), out=[];
