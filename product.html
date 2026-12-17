@@ -64,7 +64,7 @@ function bndLabel(x){
   if(!fl){ const m=x.title.match(/Low Sugar\s+([^|A-Za-z]+?)\s*\|/i); if(m) return [x.brand, k, m[1].trim()].filter(Boolean).join(' '); }   // titles without a flavour word
   return [x.brand==='Applied Nutrition'?'Applied':x.brand, k, fl].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
 }
-function bndImg(x){ return CUT_IMG.has(x.id)?`img/pc/${x.id}.webp${x.demo?'?v=2':''}`:thumb(x.img); }
+function bndImg(x){ return CUT_IMG.has(x.id)?pcUrl(x.id,x.demo):thumb(x.img); }
 function bundleHtml(p){
   const slots=bundleSlots(p.id);
   return `${p.pair?`<p class="bnd-unit">יוצא רק <b>${money(p.price/(2*(p.units||12)))}</b> לחטיף – ${2*(p.units||12)} חטיפים ב-${money(p.price)}</p>`:''}<p class="bnd-nocp"><b>שימו לב:</b> זהו מחיר מבצע – ${p.pair?'במבצע הזוגות':'ברכישת מארז'} לא ניתן לממש קופונים והנחות. המחיר קבוע לכל שילוב שתבחרו.</p><div class="bnd" id="bnd">${slots.map((sl,i)=>`<div class="bnd-step" data-slot="${sl.key}"><h3 class="bnd-h"><i>${i+1}</i>${esc(sl.title)}<small data-cur></small></h3>
@@ -310,7 +310,7 @@ function galHtml(p){
   const imgs=(p.imgs&&p.imgs.length?p.imgs:[p.img]);
   const fi=flavourInfo(flavourOf(p)), cut=CUT_IMG.has(p.id), full=FULL_IMG.has(p.id), bgk=BG_OF[p.id];
   const sl=imgs.map((u,i)=>({u,k:i?'framed':cut?'cut':full?'full':'framed'}));
-  if(cut) sl[0].u=`img/pc/${p.id}.webp${p.demo?"?v=2":""}`;
+  if(cut) sl[0].u=pcUrl(p.id,p.demo);
   const many=sl.length>1, vars=`--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(${fbgUrl(bgk)})`:''}`;
   return `<div class="pp-img pp-pop${many?' many':''}" style="${vars}"><div class="pp-track" tabindex="0" aria-label="תמונות המוצר">${sl.map((s,i)=>`<div class="pp-slide k-${s.k}"><img ${i?'':'id="pp-main" '}src="${esc(s.u)}" alt="${i?'':esc(p.name)}" width="800" height="800" ${i?'loading="lazy"':'fetchpriority="high"'} draggable="false"></div>`).join('')}</div>${many?`<button type="button" class="pp-nav prev" aria-label="התמונה הקודמת">‹</button><button type="button" class="pp-nav next" aria-label="התמונה הבאה">›</button><span class="pp-count" aria-hidden="true">1 / ${sl.length}</span>`:''}</div>${many?`<div class="pp-thumbs" role="list" style="${vars}">${sl.map((s,i)=>`<button type="button" class="pp-th pop k-${s.k}${i?'':' on'}" data-i="${i}" aria-label="תמונה ${i+1} מתוך ${sl.length}" role="listitem"><img src="${esc(s.u)}" alt="" loading="lazy" width="120" height="120"></button>`).join('')}</div>`:''}`;
 }
