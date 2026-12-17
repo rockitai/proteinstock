@@ -14,6 +14,17 @@ const boAdd = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.g
 const boFmtDay = s => { const [y, m, d] = s.split('-'); return `${+d}.${+m}.${y.slice(2)}`; };
 const boDate = d => d ? new Date(d).toLocaleDateString('he-IL', { timeZone: BO_TZ, day: 'numeric', month: 'numeric', year: '2-digit' }) : '';
 const boWhen = d => d ? new Date(d).toLocaleString('he-IL', { timeZone: BO_TZ, day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+/* pack compositions chosen at checkout travel in the order notes ("הרכב מארז — <name> ×<q>: <choice> | ..."):
+   show each one under its product line and keep only the customer's own words in the notes box */
+function boPacks(o) {
+  const m = String(o.notes || '').match(/הרכב מארז — ([^\n]+)/);
+  const packs = m ? m[1].split(' | ').map(s => s.match(/^(.*) ×(\d+): ([\s\S]*)$/)).filter(Boolean).map(k => ({ name: k[1].trim(), choice: k[3].trim() })) : [];
+  const items = o.order_items || [];
+  const of = i => { const p = packs.find(p => p.name && String(i.title || '').startsWith(p.name)); return p ? p.choice : ''; };
+  const all = packs.length && packs.every(p => items.some(i => String(i.title || '').startsWith(p.name)));
+  const notes = all ? String(o.notes || '').replace(/הרכב מארז — [^\n]+\n?/, '').trim() : String(o.notes || '');
+  return { of, notes };
+}
 const boMoney = n => { const v = Math.round(Number(n || 0) * 100) / 100; return '₪' + v.toLocaleString('he-IL', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
 const boCompact = n => { n = Number(n) || 0; return Math.abs(n) >= 10000 ? '₪' + (n / 1000).toLocaleString('he-IL', { maximumFractionDigits: 1 }) + 'K' : boMoney(n); };
 const boPhone = p => String(p || '').replace(/\D/g, '').replace(/^972/, '0');
@@ -353,6 +364,23 @@ function boBindOrderRows(root) {
   root.querySelectorAll('select.bo-stsel').forEach(s => { s.onchange = () => boChangeStatus(s); });
 }
 
+/* newsletter: is this customer on the list (home page form), and did they use a newsletter code (WELCOME…)? */
+async function boNewsMark(o) {
+  const code = /^WELCOME/i.test(o.coupon_code || '');
+  let sub = null;
+  try {
+    if (o.email && window.PSDB && (await PSDB.mode()) === 'sb') {
+      const { data } = await sb.from('newsletter_subscribers').select('email,source,created_at').ilike('email', String(o.email).trim().replace(/[\\%_]/g, '\\$&')).order('created_at').limit(1);
+      sub = data && data[0] || null;
+    }
+  } catch (e) { /* show what we know */ }
+  if (!sub && !code) return;
+  const b = document.getElementById('bo-news-b'), r = document.getElementById('bo-news');
+  if (!b || !r) return;
+  b.innerHTML = `<span class="bo-src" style="background:#e8f5e9;color:#1b5e20;border-color:#a5d6a7" title="${sub ? 'רשום לניוזלטר' : 'השתמש בקוד של הניוזלטר'}">📧 ניוזלטר</span>`;
+  r.hidden = false;
+  r.innerHTML = `<span>ניוזלטר</span>${sub ? `רשום לניוזלטר מ-${boDate(sub.created_at)}${sub.created_at && new Date(sub.created_at) < new Date(o.created_at) ? ' (נרשם לפני ההזמנה)' : ' (נרשם אחרי ההזמנה)'}` : 'לא נמצא ברשימת הנרשמים באתר'}${code ? ` · הזמין עם קוד הניוזלטר <b dir="ltr">${esc(o.coupon_code)}</b>` : ''}`;
+}
 async function boOrders() {
   setBar('orders', 'הזמנות', `<button class="btn" id="bo-csv">${ICO.dl}ייצוא ל-Excel</button>`);
   document.getElementById('panel').classList.add('gray');
@@ -415,14 +443,15 @@ async function boOrder(id, back) {
   if (!o) { pane().innerHTML = boError('ההזמנה לא נמצאה.'); return; }
   document.getElementById('pb-t').textContent = 'הזמנה ' + o.number;
   const c = data.customer, ev = data.events;
+  const pk = boPacks(o);
   const paidLine = o.status === 'paid' ? `שולמה ${boWhen(o.paid_at)}${o.payment_provider ? ' דרך ' + esc(o.payment_provider === 'payplus' ? 'PayPlus' : o.payment_provider) : ' (סומנה ידנית)'}`
     : o.status === 'pending' ? (o.payment_provider ? 'נוצר דף תשלום, התשלום עוד לא אושר' : 'ממתינה לתשלום (ללא סליקה באתר — תיאום מול הלקוח)') : STATUS[o.status] || o.status;
-  pane().innerHTML = `<div class="bo-oh"><span class="bo-num" dir="ltr">${esc(o.number)}</span>${boSrc(o)}${boBadge(o.status)}${boFul(o.fulfillment)}${o.coupon_code ? `<span class="bo-code" dir="ltr">${esc(o.coupon_code)}</span>` : ''}<span class="mute">${boWhen(o.created_at)}</span></div>
+  pane().innerHTML = `<div class="bo-oh"><span class="bo-num" dir="ltr">${esc(o.number)}</span>${boSrc(o)}${boBadge(o.status)}${boFul(o.fulfillment)}${o.coupon_code ? `<span class="bo-code" dir="ltr">${esc(o.coupon_code)}</span>` : ''}<span class="mute">${boWhen(o.created_at)}</span><span id="bo-news-b"></span></div>
   <div class="sp-grid">
     <div>
       <section class="sp-card"><div class="bo-ch"><h2>פריטים</h2><span class="mute">${o.order_items.reduce((s, i) => s + i.qty, 0)} יחידות</span></div>
         <div class="sp-tw"><table class="sp-table bo-t bo-items"><thead><tr><th>מוצר</th><th class="num">מחיר</th><th class="num">כמות</th><th class="num">סה"כ</th></tr></thead><tbody>
-        ${o.order_items.map(i => `<tr><td><div class="bo-line">${boImg(i.image)}<div><a class="bo-name" href="/product?id=${encodeURIComponent(i.product_id)}" target="_blank" rel="noopener">${esc(i.title)}</a><div class="mute" dir="ltr" style="text-align:end">${esc(i.product_id)}</div></div></div></td><td class="num">${boMoney(i.unit_price)}</td><td class="num">${i.qty}</td><td class="num">${boMoney(i.line_total)}</td></tr>`).join('')}
+        ${o.order_items.map(i => `<tr><td><div class="bo-line">${boImg(i.image)}<div><a class="bo-name" href="/product?id=${encodeURIComponent(i.product_id)}" target="_blank" rel="noopener">${esc(i.title)}</a><div class="mute" dir="ltr" style="text-align:end">${esc(i.product_id)}</div>${pk.of(i) ? `<div class="bo-pack" style="margin-top:6px;padding:6px 10px;border-radius:8px;background:#fff7d6;border:1px solid #f2d36b;font-size:13px;line-height:1.6"><b>הרכב המארז:</b><br>${pk.of(i).split(' · ').map(esc).join('<br>')}</div>` : ''}</div></div></td><td class="num">${boMoney(i.unit_price)}</td><td class="num">${i.qty}</td><td class="num">${boMoney(i.line_total)}</td></tr>`).join('')}
         </tbody></table></div>
         <div class="bo-sum"><div><span>סכום ביניים</span><b>${boMoney(o.subtotal)}</b></div>
           ${Number(o.discount) || o.coupon_code ? `<div><span>הנחת קופון <button class="bo-code" dir="ltr" data-coupon="${esc(o.coupon_code || '')}">${esc(o.coupon_code || '')}</button></span><b class="neg">−${boMoney(o.discount)}</b></div>` : ''}
@@ -446,7 +475,8 @@ async function boOrder(id, back) {
         <div class="bo-kv bo-kv1"><div><span>טלפון</span><a href="tel:${esc(o.phone)}" dir="ltr">${esc(o.phone)}</a> · <a href="${esc(boWa(o.phone))}" target="_blank" rel="noopener">וואטסאפ</a></div>
           ${o.email ? `<div><span>אימייל</span><a href="mailto:${esc(o.email)}" dir="ltr">${esc(o.email)}</a></div>` : ''}
           <div><span>${o.delivery === 'pickup' ? 'מסירה' : 'כתובת למשלוח'}</span>${o.delivery === 'pickup' ? 'איסוף עצמי מהחנות' : esc(o.address || '—')}</div>
-          ${o.notes ? `<div><span>הערות הלקוח</span>${esc(o.notes)}</div>` : ''}</div></section>
+          <div id="bo-news" hidden></div>
+          ${pk.notes ? `<div><span>הערות הלקוח</span>${esc(pk.notes)}</div>` : ''}</div></section>
       <section class="sp-card sp-pad"><h2>משלוח</h2>
         <div class="bo-kv bo-kv1"><div><span>אופן מסירה</span>${o.delivery === 'pickup' ? 'איסוף עצמי' : esc(o.shipping_method || 'משלוח')}</div></div>
         <label class="fld" style="margin-top:10px"><span>סטטוס משלוח</span><select id="bo-ful"><option value="">—</option>${Object.entries(FUL).map(([k, v]) => `<option value="${k}"${k === o.fulfillment ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -459,6 +489,7 @@ async function boOrder(id, back) {
         ${['failed', 'cancelled', 'refunded'].includes(o.status) ? `<li><b>${esc(STATUS[o.status])}</b></li>` : ''}</ol></section>
     </div>
   </div>`;
+  boNewsMark(o);
   const P = pane();
   document.getElementById('bo-print').onclick = () => window.print();
   P.querySelector('#bo-cust').onclick = () => boCustomer(boPhone(o.phone), o.customer_name, { view: 'order', id: o.id });
@@ -812,8 +843,8 @@ async function boExportOrders(params) {
   if (data.count > data.rows.length) toast(`יוצאו ${data.rows.length} מתוך ${data.count} הזמנות. צמצמו את הטווח כדי לייצא את כולן.`);
   boCsv(`orders-${params.from || ''}_${params.to || ''}.csv`,
     ['מספר הזמנה', 'מקור', 'תאריך', 'סטטוס', 'סטטוס משלוח', 'מספר מעקב', 'לקוח', 'טלפון', 'אימייל', 'משלוח', 'כתובת', 'פריטים', 'סכום ביניים', 'קופון', 'הנחה', 'דמי משלוח', 'סה"כ', 'ספק סליקה', 'מזהה עסקה', 'תאריך תשלום', 'הערות'],
-    data.rows.map(o => [o.number, o.source === 'zappy' ? 'Zappy' : 'האתר', boWhen(o.created_at), STATUS[o.status] || o.status, FUL[o.fulfillment] || '', o.tracking_number || '', o.customer_name, o.phone, o.email || '', o.delivery === 'pickup' ? 'איסוף עצמי' : 'משלוח', o.delivery === 'pickup' ? '' : o.address || '',
-      (o.order_items || []).map(i => `${i.title} ×${i.qty}`).join(' | '), o.subtotal, o.coupon_code || '', o.discount, o.shipping, o.total, o.payment_provider || '', o.payment_ref || '', o.paid_at ? boWhen(o.paid_at) : '', o.notes || '']));
+    data.rows.map(o => { const pk = boPacks(o); return [o.number, o.source === 'zappy' ? 'Zappy' : 'האתר', boWhen(o.created_at), STATUS[o.status] || o.status, FUL[o.fulfillment] || '', o.tracking_number || '', o.customer_name, o.phone, o.email || '', o.delivery === 'pickup' ? 'איסוף עצמי' : 'משלוח', o.delivery === 'pickup' ? '' : o.address || '',
+      (o.order_items || []).map(i => `${i.title} ×${i.qty}${pk.of(i) ? ' (' + pk.of(i) + ')' : ''}`).join(' | '), o.subtotal, o.coupon_code || '', o.discount, o.shipping, o.total, o.payment_provider || '', o.payment_ref || '', o.paid_at ? boWhen(o.paid_at) : '', pk.notes]; }));
 }
 async function boExportCustomers() {
   toast('מכין קובץ…');
