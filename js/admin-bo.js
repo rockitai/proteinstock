@@ -379,7 +379,7 @@ async function boNewsMark(o) {
   if (!b || !r) return;
   b.innerHTML = `<span class="bo-src" style="background:#e8f5e9;color:#1b5e20;border-color:#a5d6a7" title="${sub ? 'רשום לניוזלטר' : 'השתמש בקוד של הניוזלטר'}">📧 ניוזלטר</span>`;
   r.hidden = false;
-  r.innerHTML = `<span>ניוזלטר</span>${sub ? `רשום לניוזלטר מ-${boDate(sub.created_at)}${sub.created_at && new Date(sub.created_at) < new Date(o.created_at) ? ' (נרשם לפני ההזמנה)' : ' (נרשם אחרי ההזמנה)'}` : 'לא נמצא ברשימת הנרשמים באתר'}${code ? ` · הזמין עם קוד הניוזלטר <b dir="ltr">${esc(o.coupon_code)}</b>` : ''}`;
+  r.innerHTML = `<span>ניוזלטר</span>${sub ? `רשום לניוזלטר מ-${boDate(sub.created_at)}${sub.created_at && new Date(sub.created_at) < new Date(o.created_at) ? ' (נרשם לפני ההזמנה)' : ' (נרשם אחרי ההזמנה)'}` : ''}${code ? `${sub ? ' · ' : ''}הזמין עם קוד הניוזלטר <b dir="ltr">${esc(o.coupon_code)}</b>` : ''}`;
 }
 async function boOrders() {
   setBar('orders', 'הזמנות', `<button class="btn" id="bo-csv">${ICO.dl}ייצוא ל-Excel</button>`);
