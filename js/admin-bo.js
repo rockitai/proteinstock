@@ -14,16 +14,75 @@ const boAdd = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.g
 const boFmtDay = s => { const [y, m, d] = s.split('-'); return `${+d}.${+m}.${y.slice(2)}`; };
 const boDate = d => d ? new Date(d).toLocaleDateString('he-IL', { timeZone: BO_TZ, day: 'numeric', month: 'numeric', year: '2-digit' }) : '';
 const boWhen = d => d ? new Date(d).toLocaleString('he-IL', { timeZone: BO_TZ, day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-/* pack compositions chosen at checkout travel in the order notes ("הרכב מארז — <name> ×<q>: <choice> | ..."):
-   show each one under its product line and keep only the customer's own words in the notes box */
+/* pack compositions chosen at checkout travel in the order notes ("הרכב מארז — <name> ×<q>: <choice> | ...",
+   and from 17.12.2026 also "מזהי מארז — <name> ×<q>: id,id"): each pack is shown with its picture under its product line,
+   and only the customer's own words stay in the notes box */
 function boPacks(o) {
-  const m = String(o.notes || '').match(/הרכב מארז — ([^\n]+)/);
-  const packs = m ? m[1].split(' | ').map(s => s.match(/^(.*) ×(\d+): ([\s\S]*)$/)).filter(Boolean).map(k => ({ name: k[1].trim(), choice: k[3].trim() })) : [];
+  const line = re => { const m = String(o.notes || '').match(re); return m ? m[1].split(' | ').map(s => s.match(/^(.*) ×(\d+): ([\s\S]*)$/)).filter(Boolean).map(k => ({ name: k[1].trim(), val: k[3].trim() })) : []; };
+  const packs = line(/הרכב מארז — ([^\n]+)/), ids = line(/מזהי מארז — ([^\n]+)/);
   const items = o.order_items || [];
-  const of = i => { const p = packs.find(p => p.name && String(i.title || '').startsWith(p.name)); return p ? p.choice : ''; };
+  const hit = (l, i) => l.find(p => p.name && String(i.title || '').startsWith(p.name));
+  const of = i => { const p = hit(packs, i); return p ? p.val : ''; };
+  const idsOf = i => { const p = hit(ids, i); return p ? p.val.split(',').map(x => x.trim()).filter(Boolean) : []; };
   const all = packs.length && packs.every(p => items.some(i => String(i.title || '').startsWith(p.name)));
-  const notes = all ? String(o.notes || '').replace(/הרכב מארז — [^\n]+\n?/, '').trim() : String(o.notes || '');
-  return { of, notes };
+  let notes = String(o.notes || '').replace(/\n?מזהי מארז — [^\n]+/, '');
+  if (all) notes = notes.replace(/הרכב מארז — [^\n]+\n?/, '');
+  return { of, idsOf, notes: notes.trim() };
+}
+const boPackBox = (i, pk) => {
+  const c = pk.of(i); if (!c) return '';
+  return `<div class="bo-pack" data-item="${esc(i.product_id)}" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff7d6;border:1px solid #f2d36b;font-size:14px;line-height:1.5"><b>הרכב המארז:</b>
+    ${c.split(' · ').map((x, k) => `<div class="bo-pk" data-k="${k}" style="display:flex;align-items:center;gap:10px;margin-top:6px"><span class="bo-pk-img" style="flex:0 0 64px;width:64px;height:64px;border-radius:8px;background:#fff;display:inline-flex;align-items:center;justify-content:center;overflow:hidden"></span><span>${esc(x)}</span></div>`).join('')}</div>`;
+};
+/* label → product id of every bundle choice, read from the live product page (same code that wrote the label) */
+let BO_PACKMAP = null;
+function boPackMap() {
+  if (BO_PACKMAP) return BO_PACKMAP;
+  BO_PACKMAP = new Promise(resolve => {
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:absolute;width:1px;height:1px;left:-9999px;top:0;border:0;visibility:hidden';
+    f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+    f.src = '/product?id=' + encodeURIComponent(((window.DEAL_BUNDLES || [])[0] || {}).id || 'bpwsm');
+    let n = 0;
+    const done = m => { clearInterval(t); f.remove(); resolve(m); };
+    const t = setInterval(() => {
+      n++;
+      try {
+        const w = f.contentWindow;
+        if (w && typeof w.bndLabel === 'function' && typeof w.bundleSlots === 'function' && w.DEAL_BUNDLES) {
+          const m = {};
+          w.DEAL_BUNDLES.forEach(b => w.bundleSlots(b.id).forEach(sl => { const kind = /^מארז \d/.test(sl.label) ? 'מארז' : sl.label; sl.items.forEach(x => { const k = kind + ':' + w.bndLabel(x); m[k] = m[k] && m[k] !== x.id ? null : x.id; }); }));
+          return done(m);
+        }
+      } catch (e) { /* keep waiting */ }
+      if (n > 60) done({});
+    }, 250);
+    document.body.appendChild(f);
+  });
+  return BO_PACKMAP;
+}
+/* fill the pictures of the chosen packs (ids from the order, or by the label for older orders) */
+async function boPackPics(o, pk) {
+  const boxes = [...document.querySelectorAll('.bo-pack[data-item]')]; if (!boxes.length) return;
+  const want = [];
+  for (const box of boxes) {
+    const i = (o.order_items || []).find(x => String(x.product_id) === box.dataset.item); if (!i) continue;
+    let ids = pk.idsOf(i);
+    const rows = [...box.querySelectorAll('.bo-pk')];
+    if (ids.length !== rows.length) {
+      const map = await boPackMap();
+      ids = pk.of(i).split(' · ').map(x => { const j = x.indexOf(': '); const slot = x.slice(0, j), label = x.slice(j + 2); return map[(/^מארז \d/.test(slot) ? 'מארז' : slot) + ':' + label] || ''; });
+    }
+    rows.forEach((r, k) => { if (ids[k]) { r.dataset.id = ids[k]; want.push(ids[k]); } });
+  }
+  if (!want.length) return;
+  const info = {};
+  try { const { data } = await sb.from('products').select('id,title,image').in('id', [...new Set(want)]); (data || []).forEach(p => { info[p.id] = p; }); } catch (e) { /* catalog fallback below */ }
+  document.querySelectorAll('.bo-pk[data-id]').forEach(r => {
+    const id = r.dataset.id, p = info[id] || {}, b = (typeof SP_BUILT !== 'undefined' && SP_BUILT[id]) || {};
+    const img = p.image || b.img; if (!img) return;
+    r.querySelector('.bo-pk-img').innerHTML = boImg(img, 'bo-pk-pic').replace('<img ', '<img style="width:64px;height:64px;object-fit:contain" title="' + esc(p.title || b.title || '') + '" ');
+  });
 }
 const boMoney = n => { const v = Math.round(Number(n || 0) * 100) / 100; return '₪' + v.toLocaleString('he-IL', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
 const boCompact = n => { n = Number(n) || 0; return Math.abs(n) >= 10000 ? '₪' + (n / 1000).toLocaleString('he-IL', { maximumFractionDigits: 1 }) + 'K' : boMoney(n); };
@@ -451,7 +510,7 @@ async function boOrder(id, back) {
     <div>
       <section class="sp-card"><div class="bo-ch"><h2>פריטים</h2><span class="mute">${o.order_items.reduce((s, i) => s + i.qty, 0)} יחידות</span></div>
         <div class="sp-tw"><table class="sp-table bo-t bo-items"><thead><tr><th>מוצר</th><th class="num">מחיר</th><th class="num">כמות</th><th class="num">סה"כ</th></tr></thead><tbody>
-        ${o.order_items.map(i => `<tr><td><div class="bo-line">${boImg(i.image)}<div><a class="bo-name" href="/product?id=${encodeURIComponent(i.product_id)}" target="_blank" rel="noopener">${esc(i.title)}</a><div class="mute" dir="ltr" style="text-align:end">${esc(i.product_id)}</div>${pk.of(i) ? `<div class="bo-pack" style="margin-top:6px;padding:6px 10px;border-radius:8px;background:#fff7d6;border:1px solid #f2d36b;font-size:13px;line-height:1.6"><b>הרכב המארז:</b><br>${pk.of(i).split(' · ').map(esc).join('<br>')}</div>` : ''}</div></div></td><td class="num">${boMoney(i.unit_price)}</td><td class="num">${i.qty}</td><td class="num">${boMoney(i.line_total)}</td></tr>`).join('')}
+        ${o.order_items.map(i => `<tr><td><div class="bo-line">${boImg(i.image)}<div><a class="bo-name" href="/product?id=${encodeURIComponent(i.product_id)}" target="_blank" rel="noopener">${esc(i.title)}</a><div class="mute" dir="ltr" style="text-align:end">${esc(i.product_id)}</div>${boPackBox(i, pk)}</div></div></td><td class="num">${boMoney(i.unit_price)}</td><td class="num">${i.qty}</td><td class="num">${boMoney(i.line_total)}</td></tr>`).join('')}
         </tbody></table></div>
         <div class="bo-sum"><div><span>סכום ביניים</span><b>${boMoney(o.subtotal)}</b></div>
           ${Number(o.discount) || o.coupon_code ? `<div><span>הנחת קופון <button class="bo-code" dir="ltr" data-coupon="${esc(o.coupon_code || '')}">${esc(o.coupon_code || '')}</button></span><b class="neg">−${boMoney(o.discount)}</b></div>` : ''}
@@ -490,6 +549,7 @@ async function boOrder(id, back) {
     </div>
   </div>`;
   boNewsMark(o);
+  boPackPics(o, pk);
   const P = pane();
   document.getElementById('bo-print').onclick = () => window.print();
   P.querySelector('#bo-cust').onclick = () => boCustomer(boPhone(o.phone), o.customer_name, { view: 'order', id: o.id });
