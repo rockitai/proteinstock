@@ -50,7 +50,7 @@ function boPackMap() {
       n++;
       try {
         const w = f.contentWindow;
-        if (w && typeof w.bndLabel === 'function' && typeof w.bundleSlots === 'function' && w.DEAL_BUNDLES) {
+        if (w && w.__liveReady && typeof w.bndLabel === 'function' && typeof w.bundleSlots === 'function' && w.DEAL_BUNDLES) {
           const m = {};
           w.DEAL_BUNDLES.forEach(b => w.bundleSlots(b.id).forEach(sl => { const kind = /^מארז \d/.test(sl.label) ? 'מארז' : sl.label; sl.items.forEach(x => { if (x.image || x.img) BO_PACKIMG[x.id] = x.image || x.img; const k = kind + ':' + w.bndLabel(x); m[k] = m[k] && m[k] !== x.id ? null : x.id; }); }));
           return done(m);
