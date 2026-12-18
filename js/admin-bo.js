@@ -36,6 +36,7 @@ const boPackBox = (i, pk) => {
 };
 /* label → product id of every bundle choice, read from the live product page (same code that wrote the label) */
 let BO_PACKMAP = null;
+const BO_PACKIMG = {}; /* product id → picture, read from the same live product page (covers products the admin catalog query misses, like WIN) */
 function boPackMap() {
   if (BO_PACKMAP) return BO_PACKMAP;
   BO_PACKMAP = new Promise(resolve => {
@@ -51,7 +52,7 @@ function boPackMap() {
         const w = f.contentWindow;
         if (w && typeof w.bndLabel === 'function' && typeof w.bundleSlots === 'function' && w.DEAL_BUNDLES) {
           const m = {};
-          w.DEAL_BUNDLES.forEach(b => w.bundleSlots(b.id).forEach(sl => { const kind = /^מארז \d/.test(sl.label) ? 'מארז' : sl.label; sl.items.forEach(x => { const k = kind + ':' + w.bndLabel(x); m[k] = m[k] && m[k] !== x.id ? null : x.id; }); }));
+          w.DEAL_BUNDLES.forEach(b => w.bundleSlots(b.id).forEach(sl => { const kind = /^מארז \d/.test(sl.label) ? 'מארז' : sl.label; sl.items.forEach(x => { if (x.image || x.img) BO_PACKIMG[x.id] = x.image || x.img; const k = kind + ':' + w.bndLabel(x); m[k] = m[k] && m[k] !== x.id ? null : x.id; }); }));
           return done(m);
         }
       } catch (e) { /* keep waiting */ }
@@ -78,9 +79,11 @@ async function boPackPics(o, pk) {
   if (!want.length) return;
   const info = {};
   try { const { data } = await sb.from('products').select('id,title,image').in('id', [...new Set(want)]); (data || []).forEach(p => { info[p.id] = p; }); } catch (e) { /* catalog fallback below */ }
-  document.querySelectorAll('.bo-pk[data-id]').forEach(r => {
+  const rowsAll = [...document.querySelectorAll('.bo-pk[data-id]')];
+  if (rowsAll.some(r => { const id = r.dataset.id; return !(info[id] || {}).image && !((typeof SP_BUILT !== 'undefined' && SP_BUILT[id]) || {}).img; })) await boPackMap();
+  rowsAll.forEach(r => {
     const id = r.dataset.id, p = info[id] || {}, b = (typeof SP_BUILT !== 'undefined' && SP_BUILT[id]) || {};
-    const img = p.image || b.img; if (!img) return;
+    const img = p.image || b.img || BO_PACKIMG[id]; if (!img) return;
     r.querySelector('.bo-pk-img').innerHTML = boImg(img, 'bo-pk-pic').replace('<img ', '<img style="width:64px;height:64px;object-fit:contain" title="' + esc(p.title || b.title || '') + '" ');
   });
 }
