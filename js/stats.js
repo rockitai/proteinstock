@@ -26,6 +26,14 @@
   const touch = () => { ss.t = now(); ls('ps_ss', JSON.stringify(ss)); };
   touch();
 
+  /* last real source of this visitor (ad, campaign, or another site; not "direct"), kept 30 days, sent with the order
+     by checkout so the admin shows which ad / campaign each order came from */
+  if (fresh && (qs.get('utm_source') || click || ref)) {
+    const src = [qs.get('utm_source'), qs.get('utm_medium'), qs.get('utm_campaign'), qs.get('utm_content')].map(v => (v || '').trim().slice(0, 50));
+    const label = src[0] ? src.filter(Boolean).join(' / ') : [click && ({ fb: 'facebook-click', g: 'google-ads-click', tt: 'tiktok-click' })[click], ref].filter(Boolean).join(' / ');
+    if (label) ls('ps_src', JSON.stringify({ l: label.slice(0, 180), t: now() }));
+  }
+
   const path = (location.pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/').slice(0, 200);
   const pid = window.PS_PID || (/^\/product$/.test(path) ? qs.get('id') : '') || ((path.match(/\/product\/[^/]*-([a-z0-9]{6})$/) || [])[1]) || undefined;
   const pv = rid();

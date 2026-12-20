@@ -95,6 +95,18 @@ const boImg = (src, cls) => `<img class="${cls || 'bo-pimg'}" src="${esc(src ? (
 const FUL = { pending: 'ממתינה לטיפול', processing: 'משלוח להכנה', ready: 'מוכן', shipped: 'עבר לישגב', completed: 'הושלמה', cancelled: 'בוטלה' };
 const boFul = f => f ? `<span class="badge ful-${esc(f)}">${esc(FUL[f] || f)}</span>` : '';
 const boSrc = o => o.source === 'zappy' ? '<span class="bo-src" title="הזמנה מהחנות הקודמת ב-Zappy">Zappy</span>' : '';
+/* where the customer came from (saved by checkout since 20.12.2026): utm source / medium / campaign / ad, or the site / ad click */
+const BO_AD_KIND = { color: 'מעוצב', white: 'לבן' };
+const BO_AD_NAME = { win240: 'WIN 240', bpdub: 'WIN דובאי 365', bpmoo: 'Dinky 140', bpwsm: 'Warrior/סניקרס/מארס 240', bpapp: 'Applied 210' };   // pair-deal ads, Dec 2026
+function boRef(o) {
+  if (!o.ref_src) return '';
+  const [main, when] = String(o.ref_src).split(' · ');
+  const p = main.split(' / ');
+  const net = /facebook|instagram|meta/i.test(main) ? 'פייסבוק/אינסטגרם' : /tiktok/i.test(main) ? 'טיקטוק' : /google/i.test(main) ? 'גוגל' : /newsletter|email/i.test(main) ? 'ניוזלטר' : /sms/i.test(main) ? 'SMS' : p[0];
+  const ad = (p[3] || '').match(/^(color|white)_(.+)$/);
+  const txt = net + (p[2] ? ' · ' + p[2] : '') + (p[3] ? ' · ' + (ad ? BO_AD_KIND[ad[1]] + ' – ' + (BO_AD_NAME[ad[2]] || ad[2]) : p[3]) : '');
+  return `<span class="bo-ref" title="${esc(main)}${when ? ' · הגיע ' + esc(when) : ''}">📣 ${esc(txt)}</span>`;
+}
 const boBadge = s => `<span class="badge ${esc(s)}">${esc(STATUS[s] || s)}</span>`;
 const BO_PRESETS = [['today', 'היום'], ['yesterday', 'אתמול'], ['7d', '7 הימים האחרונים'], ['30d', '30 הימים האחרונים'], ['90d', '90 הימים האחרונים'], ['month', 'החודש הנוכחי'], ['lastmonth', 'החודש הקודם'], ['year', 'השנה הנוכחית'], ['all', 'כל הזמנים'], ['custom', 'טווח מותאם…']];
 const BO_ICO = {
@@ -351,7 +363,7 @@ function boOrdersTable(rows, opt = {}) {
   const O = BO.orders;
   const th = (k, label, cls = '') => opt.compact ? `<th class="${cls}">${label}</th>` : `<th class="${cls}"><button class="bo-sort" data-sort="${k}" aria-sort="${O.sort === k ? (O.dir === 'asc' ? 'ascending' : 'descending') : 'none'}">${label}${O.sort === k ? (O.dir === 'asc' ? ' ▲' : ' ▼') : ''}</button></th>`;
   return `<div class="sp-tw"><table class="sp-table bo-t bo-orders${opt.noCustomer ? ' bo-orders-thumbs' : ''}"><thead><tr>${th('number', 'הזמנה')}<th>סטטוס הזמנה</th>${th('created_at', 'תאריך')}${opt.noCustomer ? '' : th('customer_name', 'לקוח')}<th class="hm">פריטים</th>${th('discount', 'קופון')}<th>תשלום</th>${th('paid_at', 'שולם ב-', 'hm')}${th('total', 'סה"כ', 'num')}</tr></thead><tbody>
-    ${rows.map(o => `<tr data-order="${esc(o.id)}" tabindex="0"><td class="bo-num"><span dir="ltr">${esc(o.number)}</span>${boSrc(o)}</td><td class="bo-stc">${boStatusSelect(o)}</td><td class="mute bo-nw bo-dt">${boWhen(o.created_at)}</td>
+    ${rows.map(o => `<tr data-order="${esc(o.id)}" tabindex="0"><td class="bo-num"><span dir="ltr">${esc(o.number)}</span>${boSrc(o)}${boRef(o)}</td><td class="bo-stc">${boStatusSelect(o)}</td><td class="mute bo-nw bo-dt">${boWhen(o.created_at)}</td>
       ${opt.noCustomer ? '' : `<td class="bo-cu"><div class="bo-name">${esc(o.customer_name)}</div><div class="mute" dir="ltr" style="text-align:end">${esc(o.phone)}</div></td>`}
       <td class="hm mute bo-it">${(o.thumbs || []).length ? `<span class="bo-thumbs">${o.thumbs.map(t => boImg(t, 'bo-th')).join('')}</span>` : ''}${o.items != null ? o.items + ' יח׳' : ''}${o.delivery === 'pickup' ? '<div>איסוף עצמי</div>' : ''}</td>
       <td class="bo-cp${o.coupon_code ? '' : ' bo-cp-none'}">${o.coupon_code ? `<span class="bo-code" dir="ltr">${esc(o.coupon_code)}</span><div class="neg">−${boMoney(o.discount)}</div>` : '<span class="mute">—</span>'}</td>
@@ -508,7 +520,7 @@ async function boOrder(id, back) {
   const pk = boPacks(o);
   const paidLine = o.status === 'paid' ? `שולמה ${boWhen(o.paid_at)}${o.payment_provider ? ' דרך ' + esc(o.payment_provider === 'payplus' ? 'PayPlus' : o.payment_provider) : ' (סומנה ידנית)'}`
     : o.status === 'pending' ? (o.payment_provider ? 'נוצר דף תשלום, התשלום עוד לא אושר' : 'ממתינה לתשלום (ללא סליקה באתר — תיאום מול הלקוח)') : STATUS[o.status] || o.status;
-  pane().innerHTML = `<div class="bo-oh"><span class="bo-num" dir="ltr">${esc(o.number)}</span>${boSrc(o)}${boBadge(o.status)}${boFul(o.fulfillment)}${o.coupon_code ? `<span class="bo-code" dir="ltr">${esc(o.coupon_code)}</span>` : ''}<span class="mute">${boWhen(o.created_at)}</span><span id="bo-news-b"></span></div>
+  pane().innerHTML = `<div class="bo-oh"><span class="bo-num" dir="ltr">${esc(o.number)}</span>${boSrc(o)}${boBadge(o.status)}${boRef(o)}${boFul(o.fulfillment)}${o.coupon_code ? `<span class="bo-code" dir="ltr">${esc(o.coupon_code)}</span>` : ''}<span class="mute">${boWhen(o.created_at)}</span><span id="bo-news-b"></span></div>
   <div class="sp-grid">
     <div>
       <section class="sp-card"><div class="bo-ch"><h2>פריטים</h2><span class="mute">${o.order_items.reduce((s, i) => s + i.qty, 0)} יחידות</span></div>

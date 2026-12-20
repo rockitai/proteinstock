@@ -322,6 +322,9 @@ function validate(n) {
 
 const ERR = { ...ORDER_ERR, ...CP_ERR, invalid_email: 'נא להזין כתובת דוא"ל תקינה', invalid_items: 'העגלה אינה תקינה, רעננו את הדף', rate_limited: 'יותר מדי הזמנות בזמן קצר. נסו שוב בעוד כמה דקות.', unavailable: 'חלק מהמוצרים כבר לא זמינים. חזרו לעגלה כדי לעדכן.' };
 
+/* where this customer came from (ad / campaign / site), saved by js/stats.js for 30 days; shown on the order in the admin */
+function refSrc() { try { const s = JSON.parse(localStorage.getItem('ps_src') || 'null'); if (s && s.l && Date.now() - s.t < 30 * 864e5) return String(s.l).slice(0, 180) + ' · ' + new Date(s.t).toLocaleDateString('he-IL'); } catch (e) { /* ignore */ } return undefined; }
+
 async function submit(e) {
   e.preventDefault();
   if (busy) return;
@@ -331,7 +334,7 @@ async function submit(e) {
   const inv = document.getElementById('f-inv').checked ? { company: val('invname'), vat: val('invid').replace(/\D/g, '') } : null;
   if (inv && (inv.company.length < 2 || !/^\d{9}$/.test(inv.vat))) { document.getElementById('e-inv').textContent = 'נא להזין שם חברה ומספר ח.פ / ע.מ של 9 ספרות'; openAt(2); return; }
   const invNote = inv ? `חשבונית על שם: ${inv.company} · ח.פ/ע.מ ${inv.vat}\n` : '';
-  const body = { name: val('name'), phone: val('phone'), email: val('email'), delivery: method, address: method === 'pickup' ? '' : composeAddress(), notes: (invNote + packNotes() + val('notes')).slice(0, 500), items: mergedItems(), coupon: coupon ? coupon.code : undefined, invoice_company: inv ? inv.company : undefined, invoice_vat_id: inv ? inv.vat : undefined };
+  const body = { name: val('name'), phone: val('phone'), email: val('email'), delivery: method, address: method === 'pickup' ? '' : composeAddress(), notes: (invNote + packNotes() + val('notes')).slice(0, 500), items: mergedItems(), coupon: coupon ? coupon.code : undefined, invoice_company: inv ? inv.company : undefined, invoice_vat_id: inv ? inv.vat : undefined, ref_src: refSrc() };
   const btn = document.getElementById('ck-go'), t = document.getElementById('ck-go-t'), err = document.getElementById('ck-err');
   busy = true; btn.disabled = true; t.textContent = 'שולחים…'; err.hidden = true;
   let res, d = {};

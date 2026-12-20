@@ -8,6 +8,11 @@ import { sha256 } from './_lib/auth.js';
 import { getProvider, webhookUrl, paymentKeysPresent } from './_lib/payplus.js';
 import { priceCoupon, normCode } from './_lib/coupons.js';
 
+// Where the customer came from (ad / campaign / site), sent by checkout from js/stats.js's last-touch record.
+// The column is newer than the table (20.12.2026): added once, the first time an order is stored.
+let refCol;
+const ensureRefCol = () => refCol || (refCol = q('alter table orders add column if not exists ref_src text').catch((e) => { refCol = null; throw e; }));
+
 const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const cents = (n) => Math.round(Number(n) * 100);
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -50,6 +55,7 @@ export default handler(['POST'], async (req, res) => {
   const pickup = body.delivery === 'pickup';
   const address = pickup ? 'איסוף עצמי' : clean(body.address, 220);
   const notes = clean(body.notes, 500);
+  const refSrc = clean(body.ref_src, 200) || null;
   // חשבונית על שם חברה (לא חובה): שם + ח.פ/ע.מ של 9 ספרות — עובר ל-PayPlus
   const invVat = typeof body.invoice_vat_id === 'string' && /^\d{9}$/.test(body.invoice_vat_id) ? body.invoice_vat_id : null;
   const invCompany = invVat ? clean(body.invoice_company, 80) : null;
@@ -119,6 +125,7 @@ export default handler(['POST'], async (req, res) => {
   }
 
   // stock reservation + order + items in one transaction: all or nothing
+  if (refSrc) await ensureRefCol().catch((e) => console.error('ref_src column', e.message));
   let order;
   try {
     order = await tx(async (sql) => {
@@ -138,6 +145,7 @@ export default handler(['POST'], async (req, res) => {
         }
       }
       if (!o) throw new Error('order_number_collision');
+      if (refSrc && refCol) { await sql('savepoint rs'); try { await sql('update orders set ref_src = $1 where id = $2', [refSrc, o.id]); } catch (e) { await sql('rollback to savepoint rs'); } }
       for (const l of lines) {
         await sql('insert into order_items (order_id, product_id, title, unit_price, qty, line_total) values ($1,$2,$3,$4,$5,$6)',
           [o.id, l.product_id, l.title, l.unit_price, l.qty, l.line_total]);
