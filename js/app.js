@@ -249,6 +249,15 @@ function miniImg(p,size){
 }
 /* kashrut supervision tags are long: shown only in the product page's spec table, never on the photo (9.12, owner's decision) */
 const KTAG=/השגח|כשר/;
+/* pack size, so a single-bottle photo is never mistaken for one bottle (21.12, customer remark on the Snickers/Mars drinks) */
+const PACK_WORD={'protein-beverages':['בקבוקים','בקבוק'],'energy-drinks':['פחיות','פחית'],'protein-snacks':['חטיפים','חטיף'],'protein-cookies':['עוגיות','עוגייה']};
+function packInfo(p){
+  if(!p||p.pair||p.bundle||p.supp||p.cat==='creatine-and-nutritional-supplements') return null;
+  const t=p.title||'', m=t.match(/(\d+)\s*(?:יחידות|יח'|חטיפים|חטיפי|פחיות|בקבוקים|שקיות)/)||t.match(/מארז\s*(?:של\s*)?(\d+)/);
+  const n=m?+m[1]:0; if(!(n>1)) return null;
+  const w=PACK_WORD[p.cat]||['יחידות','יחידה'];
+  return {n, many:w[0], one:w[1], each:p.price/n};
+}
 function card(p){
   const tags=[]; if(p.sale) tags.push(`<span class="tag sale">${p.pct}%- הנחה</span>`);
   { let tg=p.tags.filter(t=>!KTAG.test(t)).slice(0,2);
@@ -261,7 +270,7 @@ function card(p){
   const prot=p.protein?`<span class="pprot"><b>${p.protein}</b> גרם חלבון</span>`:p.supp?`<span class="pprot"><b>${p.supp.big}</b> ${p.supp.bigU}</span>`:'';
   return `<article class="pcard fl-${fl}${bgk?' has-fbg':''}${cut?' is-cut':''}${full?' is-full':''}${p.out?' is-out':''}" style="--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(${fbgUrl(bgk)})`:''}"><a class="pimg" href="${purl(p.id)}"><span class="pburst" aria-hidden="true"></span><img src="${src}"${cut?'':` srcset="${thumb(p.img)} 400w, ${p.img} 800w" sizes="(max-width:600px) 46vw, 280px"`} alt="${esc(p.name)}" loading="lazy" decoding="async" width="400" height="400"><div class="ptags">${tags.join('')}</div>${p.out?'<span class="pout">אזל זמנית</span>':''}</a>
   <button class="like${liked?' on':''}" type="button" data-like="${p.id}" aria-pressed="${liked}" aria-label="אהבתי: ${esc(p.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg><span class="lc">${n?n:''}</span></button>
-  <div class="pbody"><span class="pbrand">${esc(brandOf(p))}</span><a class="pname" href="${purl(p.id)}">${esc(p.name)}</a>${rateHtml(p.id)}${prot}
+  <div class="pbody"><span class="pbrand">${esc(brandOf(p))}</span><a class="pname" href="${purl(p.id)}">${esc(p.name)}</a>${rateHtml(p.id)}${prot}${(k=>k?`<span class="ppack">מארז ${k.n} ${k.many}</span>`:'')(packInfo(p))}
   <div class="pfoot"><span class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</span>
   ${p.out?`<a class="notify" href="${purl(p.id)}#soa">עדכנו אותי</a>`:`<button class="add" data-add="${p.id}" aria-label="הוסף לעגלה: ${esc(p.name)}">${ICON.plus}</button>`}</div></div></article>`;
 }

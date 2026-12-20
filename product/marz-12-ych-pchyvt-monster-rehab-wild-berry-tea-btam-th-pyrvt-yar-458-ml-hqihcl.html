@@ -20,7 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/favicon-192.png" type="image/png" sizes="192x192">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261216a">
+<link rel="stylesheet" href="css/style.css?v=20261221a">
 <link rel="stylesheet" href="css/pop.css?v=37">
 </head>
 <body>
@@ -31,7 +31,7 @@
 <script src="js/catalog.js"></script>
 <script src="js/info.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261218a"></script>
+<script src="js/app.js?v=20261221a"></script>
 <script src="js/reviews-pop.js?v=4"></script>
 <script>
 /* Product specs, parsed from the title ("| 57 גרם | 20 גרם חלבון | 12 יחידות במארז | Brand"). */
@@ -228,7 +228,8 @@ else{
   <div class="pp"><div class="pp-gal">${galHtml(p)}</div>
   <div><span class="pbrand">${esc(p.brand)}</span><h1>${esc(p.name)}</h1><div id="rv-sum"></div>${p.prem?`<div class="supp-prem">${p.prem.map((x,i)=>`<span${i?'':' class="pr"'}>${i?'':'⭐ '}${esc(x)}</span>`).join('')}</div>`:''}
   <div class="ptags" style="position:static;flex-direction:row;flex-wrap:wrap;margin-bottom:12px">${p.sale?`<span class="tag sale">${p.pct}%- הנחה</span>`:''}${(p.prem?[]:p.tags.filter(t=>!KTAG.test(t))).map(t=>`<span class="tag green">${esc(t)}</span>`).join('')}</div>
-  <div class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</div><p class="vat">המחיר כולל מע"מ</p>
+  ${(k=>k?`<div class="ppack-big">📦 מארז של ${k.n} ${k.many}${parseSpecs(p).weight?` × ${esc(parseSpecs(p).weight)}`:''}</div>`:'')(packInfo(p))}
+  <div class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</div><p class="vat">${(k=>k?`המחיר למארז של ${k.n} ${k.many} (${money(k.each)} ל${k.one}) · `:'')(packInfo(p))}המחיר כולל מע"מ</p>
   ${p.supp?`<div class="supp-big" style="--fc:${flavourInfo(flavourOf(p))[3]};--fc2:${flavourInfo(flavourOf(p))[4]}"><b>${esc(p.supp.big)}</b><span><em>${esc(p.supp.bigU)}</em>${esc(p.supp.bigSub)}</span></div>`:''}
   ${p.out?`<div class="stock-out" id="soa">המוצר אזל מהמלאי כרגע. רוצים שנעדכן אתכם כשיחזור?
     <form id="soa-f" class="soa-f" novalidate><input id="soa-c" type="text" inputmode="email" autocomplete="email" maxlength="80" dir="ltr" placeholder="טלפון נייד או אימייל" aria-label="טלפון נייד או אימייל">
