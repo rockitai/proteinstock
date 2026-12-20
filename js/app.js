@@ -325,10 +325,10 @@ function layout(active){
 
   const nav=document.getElementById('nav'), burger=document.getElementById('burger');
   burger.onclick=()=>{const o=nav.classList.toggle('open');burger.setAttribute('aria-expanded',o);};
-  nav.addEventListener('click',e=>{ if(e.target.closest('a')&&innerWidth<=900) nav.classList.remove('open'); });
+  nav.addEventListener('click',e=>{ if(e.target.closest('a')&&innerWidth<=900){nav.classList.remove('open');burger.setAttribute('aria-expanded','false');} });
   document.getElementById('cart-btn').onclick=()=>{ if(active==='cart'||active==='checkout') window.scrollTo({top:0,behavior:'smooth'}); else Cart.open(); };
   document.getElementById('d-close').onclick=document.getElementById('overlay').onclick=()=>Cart.close();
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){Cart.close();nav.classList.remove('open');} });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){Cart.close(); if(nav.classList.contains('open')){nav.classList.remove('open');burger.setAttribute('aria-expanded','false');burger.focus();}} });
   document.addEventListener('click',e=>{
     if(nav.classList.contains('open')&&!e.target.closest('#nav,#burger')){nav.classList.remove('open');burger.setAttribute('aria-expanded','false');}
     const a=e.target.closest('[data-add]'); if(a){ Cart.add(a.dataset.add); return; }
