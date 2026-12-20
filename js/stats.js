@@ -1,6 +1,6 @@
 /* Protein Stock — the store's own visit statistics (admin → "נתוני כניסות"). No cookies and no personal data:
    an anonymous random visitor id in localStorage, the page path (never the query string), where the visit came from
-   (referrer host, utm_source/medium/campaign, and only WHICH ad click id was present, never its value), clicks for the
+   (referrer host, utm_source/medium/campaign/content, and only WHICH ad click id was present, never its value), clicks for the
    heatmap (position + the button/link text, never what was typed), scroll depth, time on page, and the store events
    (product view, add to cart, checkout, purchase, search, WhatsApp/phone click). Sent to /api/s, kept 90 days.
    Loaded by js/app.js on storefront pages; never on /admin, inside the admin's preview frame, or on a device where an admin signed in. */
@@ -40,7 +40,7 @@
   };
 
   /* the page view (with the visit's source; the server keeps only the first page view's source per visit) */
-  send([{ t: 'pv', r: fresh ? ref : undefined, us: cut(qs.get('utm_source'), 60), um: cut(qs.get('utm_medium'), 60), uc: cut(qs.get('utm_campaign'), 80),
+  send([{ t: 'pv', r: fresh ? ref : undefined, us: cut(qs.get('utm_source'), 60), um: cut(qs.get('utm_medium'), 60), uc: cut([qs.get('utm_campaign'), qs.get('utm_content')].filter(Boolean).join(' / '), 80),   // utm_content (which ad) rides along with the campaign
     c: click, w: innerWidth, n: ss.n, pid: cut(pid, 40) }]);
 
   /* clicks for the heatmap: x as a share of the page width, y in pixels from the top, and the clicked element's label */
