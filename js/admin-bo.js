@@ -1071,6 +1071,37 @@ async function boLeads() {
 
 /* ---------- settings: Store API keys (create with chosen permissions, see once, revoke) ---------- */
 const API_SCOPES = [['orders:read', 'קריאת הזמנות'], ['orders:write', 'עדכון מספר משלוח וסטטוס משלוח'], ['products:read', 'קריאת מוצרים ומלאי'], ['stock:write', 'עדכון מלאי']];
+/* ---------- settings: ActiveTrail – customers who tick the marketing box at checkout join the newsletter group (21.12.2026) ---------- */
+async function boActiveTrailCard(host) {
+  if (!window.PSDB) return;
+  const sec = document.createElement('div'); sec.className = 'card bo-at'; sec.style.marginTop = '16px';
+  host.appendChild(sec);
+  const ERR = { bad_key_format: 'המפתח לא תקין (לפחות 16 תווים, בלי רווחים).', bad_group_format: 'מספר הקבוצה צריך להכיל ספרות בלבד.', unauthorized: 'אין הרשאה.' };
+  const TEST = { not_configured: 'חסר מפתח או מספר קבוצה.', bad_key: 'ActiveTrail דחה את המפתח. בדקו שהעתקתם אותו במלואו ושהוא פעיל.', bad_group: 'המפתח תקין, אבל הקבוצה לא נמצאה. בדקו את מספר הקבוצה.' };
+  const call = async body => {
+    const { data, error } = await sb.functions.invoke('activetrail', { body });
+    if (data && !data.error) return data;
+    let d = data; if (!d && error && error.context) { try { d = await error.context.json(); } catch (x) { /* ignore */ } }
+    toast(ERR[d && d.error] || 'הפעולה נכשלה'); return null;
+  };
+  const paint = d => {
+    const t = d.test;
+    const st = t ? (t.ok ? `<span class="bo-acc on">מחובר${t.group_name ? ' · קבוצה: ' + esc(t.group_name) : ''}</span>` : `<span class="bo-acc bad">${esc(TEST[t.error] || 'החיבור נכשל')}</span>`) : (d.configured ? '<span class="bo-acc on">מוגדר</span>' : '<span class="bo-acc bad">לא מוגדר</span>');
+    sec.innerHTML = `<h2 style="font-size:1.05rem;margin-bottom:6px">ActiveTrail – הרשמה לניוזלטר מהקופה</h2>
+      <p class="who" style="margin:0 0 10px">לקוח שמסמן בקופה "אני מאשר/ת לקבל תכנים שיווקיים" נכנס אוטומטית לקבוצה הזו ב-ActiveTrail, עם המייל והטלפון שלו. מפתח API יוצרים ב-ActiveTrail תחת אינטגרציות ← מפתחות API.</p>
+      <p style="margin:0 0 10px">${st}</p>
+      <div class="field" style="max-width:620px"><label>מפתח API</label><div class="bo-secret">${d.has_key ? `<code dir="ltr">••••••••${esc(d.key_end)}</code>` : '<span class="mute">אין מפתח</span>'}</div>
+        <div class="bo-secret" style="margin-top:8px"><input type="password" id="at-key" dir="ltr" autocomplete="off" placeholder="הדביקו כאן את המפתח מ-ActiveTrail" aria-label="מפתח API של ActiveTrail" style="flex:1 1 240px;min-width:0;height:36px;border:1px solid var(--border,#d9dee5);border-radius:8px;padding:0 10px;font:inherit"></div></div>
+      <div class="field" style="max-width:240px;margin-top:10px"><label for="at-group">מספר הקבוצה</label><input type="text" id="at-group" dir="ltr" inputmode="numeric" value="${esc(d.group_id || '566524')}"></div>
+      ${d.from_env ? '<p class="who" style="margin:8px 0 0">שימו לב: מוגדר גם מפתח בשרת (Vercel), והוא זה שבשימוש.</p>' : ''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="at-save">שמירה ובדיקת חיבור</button><button class="btn" id="at-test">בדיקת חיבור</button></div>`;
+    sec.querySelector('#at-save').onclick = async e => { e.target.disabled = true; const r = await call({ action: 'save', key: sec.querySelector('#at-key').value.trim(), group_id: sec.querySelector('#at-group').value.trim() }); e.target.disabled = false; if (r) { paint(r); toast(r.test && r.test.ok ? 'נשמר והחיבור תקין' : 'נשמר'); } };
+    sec.querySelector('#at-test').onclick = async e => { e.target.disabled = true; const r = await call({ action: 'test' }); e.target.disabled = false; if (r) paint(r); };
+  };
+  sec.innerHTML = '<p class="who">טוען…</p>';
+  const d = await call({ action: 'get' }); if (d) paint(d); else sec.innerHTML = '<p class="who">לא ניתן לטעון את הגדרות ActiveTrail כרגע.</p>';
+}
+
 async function boApiKeysCard(host) {
   if (!window.PSDB) return;   // works on both: Supabase (legacy) and the server database (/api/rpc ps_api_key_*)
   const sec = document.createElement('div'); sec.className = 'card bo-keys'; sec.style.marginTop = '16px';

@@ -6,6 +6,7 @@
 //   /api/dns-admin       DNS records of proteinstock.co.il (Cloudflare)          env CLOUDFLARE_API_TOKEN
 //   /api/v1/...          store API for external systems (API keys)
 //   /api/s               the store's own visit statistics from js/stats.js (api/_lib/stats.js)
+//   /api/activetrail     admin: the ActiveTrail token + group for checkout newsletter sign-ups (get / save / test; the token is never sent back)
 //   /api/reviews         product reviews with stars: list / summary (public), submit (customer who bought it), moderate (admin)
 // Until DATABASE_URL is set, /api/rpc and /api/v1 pass the request on to the old Supabase project, so the shop keeps working during the move.
 import { q, one, db, isLive } from './_lib/db.js';
@@ -18,6 +19,7 @@ import { collect } from './_lib/stats.js';
 import { reviews, markDelivered } from './_lib/reviews.js';
 import { neonUsage } from './_lib/neon-usage.js';
 import { FULFILL, OPENED_SQL, ensureFulfill } from './_lib/fulfillment.js';
+import { atConfig, atSave, atTest } from './_lib/activetrail.js';
 
 const SB = { url: 'https://yplzliqpohqehypllxdq.supabase.co', key: 'sb_publishable_Gcr_7r00CovbMZj-tJin8g_Jp8B1JcB' };   // public key only
 // Which function and arguments: from the address itself (/api/rpc/<name>, /api/v1/<path>), or from the rewrite's ?fn=&name=&path=.
@@ -25,7 +27,7 @@ function route(req) {
   const u = new URL(req.url, 'http://x'), qy = req.query || {};
   const get = (k) => (qy[k] != null ? (Array.isArray(qy[k]) ? qy[k].join('/') : String(qy[k])) : u.searchParams.get(k));
   const r = { fn: get('fn'), name: get('name'), path: get('path') || '', sp: u.searchParams };
-  const m = u.pathname.match(/^\/api\/(?:rpc\/([a-z_]+)|(order-webhook|passkey|dns-admin|s|reviews|neon-usage)|v1(?:\/(.*))?)\/?$/);
+  const m = u.pathname.match(/^\/api\/(?:rpc\/([a-z_]+)|(order-webhook|passkey|dns-admin|s|reviews|neon-usage|activetrail)|v1(?:\/(.*))?)\/?$/);
   if (m) { if (m[1]) { r.fn = 'rpc'; r.name = m[1]; } else if (m[2]) r.fn = m[2]; else { r.fn = 'store'; r.path = m[3] || ''; } }
   return r;
 }
@@ -441,7 +443,25 @@ async function store(req, res) {
   return err(res, 404, 'not_found', 'Unknown endpoint. GET / lists the endpoints.');
 }
 
-const ROUTES = { rpc, 'order-webhook': orderWebhook, passkey, 'dns-admin': dnsAdmin, store, s: collect, reviews, 'neon-usage': neonUsage };
+async function activetrail(req, res) {
+  const email = await adminEmail(req);
+  if (!email) return json(res, { error: 'unauthorized' }, 401);
+  const b = await readJson(req, 20000);
+  if (b.action === 'save') {
+    const key = typeof b.key === 'string' ? b.key.trim() : '';
+    const gid = b.group_id != null ? String(b.group_id).trim() : '';
+    if (key && (key.length < 16 || /\s/.test(key) || key.length > 400)) return json(res, { error: 'bad_key_format' }, 400);
+    if (gid && !/^\d{1,12}$/.test(gid)) return json(res, { error: 'bad_group_format' }, 400);
+    await atSave({ key, group_id: gid });
+    await q(`insert into admin_log (admin_email, kind, detail) values ($1, 'change', $2::jsonb)`, [email, JSON.stringify({ activetrail: { key_changed: !!key, group_id: gid || undefined } })]);
+  }
+  const c = await atConfig();
+  const state = { configured: !!(c.key && c.group), has_key: !!c.key, key_end: c.key ? c.key.slice(-4) : '', group_id: c.group, from_env: c.fromEnv };
+  if (b.action === 'test' || b.action === 'save') state.test = await atTest();
+  return json(res, state);
+}
+
+const ROUTES = { rpc, 'order-webhook': orderWebhook, passkey, 'dns-admin': dnsAdmin, store, s: collect, reviews, 'neon-usage': neonUsage, activetrail };
 export default async function handler(req, res) {
   const fn = ROUTES[route(req).fn];
   if (!fn) return json(res, { error: 'not_found' }, 404);

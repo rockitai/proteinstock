@@ -127,7 +127,7 @@ textarea:focus{outline:2px solid var(--blue);outline-offset:2px}
 <script src="js/db-client.js"></script>
 <script src="js/admin-products.js"></script>
 <script src="js/admin-coupons.js"></script>
-<script src="js/admin-bo.js?v=20261221a"></script>
+<script src="js/admin-bo.js?v=20261221b"></script>
 <script src="js/admin-stats.js"></script>
 <script src="js/admin-passkey.js"></script>
 <script src="js/admin-alerts.js"></script>
@@ -432,6 +432,7 @@ async function settings() {
   if (window.ALERTS) ALERTS.settingsCard(pane());
   boAdminsCard(pane());
   boWebhookCard(pane());
+  boActiveTrailCard(pane());
   boApiKeysCard(pane());
   if (window.PK) PK.settingsCard(pane());
   document.getElementById('pp-save').onclick = async e => {

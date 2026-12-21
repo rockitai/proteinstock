@@ -3107,6 +3107,10 @@
       "destination": "/api/ops?fn=neon-usage"
     },
     {
+      "source": "/api/activetrail",
+      "destination": "/api/ops?fn=activetrail"
+    },
+    {
       "source": "/product-feed.xml",
       "destination": "/api/product-feed"
     },
