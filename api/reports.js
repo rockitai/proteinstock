@@ -53,7 +53,7 @@ const whereOf = (w) => (w.length ? ' where ' + w.join(' and ') : '');
 
 const ORDER_COLS = `o.id, o.number, o.status, o.customer_name, o.phone, o.email, o.address, o.delivery, o.notes,
   o.subtotal, o.discount, o.coupon_code, o.shipping, o.total, o.currency, o.payment_provider, o.payment_ref, o.paid_at, o.created_at,
-  o.fulfillment, o.tracking_number, o.source, o.shipping_method, to_jsonb(o)->>'ref_src' ref_src`;   // ref_src: where the customer came from (added 20.12.2026)
+  o.fulfillment, o.tracking_number, o.source, o.shipping_method, to_jsonb(o)->>'ref_src' ref_src, to_jsonb(o)->>'marketing_consent' marketing_consent`;   // ref_src: where the customer came from (added 20.12.2026)
 // up to 4 product images per order, for the thumbnails in order lists
 const THUMBS = `(select coalesce(json_agg(x.image), '[]') from (select p.image from order_items i join products p on p.id = i.product_id where i.order_id = o.id and p.image is not null order by i.id limit 4) x) thumbs`;
 const SORTS = { created_at: 'o.created_at', total: 'o.total', number: 'o.number', customer_name: 'o.customer_name', paid_at: 'o.paid_at', discount: 'o.discount' };

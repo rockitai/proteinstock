@@ -7,11 +7,15 @@ import { json, readJson, handler, clientIp, origin } from './_lib/http.js';
 import { sha256 } from './_lib/auth.js';
 import { getProvider, webhookUrl, paymentKeysPresent } from './_lib/payplus.js';
 import { priceCoupon, normCode } from './_lib/coupons.js';
+import { subscribeCheckout } from './_lib/activetrail.js';
 
 // Where the customer came from (ad / campaign / site), sent by checkout from js/stats.js's last-touch record.
 // The column is newer than the table (20.12.2026): added once, the first time an order is stored.
 let refCol;
 const ensureRefCol = () => refCol || (refCol = q('alter table orders add column if not exists ref_src text').catch((e) => { refCol = null; throw e; }));
+// Marketing consent ticked at checkout (21.12.2026): kept on the order (when it was given) and the customer goes to the ActiveTrail newsletter group.
+let mktCol;
+const ensureMktCol = () => mktCol || (mktCol = q('alter table orders add column if not exists marketing_consent timestamptz').catch((e) => { mktCol = null; throw e; }));
 
 const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const cents = (n) => Math.round(Number(n) * 100);
@@ -56,6 +60,7 @@ export default handler(['POST'], async (req, res) => {
   const address = pickup ? 'איסוף עצמי' : clean(body.address, 220);
   const notes = clean(body.notes, 500);
   const refSrc = clean(body.ref_src, 200) || null;
+  const marketing = body.marketing === true;
   // חשבונית על שם חברה (לא חובה): שם + ח.פ/ע.מ של 9 ספרות — עובר ל-PayPlus
   const invVat = typeof body.invoice_vat_id === 'string' && /^\d{9}$/.test(body.invoice_vat_id) ? body.invoice_vat_id : null;
   const invCompany = invVat ? clean(body.invoice_company, 80) : null;
@@ -126,6 +131,7 @@ export default handler(['POST'], async (req, res) => {
 
   // stock reservation + order + items in one transaction: all or nothing
   if (refSrc) await ensureRefCol().catch((e) => console.error('ref_src column', e.message));
+  if (marketing) await ensureMktCol().catch((e) => console.error('marketing_consent column', e.message));
   let order;
   try {
     order = await tx(async (sql) => {
@@ -145,6 +151,7 @@ export default handler(['POST'], async (req, res) => {
         }
       }
       if (!o) throw new Error('order_number_collision');
+      if (marketing && mktCol) { await sql('savepoint mk'); try { await sql('update orders set marketing_consent = now() where id = $1', [o.id]); } catch (e) { await sql('rollback to savepoint mk'); } }
       if (refSrc && refCol) { await sql('savepoint rs'); try { await sql('update orders set ref_src = $1 where id = $2', [refSrc, o.id]); } catch (e) { await sql('rollback to savepoint rs'); } }
       for (const l of lines) {
         await sql('insert into order_items (order_id, product_id, title, unit_price, qty, line_total) values ($1,$2,$3,$4,$5,$6)',
@@ -158,6 +165,9 @@ export default handler(['POST'], async (req, res) => {
     if (e.unavailable) return json(res, { error: 'unavailable', ids: e.unavailable }, 409);
     throw e;
   }
+
+  // newsletter: never holds up or fails the order
+  if (marketing) { try { const r = await subscribeCheckout({ name, email, phone }); if (r.error) console.error('activetrail', order.number, r.error); } catch (e) { console.error('activetrail', order.number, e.message); } }
 
   // payment (optional; used only when enabled in the admin)
   let paymentUrl = null;

@@ -98,7 +98,10 @@ const boSrc = o => o.source === 'zappy' ? '<span class="bo-src" title="הזמנ�
 /* where the customer came from (saved by checkout since 20.12.2026): utm source / medium / campaign / ad, or the site / ad click */
 const BO_AD_KIND = { color: 'מעוצב', white: 'לבן' };
 const BO_AD_NAME = { win240: 'WIN 240', bpdub: 'WIN דובאי 365', bpmoo: 'Dinky 140', bpwsm: 'Warrior/סניקרס/מארס 240', bpapp: 'Applied 210' };   // pair-deal ads, Dec 2026
-function boRef(o) {
+/* the customer ticked the marketing box at checkout (21.12.2026) and was sent to the ActiveTrail newsletter */
+const boMkt = o => o.marketing_consent ? `<span class="bo-ref" title="אישר/ה קבלת דיוור במייל, SMS ווואטסאפ בקופה">📬 אישר דיוור</span>` : '';
+function boRef(o) { return boRef1(o) + boMkt(o); }
+function boRef1(o) {
   if (!o.ref_src) return '';
   const [main, when] = String(o.ref_src).split(' · ');
   const p = main.split(' / ');

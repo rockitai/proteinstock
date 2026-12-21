@@ -85,3 +85,7 @@
 .ck-submit:hover:not(:disabled){background:var(--pink-d);transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--pop-ink)}
 .ck-submit:disabled{background:#d9d4dd;color:#6d6874;box-shadow:none}
 .ck-main,#main:has(.ct){overflow-x:clip}
+
+/* marketing consent at checkout (21.12.2026): optional, unchecked by default, quieter than the terms box */
+.ck-terms.ck-mkt{background:#f6f4f9;font-size:.82rem;margin-top:8px;align-items:flex-start}
+.ck-terms.ck-mkt input{margin-top:2px}
