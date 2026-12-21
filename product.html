@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261221a">
 <link rel="stylesheet" href="css/pop.css?v=37">
-<link rel="stylesheet" href="css/bundles.css?v=8">
+<link rel="stylesheet" href="css/bundles.css?v=9">
 </head>
 <body>
 <main id="main"><div class="wrap" id="pp"></div>
@@ -70,9 +70,36 @@ function pairHtml(p){
   const items=bundleSlots(p.id)[0].items;
   return `<div class="bnd bnd-pair" id="bnd"><div class="bnd-step" data-pair><h3 class="bnd-h"><i data-n>0/2</i>בחרו 2 מארזים מהתמונות<small>אפשר לבחור פעמיים את אותו מארז</small></h3>
     <div class="bnd-picks" data-picks></div>
-    <div class="bnd-list" aria-label="בחרו 2 מארזים">${items.map(x=>{const u=parseSpecs(x).unit;return `<button type="button" class="bnd-o" aria-pressed="false" data-id="${x.id}" ${x.out?'disabled':''}><img src="${esc(bndImg(x))}" alt="" loading="lazy" width="88" height="88"><em class="bnd-k" aria-hidden="true"></em><b>${esc(bndLabel(x))}</b><span>${x.out?'אזל מהמלאי':(u?u+" יח' · ":'')+'שווי '+money(x.price)}</span></button>`}).join('')}</div></div>
+    <div class="bnd-list" aria-label="בחרו 2 מארזים">${items.map(x=>{const u=parseSpecs(x).unit;const o=`<button type="button" class="bnd-o" aria-pressed="false" data-id="${x.id}" ${x.out?'disabled':''}><img src="${esc(bndImg(x))}" alt="" loading="lazy" width="88" height="88"><em class="bnd-k" aria-hidden="true"></em><b>${esc(bndLabel(x))}</b><span>${x.out?'אזל מהמלאי':(u?u+" יח' · ":'')+'שווי '+money(x.price)}</span></button>`;const nb=nutOf(x)?`<button type="button" class="bnd-nut" data-nut="${x.id}" aria-haspopup="dialog">ערכים תזונתיים</button>`:'';return `<div class="bnd-c">${o}${nb}</div>`}).join('')}</div></div>
   <div class="bnd-sum" id="bnd-sum" aria-live="polite"></div></div>`;
 }
+/* "ערכים תזונתיים" under each pack (owner 21.12.2026, a customer asked): the pack's table in a pop-up, the picks stay as they are */
+function nutOf(x){
+  const i=infoOf(x.id);
+  if(i&&i.n&&NUT_ROWS.some(r=>i.n[r[0]]!=null)) return {per:(i.per||'').replace(/^ל/,'').replace(/[()]/g,''), rows:NUT_ROWS.filter(r=>i.n[r[0]]!=null).map(r=>[r[1],i.n[r[0]]+' '+r[2]]), contains:i.contains, may:i.may};
+  const d=String(x.desc||'');   // products whose values live only in their description (e.g. WIN, some Warrior Crunch): the "ערכים תזונתיים" list, else the key-figure bullets
+  const m=d.match(/ערכים תזונתיים\s*([^\n:]*):\s*\n((?:[ \t]*•[^\n]*\n?)+)/);
+  if(m) return {per:m[1].replace(/^ל/,'').replace(/[()]/g,'').trim(), rows:m[2].split('\n').map(l=>l.replace(/^\s*•\s*/,'').trim()).filter(Boolean).map(l=>{const k=l.indexOf(':');return k>0?[l.slice(0,k).trim(),l.slice(k+1).trim()]:['',l];})};
+  const li=d.split('\n').map(l=>l.trim()).filter(l=>/^•/.test(l)&&/קלורי|גרם (?:חלבון|שומן|סוכר|פחמימ)|סוכר|חלבון/.test(l)).map(l=>['',l.replace(/^•\s*/,'')]);
+  return li.length>=2?{per:'', rows:li, key:true}:null;
+}
+function nutOpen(id){
+  const x=byId(id), i=x&&nutOf(x); if(!i) return;
+  let d=document.getElementById('nut-dlg');
+  if(!d){ d=document.createElement('dialog'); d.id='nut-dlg'; d.className='nut-dlg'; d.setAttribute('aria-labelledby','nut-t'); document.body.appendChild(d);
+    d.addEventListener('click',e=>{ if(e.target===d||e.target.closest('[data-close]')) d.close(); }); }
+  const rows=i.rows.map(r=>r[0]?`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`:`<tr><td colspan="2">${esc(r[1])}</td></tr>`).join('');
+  d.innerHTML=`<div class="nut-in"><button type="button" class="nut-x" data-close aria-label="סגירה">✕</button>
+    <div class="nut-hd"><img src="${esc(bndImg(x))}" alt="" width="56" height="56"><div><h3 id="nut-t">${i.key?'ערכים תזונתיים עיקריים':'ערכים תזונתיים'}</h3><p>${esc(bndLabel(x))}${i.per?' · למנה – '+esc(i.per):''}</p></div></div>
+    <table class="spec-t"><tbody>${rows}</tbody></table>
+    ${i.contains&&i.contains.length?`<p class="nut-al"><b>מכיל:</b> ${i.contains.join(', ')}${i.may&&i.may.length?` · <b>עלול להכיל:</b> ${i.may.join(', ')}`:''}</p>`:''}
+    <p class="nut-more"><a href="${esc(purl(x.id))}" target="_blank" rel="noopener">לכל פרטי המוצר (בלשונית חדשה)</a></p>
+    <button type="button" class="nut-ok" data-close>חזרה לבחירת המארזים</button></div>`;
+  const vw=document.documentElement.clientWidth, w=Math.min(420,vw-24);   // sized to the visible width, so a wide header on some phones cannot push it off the screen
+  d.style.cssText=`width:${w}px;right:${Math.round((vw-w)/2)}px;left:auto;margin:auto 0`;   // right-anchored: an RTL page lines up from the right
+  if(d.showModal) d.showModal(); else d.setAttribute('open','');
+}
+
 function pairInit(p){
   const box=document.getElementById('bnd'), items=bundleSlots(p.id)[0].items, picks=[];
   { const hd=document.querySelector('header'), bar=box.querySelector('[data-picks]'); const top=()=>{ bar.style.top=(hd&&getComputedStyle(hd).position==='sticky'?hd.offsetHeight:0)+'px'; }; top(); addEventListener('resize',top); }   // the picks bar stays in view while scrolling the long list
@@ -91,6 +118,7 @@ function pairInit(p){
   };
   box.onclick=e=>{
     const rm=e.target.closest('[data-rm]'); if(rm){ picks.splice(Number(rm.dataset.rm),1); draw(); return; }
+    const nu=e.target.closest('[data-nut]'); if(nu){ nutOpen(nu.dataset.nut); return; }   // opens the table only: the picks are not touched
     const o=e.target.closest('.bnd-o'); if(!o||o.disabled) return;
     if(picks.length<2) picks.push(o.dataset.id); else picks[1]=o.dataset.id;   // both chosen: a new tap replaces pack 2/2
     draw();

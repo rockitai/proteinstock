@@ -58,3 +58,21 @@
 @media (max-width:520px){.bnd-pk{gap:5px;padding:4px 6px;font-size:.74rem}.bnd-pk img{width:30px;height:30px}.bnd-pk button{width:24px;height:24px}
 .bnd-pk>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.bnd-pair .bnd-h{font-size:.98rem}}
 @media (max-width:520px){.bnd-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* "ערכים תזונתיים" under each pack of a pair deal + its pop-up (21.12.2026) */
+.bnd-c{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bnd-c .bnd-o{flex:1}
+.bnd-nut{font:inherit;font-size:.7rem;font-weight:700;color:#16121f;background:#fff;border:1.5px solid #16121f;border-radius:99px;padding:3px 6px;cursor:pointer;line-height:1.2}
+.bnd-nut:hover,.bnd-nut:focus-visible{background:#ffe14d}
+.nut-dlg{border:3px solid #16121f;border-radius:18px;padding:0;box-sizing:border-box;max-width:420px;width:calc(100% - 24px);margin:auto;box-shadow:6px 6px 0 #16121f;direction:rtl}
+.nut-dlg::backdrop{background:rgba(22,18,31,.55)}
+.nut-in{position:relative;padding:18px 18px 16px;max-height:85vh;overflow:auto}
+.nut-x{position:absolute;top:10px;inset-inline-end:10px;width:32px;height:32px;border-radius:50%;border:2px solid #16121f;background:#fff;font-weight:900;cursor:pointer}
+.nut-hd{display:flex;gap:12px;align-items:center;margin:0 0 12px;padding-inline-end:36px}
+.nut-hd img{width:56px;height:56px;object-fit:contain;flex:none}
+.nut-hd h3{margin:0;font-size:1.05rem}
+.nut-hd p{margin:2px 0 0;font-size:.82rem;color:#6b6478}
+.nut-dlg .spec-t{width:100%}
+.nut-al{font-size:.82rem;margin:10px 0 0}
+.nut-ok{display:block;width:100%;margin-top:14px;font:inherit;font-weight:800;padding:10px;border-radius:12px;border:2px solid #16121f;background:var(--pink,#ff2d87);color:#fff;cursor:pointer;box-shadow:3px 3px 0 #16121f}
+.nut-more{font-size:.8rem;margin:10px 0 0}.nut-more a{color:#16121f;text-decoration:underline}
