@@ -1190,3 +1190,7 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .prate b{color:var(--ink);font-weight:700}
 .pr-st::before{content:"★★★★★";letter-spacing:1px;background:linear-gradient(to left,#ffb400 calc(var(--v) / 5 * 100%),#d6dde4 0);-webkit-background-clip:text;background-clip:text;color:transparent}
 
+
+/* the "מארזים ומבצעים" tab in the menu stands out: pink, bold, a yellow star on each side (owner 21.12.2026) */
+.nav .menu a.nav-deal,.nav a.nav-deal{color:#ff2d87;font-weight:900}
+.nav a.nav-deal span{color:#ffb800}
