@@ -17,9 +17,12 @@ const hd = (u) => { const n = String(u || '').split('/').pop(); if (/^\/?img\/p\
 // Designed pictures for Google/Meta (tools/feed-images.py): the shop's cutout on its flavour background, flattened to one JPG.
 // A product that has one sends it as image_link and its plain photo becomes the first additional_image_link;
 // a product without one keeps its photo as before.
+// Pair deals (owner 21.12.2026): a clean picture for Google Shopping – the packs only, on white, no text (the site keeps its designed banners).
+// Kept apart from FEED_IMG because tools/feed-images.py rewrites that list and its folder.
+const PAIR_IMG = { bpwsm: 'img/p/feed-pairs/bpwsm.jpg?v=1', bpmoo: 'img/p/feed-pairs/bpmoo.jpg?v=1', bpapp: 'img/p/feed-pairs/bpapp.jpg?v=1', bpdub: 'img/p/feed-pairs/bpdub.jpg?v=1' };
 const feedImages = (p) => {
   const photos = [p.image, ...(Array.isArray(p.images) ? p.images : []).filter((u) => u && u !== p.image)].filter(Boolean).map((u) => abs(hd(u)));
-  const main = FEED_IMG[p.id] ? abs(FEED_IMG[p.id]) : photos.shift() || '';
+  const main = PAIR_IMG[p.id] ? abs(PAIR_IMG[p.id]) : FEED_IMG[p.id] ? abs(FEED_IMG[p.id]) : photos.shift() || '';
   return { main, extra: photos.slice(0, 10) };
 };
 const money = (n) => Number(n).toFixed(2) + ' ILS';
