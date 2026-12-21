@@ -12,7 +12,7 @@ export const cfg = async (key) => (await one('select value from integrations whe
 function packChoices(notes) {
   const m = String(notes || '').match(/הרכב מארז — ([^\n]+)/);
   if (!m) return [];
-  return m[1].split(' | ').map((p) => { const i = p.indexOf(': '); return { name: p.slice(0, i).replace(/ ×\d+$/, '').trim(), choice: p.slice(i + 2).trim() }; }).filter((x) => x.name && x.choice);
+  return m[1].split(' | ').map((p) => { const i = p.indexOf(': '); const head = p.slice(0, i), q = head.match(/ ×(\d+)$/); return { name: head.replace(/ ×\d+$/, '').trim(), q: q ? Number(q[1]) : 1, choice: p.slice(i + 2).trim() }; }).filter((x) => x.name && x.choice);
 }
 
 export async function orderPayload(where, test = false) {
@@ -35,8 +35,12 @@ export async function orderPayload(where, test = false) {
     ...(notes ? { notes: notes.slice(0, 2000) } : {}),
     items: items.map((i) => {
       const sku = String(i.sku ?? i.product_id).replace(/^0+(?=\d)/, '');   // the stock system lists US barcodes without the leading 0
-      const pack = packs.find((p) => String(i.title || '').startsWith(p.name));
-      return { sku, name: i.title, quantity: i.qty, price: money(i.unit_price), ...(pack ? { options: pack.choice } : {}) };
+      // one line can carry several packs of the same deal with different picks (e.g. 2 pairs): send every one, numbered
+      const mine = packs.filter((p) => String(i.title || '').startsWith(p.name));
+      const options = mine.length > 1
+        ? mine.map((p, k) => `${/מארז 2/.test(p.choice) ? 'זוג' : 'מארז'} ${k + 1}${p.q > 1 ? ' ×' + p.q : ''}: ${p.choice}`).join(' || ')
+        : mine[0]?.choice;
+      return { sku, name: i.title, quantity: i.qty, price: money(i.unit_price), ...(options ? { options } : {}) };
     }),
     // extra fields for the store's own records (ignored by the stock system)
     created_at: o.created_at, paid_at: o.paid_at, coupon_code: o.coupon_code, discount: money(o.discount),

@@ -18,21 +18,27 @@ const boWhen = d => d ? new Date(d).toLocaleString('he-IL', { timeZone: BO_TZ, d
    and from 17.12.2026 also "מזהי מארז — <name> ×<q>: id,id"): each pack is shown with its picture under its product line,
    and only the customer's own words stay in the notes box */
 function boPacks(o) {
-  const line = re => { const m = String(o.notes || '').match(re); return m ? m[1].split(' | ').map(s => s.match(/^(.*) ×(\d+): ([\s\S]*)$/)).filter(Boolean).map(k => ({ name: k[1].trim(), val: k[3].trim() })) : []; };
+  const line = re => { const m = String(o.notes || '').match(re); return m ? m[1].split(' | ').map(s => s.match(/^(.*) ×(\d+): ([\s\S]*)$/)).filter(Boolean).map(k => ({ name: k[1].trim(), q: Number(k[2]) || 1, val: k[3].trim() })) : []; };
   const packs = line(/הרכב מארז — ([^\n]+)/), ids = line(/מזהי מארז — ([^\n]+)/);
   const items = o.order_items || [];
-  const hit = (l, i) => l.find(p => p.name && String(i.title || '').startsWith(p.name));
-  const of = i => { const p = hit(packs, i); return p ? p.val : ''; };
-  const idsOf = i => { const p = hit(ids, i); return p ? p.val.split(',').map(x => x.trim()).filter(Boolean) : []; };
+  /* one order line can hold several packs of the same deal with different picks (2 pairs, each its own choice): keep every one */
+  const hits = (l, i) => l.filter(p => p.name && String(i.title || '').startsWith(p.name));
+  const groups = i => hits(packs, i).map(p => ({ q: p.q, val: p.val }));
+  const of = i => groups(i).map(g => g.val).join(' · ');
+  const idsOf = i => hits(ids, i).flatMap(p => p.val.split(',').map(x => x.trim()).filter(Boolean));
+  const text = i => { const g = groups(i); return g.length > 1 ? g.map((x, k) => `${x.val.includes('מארז 2') ? 'זוג' : 'מארז'} ${k + 1}${x.q > 1 ? ' ×' + x.q : ''}: ${x.val}`).join(' || ') : of(i); };
   const all = packs.length && packs.every(p => items.some(i => String(i.title || '').startsWith(p.name)));
   let notes = String(o.notes || '').replace(/\n?מזהי מארז — [^\n]+/, '');
   if (all) notes = notes.replace(/הרכב מארז — [^\n]+\n?/, '');
-  return { of, idsOf, notes: notes.trim() };
+  return { of, groups, idsOf, text, notes: notes.trim() };
 }
 const boPackBox = (i, pk) => {
-  const c = pk.of(i); if (!c) return '';
-  return `<div class="bo-pack" data-item="${esc(i.product_id)}" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff7d6;border:1px solid #f2d36b;font-size:14px;line-height:1.5"><b>הרכב המארז:</b>
-    ${c.split(' · ').map((x, k) => `<div class="bo-pk" data-k="${k}" style="display:flex;align-items:center;gap:10px;margin-top:6px"><span class="bo-pk-img" style="flex:0 0 64px;width:64px;height:64px;border-radius:8px;background:#fff;display:inline-flex;align-items:center;justify-content:center;overflow:hidden"></span><span>${esc(x)}</span></div>`).join('')}</div>`;
+  const gs = pk.groups(i); if (!gs.length) return '';
+  let k = 0;
+  const row = x => `<div class="bo-pk" data-k="${k++}" style="display:flex;align-items:center;gap:10px;margin-top:6px"><span class="bo-pk-img" style="flex:0 0 64px;width:64px;height:64px;border-radius:8px;background:#fff;display:inline-flex;align-items:center;justify-content:center;overflow:hidden"></span><span>${esc(x)}</span></div>`;
+  const many = gs.length > 1;
+  return `<div class="bo-pack" data-item="${esc(i.product_id)}" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff7d6;border:1px solid #f2d36b;font-size:14px;line-height:1.5"><b>${many ? `הרכב המארזים (${gs.length} הרכבים שונים):` : 'הרכב המארז:'}</b>
+    ${gs.map((g, n) => `${many ? `<div style="margin-top:${n ? 10 : 6}px;font-weight:700;border-top:${n ? '1px dashed #e6c34a' : '0'};padding-top:${n ? 8 : 0}px">${g.val.includes('מארז 2') ? 'זוג' : 'מארז'} ${n + 1}${g.q > 1 ? ' × ' + g.q : ''}</div>` : ''}${g.val.split(' · ').map(row).join('')}`).join('')}</div>`;
 };
 /* label → product id of every bundle choice, read from the live product page (same code that wrote the label) */
 let BO_PACKMAP = null;
@@ -922,7 +928,7 @@ async function boExportOrders(params) {
   boCsv(`orders-${params.from || ''}_${params.to || ''}.csv`,
     ['מספר הזמנה', 'מקור', 'תאריך', 'סטטוס', 'סטטוס משלוח', 'מספר מעקב', 'לקוח', 'טלפון', 'אימייל', 'משלוח', 'כתובת', 'פריטים', 'סכום ביניים', 'קופון', 'הנחה', 'דמי משלוח', 'סה"כ', 'ספק סליקה', 'מזהה עסקה', 'תאריך תשלום', 'הערות'],
     data.rows.map(o => { const pk = boPacks(o); return [o.number, o.source === 'zappy' ? 'Zappy' : 'האתר', boWhen(o.created_at), STATUS[o.status] || o.status, FUL[o.fulfillment] || '', o.tracking_number || '', o.customer_name, o.phone, o.email || '', o.delivery === 'pickup' ? 'איסוף עצמי' : 'משלוח', o.delivery === 'pickup' ? '' : o.address || '',
-      (o.order_items || []).map(i => `${i.title} ×${i.qty}${pk.of(i) ? ' (' + pk.of(i) + ')' : ''}`).join(' | '), o.subtotal, o.coupon_code || '', o.discount, o.shipping, o.total, o.payment_provider || '', o.payment_ref || '', o.paid_at ? boWhen(o.paid_at) : '', pk.notes]; }));
+      (o.order_items || []).map(i => `${i.title} ×${i.qty}${pk.of(i) ? ' (' + pk.text(i) + ')' : ''}`).join(' | '), o.subtotal, o.coupon_code || '', o.discount, o.shipping, o.total, o.payment_provider || '', o.payment_ref || '', o.paid_at ? boWhen(o.paid_at) : '', pk.notes]; }));
 }
 async function boExportCustomers() {
   toast('מכין קובץ…');
