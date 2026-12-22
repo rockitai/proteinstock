@@ -7,6 +7,7 @@
 //   /api/v1/...          store API for external systems (API keys)
 //   /api/s               the store's own visit statistics from js/stats.js (api/_lib/stats.js)
 //   /api/activetrail     admin: the ActiveTrail token + group for checkout newsletter sign-ups (get / save / test; the token is never sent back)
+//   /api/ads-ingest      advertising numbers from the Google Ads script (x-ads-key) or a signed-in admin (api/_lib/ads.js)
 //   /api/reviews         product reviews with stars: list / summary (public), submit (customer who bought it), moderate (admin)
 // Until DATABASE_URL is set, /api/rpc and /api/v1 pass the request on to the old Supabase project, so the shop keeps working during the move.
 import { q, one, db, isLive } from './_lib/db.js';
@@ -20,6 +21,7 @@ import { reviews, markDelivered } from './_lib/reviews.js';
 import { neonUsage } from './_lib/neon-usage.js';
 import { FULFILL, OPENED_SQL, ensureFulfill } from './_lib/fulfillment.js';
 import { atConfig, atSave, atTest } from './_lib/activetrail.js';
+import { ingest as adsIngest } from './_lib/ads.js';
 
 const SB = { url: 'https://yplzliqpohqehypllxdq.supabase.co', key: 'sb_publishable_Gcr_7r00CovbMZj-tJin8g_Jp8B1JcB' };   // public key only
 // Which function and arguments: from the address itself (/api/rpc/<name>, /api/v1/<path>), or from the rewrite's ?fn=&name=&path=.
@@ -27,7 +29,7 @@ function route(req) {
   const u = new URL(req.url, 'http://x'), qy = req.query || {};
   const get = (k) => (qy[k] != null ? (Array.isArray(qy[k]) ? qy[k].join('/') : String(qy[k])) : u.searchParams.get(k));
   const r = { fn: get('fn'), name: get('name'), path: get('path') || '', sp: u.searchParams };
-  const m = u.pathname.match(/^\/api\/(?:rpc\/([a-z_]+)|(order-webhook|passkey|dns-admin|s|reviews|neon-usage|activetrail)|v1(?:\/(.*))?)\/?$/);
+  const m = u.pathname.match(/^\/api\/(?:rpc\/([a-z_]+)|(order-webhook|passkey|dns-admin|s|reviews|neon-usage|activetrail|ads-ingest)|v1(?:\/(.*))?)\/?$/);
   if (m) { if (m[1]) { r.fn = 'rpc'; r.name = m[1]; } else if (m[2]) r.fn = m[2]; else { r.fn = 'store'; r.path = m[3] || ''; } }
   return r;
 }
@@ -461,7 +463,7 @@ async function activetrail(req, res) {
   return json(res, state);
 }
 
-const ROUTES = { rpc, 'order-webhook': orderWebhook, passkey, 'dns-admin': dnsAdmin, store, s: collect, reviews, 'neon-usage': neonUsage, activetrail };
+const ROUTES = { rpc, 'order-webhook': orderWebhook, passkey, 'dns-admin': dnsAdmin, store, s: collect, reviews, 'neon-usage': neonUsage, activetrail, 'ads-ingest': adsIngest };
 export default async function handler(req, res) {
   const fn = ROUTES[route(req).fn];
   if (!fn) return json(res, { error: 'not_found' }, 404);

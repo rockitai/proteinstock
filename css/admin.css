@@ -623,3 +623,23 @@ button.bo-ab-ord:hover{text-decoration:underline}
 @media (max-width:1200px){.st-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1000px){.st-hmgrid{grid-template-columns:1fr}}
 @media (max-width:520px){.st-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.st-hours{grid-template-columns:34px repeat(24,minmax(0,1fr));font-size:9px}.st-hours .st-hh{visibility:hidden}.st-hours .st-hh:nth-child(6n+2){visibility:visible}.st-ch{grid-template-columns:12px minmax(0,1fr) auto}.st-ch .bo-meter{grid-column:2/-1}.st-ch .st-conv{grid-column:2/-1}}
+
+/* ---------- פרסום (js/admin-ads.js) ---------- */
+.ad-tabs,.ad-nets{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:10px;background:var(--chip)}
+.ad-tabs{margin-bottom:12px}
+.ad-tabs button,.ad-nets button{border:0;background:none;padding:0 12px;min-height:30px;border-radius:8px;cursor:pointer;font:inherit;font-weight:550;color:var(--mute);white-space:nowrap}
+.ad-nets button[aria-pressed=true],.ad-tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+#ad-camp{width:auto;max-width:280px;background:#fff}
+.ad-leg{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mute)}
+.ad-pick{border:0;background:none;padding:0;font:inherit;font-weight:550;text-align:start;cursor:pointer;color:inherit}
+.ad-pick:hover{text-decoration:underline}
+.ad-camps td:first-child{min-width:240px;max-width:360px}
+.ad-ref{font-size:11px;overflow-wrap:anywhere;text-align:start}
+.ad-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.ad-form input[type=password]{flex:1;min-width:220px;font-size:13px;border:1px solid var(--line2);border-radius:8px;min-height:32px;padding:5px 10px}
+.ad-form input[type=number]{width:90px}
+.ad-code{width:100%;font:12px/1.5 ui-monospace,Consolas,monospace;margin:8px 0}
+.bo-tip i.st-dot{font-style:normal}
+@media (max-width:820px){#ad-camp{max-width:100%;width:100%}}
+#ad-body .who{word-break:normal;overflow-wrap:break-word}
+#ad-body .ad-nn{white-space:nowrap}

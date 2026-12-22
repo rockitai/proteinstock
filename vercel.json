@@ -3111,6 +3111,10 @@
       "destination": "/api/ops?fn=activetrail"
     },
     {
+      "source": "/api/ads-ingest",
+      "destination": "/api/ops?fn=ads-ingest"
+    },
+    {
       "source": "/product-feed.xml",
       "destination": "/api/product-feed"
     },

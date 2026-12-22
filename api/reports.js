@@ -6,6 +6,7 @@ import { json, readJson, handler } from './_lib/http.js';
 import { adminEmail } from './_lib/auth.js';
 import * as push from './_lib/push.js';
 import { traffic, heatmap } from './_lib/stats.js';
+import { adsReport, adsSettings, adsSync } from './_lib/ads.js';
 
 const TZ = 'Asia/Jerusalem';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -200,7 +201,7 @@ async function couponReport(b) {
   return { rows, totals, unused: unused.n };
 }
 
-const ACTIONS = { summary, orders, order, customers, coupons: couponReport, traffic, heatmap };
+const ACTIONS = { summary, orders, order, customers, coupons: couponReport, traffic, heatmap, ads: adsReport, ads_sync: adsSync, ads_settings: adsSettings };
 // admin alerts (menu counts + push notifications); these need to know which admin is asking
 const MINE = {
   badges: (b, email) => push.badges(email),
