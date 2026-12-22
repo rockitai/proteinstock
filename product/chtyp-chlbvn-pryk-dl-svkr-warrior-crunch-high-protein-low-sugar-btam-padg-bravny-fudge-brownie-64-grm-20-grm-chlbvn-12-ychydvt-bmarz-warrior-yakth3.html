@@ -31,7 +31,7 @@
 <script src="js/catalog.js"></script>
 <script src="js/info.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261221b"></script>
+<script src="js/app.js?v=20261222t"></script>
 <script src="js/reviews-pop.js?v=4"></script>
 <script>
 /* Product specs, parsed from the title ("| 57 גרם | 20 גרם חלבון | 12 יחידות במארז | Brand"). */
@@ -151,7 +151,7 @@ function suppHtml(p){
 function productSpecs(p){
   if(p.supp&&p.supp.specs) return p.supp.specs;
   const s=parseSpecs(p), out=[];
-  if(p.protein) out.push([p.protein+' גרם','חלבון ליחידה']);
+  if(p.protein) out.push([p.protein+' גרם',p.cat==='protein-powders'?'חלבון למנה':'חלבון ליחידה']);
   { const sg=sugarOf(p); if(sg!=null) out.push([sg+' גרם','סוכר ליחידה']); }
   { const i=infoOf(p.id); if(i&&i.n&&i.n.kcal) out.push([i.n.kcal+' קק״ל','קלוריות ליחידה']); }
   if(s.weight) out.push([s.weight,'משקל / נפח ליחידה']);
@@ -167,7 +167,7 @@ function productDetails(p){
   if(s.weight) out.push(['משקל / נפח ליחידה',s.weight]);
   if(s.unit) out.push(['יחידות במארז',s.unit]);
   if(p.supp) out.push(['תכולת האריזה',p.supp.big+' '+p.supp.bigU+' – '+p.supp.bigSub]);
-  if(p.protein) out.push(['חלבון ליחידה',p.protein+' גרם']);
+  if(p.protein) out.push([p.cat==='protein-powders'?'חלבון למנה':'חלבון ליחידה',p.protein+' גרם']);
   { const sg=sugarOf(p); if(sg!=null) out.push(['סוכר ליחידה',sg+' גרם']); }
   { const kt=kosherText(p); if(kt) out.push(['כשרות',kt]); }
   { const tg=p.tags.filter(t=>!KTAG.test(t)); if(tg.length) out.push(['מאפיינים',tg.join(', ')]); }
