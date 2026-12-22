@@ -2,6 +2,8 @@
 //   adsReport(b), adsSettings(b, email), adsSync(b)   admin only, called from api/reports.js
 //   ingest(req, res)   POST /api/ads-ingest (rewrite → /api/ops?fn=ads-ingest): { network, from, to, rows } from the Google Ads script
 //                      (x-ads-key header) or from a signed-in admin. The rows sent replace what was stored for those days.
+//                      { network, from, to, kind, detail } = Google's numbers per keyword ('kw'), search ('term') or Shopping product ('prod'),
+//                      kept in ad_detail and replaced the same way, one kind at a time.
 // Meta is read directly from its Marketing API once the owner saves a read-only (ads_read) token in the tab.
 // Settings are kept in the integrations table, key 'ads'. The Meta token and the ingest key are never sent back to the browser
 // (the ingest key is stored only as a hash and shown once, when it is created).
@@ -29,9 +31,15 @@ function ensureTable() {
       spend numeric(12,2) not null default 0, impressions int not null default 0, clicks int not null default 0, reach int not null default 0,
       landing int not null default 0, conversions numeric(12,2) not null default 0, conv_value numeric(12,2) not null default 0,
       updated_at timestamptz not null default now(), primary key (network, campaign_id, day));
-    create index if not exists ad_stats_day on ad_stats (day);`).catch((e) => { ready = null; throw e; });
+    create index if not exists ad_stats_day on ad_stats (day);
+    create table if not exists ad_detail (
+      network text not null, kind text not null, campaign_id text not null, key text not null, day date not null, label text not null,
+      spend numeric(12,2) not null default 0, impressions int not null default 0, clicks int not null default 0,
+      conversions numeric(12,2) not null default 0, conv_value numeric(12,2) not null default 0, primary key (network, kind, campaign_id, key, day));
+    create index if not exists ad_detail_day on ad_detail (day);`).catch((e) => { ready = null; throw e; });
   return ready;
 }
+const KINDS = ['kw', 'term', 'prod'];
 
 /* ---------- settings ---------- */
 const getCfg = async () => (await one(`select value from integrations where key = 'ads'`))?.value ?? {};
@@ -69,6 +77,32 @@ export async function saveRows(network, from, to, rows) {
   return list.length;
 }
 
+// Google's numbers per keyword / search / product. Same rule as saveRows: the days sent replace what was stored, an empty list deletes nothing.
+export async function saveDetail(network, from, to, kind, rows) {
+  if (!NETS.includes(network)) bad('bad_network');
+  if (!KINDS.includes(kind)) bad('bad_kind');
+  if (!isDay(from) || !isDay(to) || to < from) bad('bad_range');
+  if (!Array.isArray(rows) || !rows.length) bad('no_rows');
+  if (rows.length > 30000) bad('too_many_rows');
+  const m = new Map();
+  for (const r of rows) {
+    const id = String(r?.campaign_id ?? '').trim().slice(0, 60), key = String(r?.key ?? '').trim().toLowerCase().slice(0, 200), label = String(r?.label ?? '').trim().slice(0, 200);
+    if (!isDay(r?.day) || r.day < from || r.day > to || !id || !key) bad('bad_row');
+    const k = id + '|' + key + '|' + r.day, v = m.get(k) || { campaign_id: id, key, day: r.day, label: label || key, spend: 0, impressions: 0, clicks: 0, conversions: 0, conv_value: 0 };
+    v.spend += num(r.spend); v.impressions += Math.round(num(r.impressions)); v.clicks += Math.round(num(r.clicks)); v.conversions += num(r.conversions); v.conv_value += num(r.conv_value);
+    m.set(k, v);
+  }
+  await ensureTable();
+  await tx(async (sql) => {
+    await sql('delete from ad_detail where network = $1 and kind = $2 and day between $3::date and $4::date', [network, kind, from, to]);
+    await sql(`insert into ad_detail (network, kind, campaign_id, key, day, label, spend, impressions, clicks, conversions, conv_value)
+      select $1, $2, campaign_id, key, day, label, spend, impressions, clicks, conversions, conv_value
+      from jsonb_to_recordset($3::jsonb) as x(campaign_id text, key text, day date, label text, spend numeric, impressions int, clicks int, conversions numeric, conv_value numeric)`,
+      [network, kind, JSON.stringify([...m.values()])]);
+  });
+  return m.size;
+}
+
 export async function ingest(req, res) {
   const key = String(req.headers['x-ads-key'] || '').trim();
   let ok = false;
@@ -78,7 +112,7 @@ export async function ingest(req, res) {
   } else ok = !!(await adminEmail(req));
   if (!ok) return json(res, { error: 'unauthorized' }, 401);
   const b = await readJson(req, 4000000);
-  try { return json(res, { ok: true, saved: await saveRows(b.network, b.from, b.to, b.rows) }); }
+  try { return json(res, { ok: true, saved: b.kind ? await saveDetail(b.network, b.from, b.to, b.kind, b.detail) : await saveRows(b.network, b.from, b.to, b.rows) }); }
   catch (e) { if (e.bad) return json(res, { error: e.message }, 400); throw e; }
 }
 
@@ -189,7 +223,7 @@ export async function adsReport(b) {
   const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1;
   if (days > 800) bad('range_too_long');
   const prevTo = add(from, -1), prevFrom = add(from, -days);
-  const [stats, camps, ords, ses, cfg] = await Promise.all([
+  const [stats, camps, ords, ses, cfg, detail, prods] = await Promise.all([
     q(`select day::text, network, campaign_id, campaign, spend, impressions, clicks, reach, landing, conversions, conv_value from ad_stats
        where day between $1::date and $2::date order by day`, [prevFrom, to]),
     q(`select distinct on (network, campaign_id) network, campaign_id, campaign from ad_stats order by network, campaign_id, day desc`),
@@ -210,6 +244,10 @@ export async function adsReport(b) {
        select ch, uc, count(*)::int visits, count(*) filter (where vi)::int vi, count(*) filter (where atc)::int atc, count(*) filter (where co)::int co, count(*) filter (where buy)::int buy
        from s where paid and ch in ('meta','tiktok','google') group by ch, uc`, [from, to]),
     getCfg(),
+    q(`select network, kind, campaign_id, key, max(label) label, sum(spend)::float8 spend, sum(impressions)::int impressions, sum(clicks)::int clicks,
+         sum(conversions)::float8 conversions, sum(conv_value)::float8 conv_value
+       from ad_detail where day between $1::date and $2::date group by network, kind, campaign_id, key`, [from, to]),
+    q(`select id, title, to_jsonb(p)->>'zappy_id' z from products p`).catch(() => []),
   ]);
   const find = campaignFinder(camps, cfg.tags);
   const orders = ords.map((o) => {
@@ -218,7 +256,9 @@ export async function adsReport(b) {
     const ad = o.ad ? [o.ad.n, o.ad.id, o.ad.c, o.ad.a] : src?.[1] && NETS.includes(src[0]) ? [src[0], null, p[2] || null, p[3] || null] : o.ach ? [o.ach, null, ...splitUc(o.auc)] : null;
     if (ad) {
       const [net, id, tag, name] = ad, last = src ? src[0] : o.ch;
-      return { ...out, net, paid: true, cid: find(net, id, tag), tag: tag || id || null, ad: name || null, via: last && last !== net ? last : null };   // via: the customer came back from somewhere else before buying
+      const x = o.ad || {};   // Google: keyword, match type, ad group, device, network, Shopping product (only on orders that kept ad_src)
+      return { ...out, net, paid: true, cid: find(net, id, tag), tag: tag || id || null, ad: name || null, via: last && last !== net ? last : null,   // via: the customer came back from somewhere else before buying
+        kw: x.k || null, mt: x.m || null, ag: x.g || null, dev: x.d || null, gn: x.w || null, prod: x.p || null };
     }
     const ch = src ? src[0] : o.ch;
     return { ...out, net: NETS.includes(ch) ? ch : ch ? 'other' : 'unknown' };
@@ -230,5 +270,9 @@ export async function adsReport(b) {
     for (const f of ['visits', 'vi', 'atc', 'co', 'buy']) g[f] += v[f];
     vm.set(k, g);
   }
-  return { from, to, prev: { from: prevFrom, to: prevTo }, first, stats, camps, orders, visits: [...vm.values()], cfg: publicCfg(cfg) };
+  // names of the Shopping products that appear (Google reports the feed's id: the old store's id, else the shop's own)
+  const want = new Set([...orders.map((o) => o.prod), ...detail.filter((d) => d.kind === 'prod').map((d) => d.key)].filter(Boolean).map((v) => String(v).toLowerCase()));
+  const products = {};
+  for (const p of prods) for (const k of [p.z, p.id]) if (k && want.has(String(k).toLowerCase())) products[String(k).toLowerCase()] = p.title;
+  return { from, to, prev: { from: prevFrom, to: prevTo }, first, stats, camps, orders, visits: [...vm.values()], detail, products, cfg: publicCfg(cfg) };
 }

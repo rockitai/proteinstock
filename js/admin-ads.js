@@ -30,7 +30,7 @@ const ads = () => { boCur = { view: 'ads' }; boHash('ads'); adView(); };
 async function adView() {
   setBar('ads', 'פרסום', `<button class="btn" id="ad-csv">${ICO.dl}ייצוא ל-Excel</button>`);
   document.getElementById('panel').classList.add('gray'); document.getElementById('pane').classList.add('wide');
-  const tabs = [['overview', 'סקירה'], ['campaigns', 'קמפיינים'], ['days', 'לפי יום'], ['setup', 'חיבורים והגדרות']];
+  const tabs = [['overview', 'סקירה'], ['campaigns', 'קמפיינים'], ['google', 'גוגל: מילים ומוצרים'], ['days', 'לפי יום'], ['setup', 'חיבורים והגדרות']];
   pane().innerHTML = `<div class="bo-top">${boRangeHtml('ad-r')}
       <div class="tb st-tabs ad-nets" role="group" aria-label="רשת">${[['all', 'כל הרשתות'], ...AD_KEYS.map(k => [k, AD_NET[k][0]])].map(([k, v]) => `<button data-net="${k}" aria-pressed="${AD.net === k}">${k === 'all' ? '' : adDot(k) + ' '}${v}</button>`).join('')}</div>
       <select id="ad-camp" aria-label="קמפיין"><option value="">כל הקמפיינים</option></select></div>
@@ -85,6 +85,7 @@ function adDraw() {
   sel.innerHTML = '<option value="">כל הקמפיינים</option>' + [...all].sort((a, b) => b[1].s - a[1].s).map(([k, c]) => `<option value="${esc(k)}"${k === AD.camp ? ' selected' : ''}>${esc(adShort(c.net) + ' · ' + c.n)}</option>`).join('');
   if (AD.tab === 'setup') return adSetup(body);
   const C = adCalc();
+  if (AD.tab === 'google') { body.innerHTML = adGoogle(C) + adNote(C); body.querySelectorAll('[data-ord]').forEach(b => b.onclick = () => boOrder(b.dataset.ord, { view: 'ads' })); return; }
   if (!C.cur.length) { body.innerHTML = `<section class="sp-card"><p class="sp-empty">אין נתוני פרסום בתקופה ובסינון שנבחרו.</p></section>` + adNote(C); return; }
   body.innerHTML = (AD.tab === 'overview' ? adOverview(C) : AD.tab === 'campaigns' ? adCampaigns(C) : adDays(C)) + adNote(C);
   if (AD.tab === 'overview') {
@@ -168,7 +169,51 @@ function adFunnel(C) {
 function adBuys(C) {
   const name = o => { const c = C.D.camps.find(c => c.network === o.net && c.campaign_id === o.cid); return c ? c.campaign : o.tag ? 'קמפיין לא מזוהה: ' + o.tag : 'קמפיין לא ידוע'; };
   return `<section class="sp-card"><div class="bo-ch"><h2>הרכישות שהגיעו מהפרסום</h2><span class="mute">לחיצה פותחת את ההזמנה</span></div>
-    ${stTable(['הזמנה', 'קמפיין', '#סכום'], C.buys.slice(0, 100).map(o => `<tr><td><button class="ad-pick" data-ord="${esc(o.id)}">${esc(o.number)}</button><div class="mute">${esc(boFmtDay(o.day))}</div></td><td><div class="bo-name">${esc(name(o))}</div><div class="mute">${adDot(o.net)} ${adShort(o.net)}${o.ad && !/^[\d/ ]+$/.test(o.ad) ? ' · מודעה: <bdi>' + esc(adAdName(o.ad)) + '</bdi>' : ''}${o.via ? ' · חזר לקנות דרך ' + esc(AD_SRC[o.via] || 'כניסה ישירה') : ''}</div></td><td class="num"><b>${boMoney(o.rev)}</b></td></tr>`), 'אין רכישות שהגיעו מהפרסום בתקופה הזו.')}</section>`;
+    ${stTable(['הזמנה', 'קמפיין', '#סכום'], C.buys.slice(0, 100).map(o => `<tr><td><button class="ad-pick" data-ord="${esc(o.id)}">${esc(o.number)}</button><div class="mute">${esc(boFmtDay(o.day))}</div></td><td><div class="bo-name">${esc(name(o))}</div><div class="mute">${adDot(o.net)} ${adShort(o.net)}${o.ad && !/^[\d/ ]+$/.test(o.ad) ? ' · מודעה: <bdi>' + esc(adAdName(o.ad)) + '</bdi>' : ''}${adClick(o, C.D)}${o.via ? ' · חזר לקנות דרך ' + esc(AD_SRC[o.via] || 'כניסה ישירה') : ''}</div></td><td class="num"><b>${boMoney(o.rev)}</b></td></tr>`), 'אין רכישות שהגיעו מהפרסום בתקופה הזו.')}</section>`;
+}
+/* what Google's tracking suffix told about the click: keyword (and its match type) or Shopping product, device */
+const AD_MT = { e: 'מדויקת', p: 'ביטוי', b: 'רחבה' }, AD_DEV = { m: 'נייד', c: 'מחשב', t: 'טאבלט' };
+const AD_GN = { g: 'חיפוש בגוגל', s: 'שותפי חיפוש', d: 'רשת המדיה', ytv: 'יוטיוב', vp: 'שותפי וידאו', x: 'כמה רשתות יחד' };
+const adProd = (id, D) => (D.products || {})[String(id).toLowerCase()] || id;
+const adClick = (o, D) => (o.kw ? ' · מילת מפתח: <bdi>' + esc(o.kw) + '</bdi>' + (AD_MT[o.mt] ? ` (${AD_MT[o.mt]})` : '') : '') + (o.prod ? ' · מוצר: <bdi>' + esc(adProd(o.prod, D)) + '</bdi>' : '') + (AD_DEV[o.dev] ? ' · ' + AD_DEV[o.dev] : '');
+
+/* ---------- Google: keywords, searches and Shopping products, next to the shop's own purchases ---------- */
+function adGoogle(C) {
+  if (AD.net !== 'all' && AD.net !== 'google') return `<section class="sp-card"><p class="sp-empty">הלשונית הזו מציגה את גוגל בלבד. בחרו "כל הרשתות" או "גוגל".</p></section>`;
+  const D = C.D, camp = AD.camp.startsWith('google|') ? AD.camp.slice(7) : '';
+  const det = (D.detail || []).filter(d => d.network === 'google' && (!camp || d.campaign_id === camp));
+  const buys = C.buys.filter(o => o.net === 'google'), known = buys.filter(o => o.kw || o.prod || o.dev);
+  const has = k => det.some(d => d.kind === k);
+  const group = (rows, key, label) => { const m = new Map(); rows.forEach(r => { const k = key(r); if (!k) return; const g = m.get(k) || { k, label: label(r), spend: 0, impressions: 0, clicks: 0, conversions: 0, buys: 0, rev: 0, list: [] }; for (const f of ['spend', 'impressions', 'clicks', 'conversions']) g[f] += Number(r[f]) || 0; m.set(k, g); }); return m; };
+  const addBuys = (m, key, label) => known.forEach(o => { const k = key(o); if (!k) return; const g = m.get(k) || { k, label: label(o), spend: 0, impressions: 0, clicks: 0, conversions: 0, buys: 0, rev: 0, list: [] }; g.buys++; g.rev += o.rev; g.list.push(o); m.set(k, g); });
+  const sorted = m => [...m.values()].sort((a, b) => b.spend - a.spend || b.buys - a.buys || b.rev - a.rev);
+  const ords = g => g.list.slice(0, 4).map(o => `<button class="ad-pick" data-ord="${esc(o.id)}">${esc(o.number)}</button>`).join(' ');
+  const row = (g, name, cost) => `<tr><td><div class="bo-name"><bdi>${esc(name)}</bdi></div>${g.list.length ? `<div class="mute">${ords(g)}</div>` : ''}</td>${cost ? (g.spend || g.clicks ? `<td class="num"><b>${adM(g.spend)}</b></td><td class="num">${stNum(g.clicks)}</td><td class="num">${adM(adDiv(g.spend, g.clicks))}</td>` : '<td class="num">—</td><td class="num">—</td><td class="num">—</td>') : ''}<td class="num"><b>${g.buys || '—'}</b></td><td class="num">${g.rev ? boMoney(g.rev) : '—'}</td>${cost ? `<td class="num">${g.buys && g.spend > 0 ? adM(g.spend / g.buys) : !g.buys && g.spend > 0 ? '<span class="neg">אין רכישה</span>' : '—'}</td>` : ''}</tr>`;
+  const head = cost => cost ? ['#הוצאה', '#קליקים', '#עלות לקליק', '#רכישות באתר', '#הכנסה', '#עלות לרכישה'] : ['#רכישות באתר', '#הכנסה'];
+  const table = (title, sub, first, m, name, cost, empty) => `<section class="sp-card"><div class="bo-ch"><h2>${title}</h2><span class="mute">${sub}</span></div>
+      ${stTable([first, ...head(cost)], sorted(m).slice(0, 60).map(g => row(g, name(g), cost)), empty)}</section>`;
+
+  const kwKey = r => (r.kw || (r.kind === 'kw' ? r.key.split('|')[0] : '') || '').toLowerCase().trim();
+  const kw = group(det.filter(d => d.kind === 'kw'), kwKey, r => r.label);
+  addBuys(kw, kwKey, o => o.kw);
+  const pk = r => String(r.prod || (r.kind === 'prod' ? r.key : '') || '').toLowerCase();
+  const pr = group(det.filter(d => d.kind === 'prod'), pk, r => r.label);
+  addBuys(pr, pk, o => adProd(o.prod, D));
+  const terms = [...group(det.filter(d => d.kind === 'term'), r => r.key, r => r.label).values()].sort((a, b) => b.spend - a.spend);
+  const waste = terms.filter(t => t.spend >= 15 && !t.conversions).slice(0, 10);
+  const dev = new Map(), gn = new Map();
+  known.forEach(o => { if (o.dev) dev.set(o.dev, (dev.get(o.dev) || 0) + 1); if (o.gn) gn.set(o.gn, (gn.get(o.gn) || 0) + 1); });
+
+  const noCost = !det.length;
+  return `${noCost ? `<section class="sp-card sp-pad"><p class="who">${D.cfg.google_key ? 'הסקריפט של גוגל עוד לא שלח נתונים על מילות מפתח ומוצרים.' : 'עלות לכל מילת מפתח, חיפוש ומוצר מגיעה מהסקריפט של גוגל (בלשונית "חיבורים והגדרות"). עד שיחובר מוצגות כאן רק הרכישות.'} כל רכישה מגוגל נשמרת עם מילת המפתח או המוצר שהביאו אותה, מ-22.12.2026.</p></section>` : ''}
+    ${table('מילות מפתח', 'קמפיין החיפוש · הרכישות לפי המילה שהביאה את הלקוח', 'מילת מפתח', kw, g => g.label, !noCost, 'אין עדיין נתונים על מילות מפתח בתקופה הזו.')}
+    ${table('מוצרים בשופינג', 'איזה מוצר במודעה הביא את הלקוח', 'מוצר', pr, g => adProd(g.k, D) === g.k ? g.label || g.k : adProd(g.k, D), !noCost, 'אין עדיין נתונים על מוצרים בתקופה הזו.')}
+    ${has('term') ? `<section class="sp-card"><div class="bo-ch"><h2>מה אנשים חיפשו בפועל</h2><span class="mute">לפי גוגל · ${stNum(terms.length)} חיפושים</span></div>
+      ${waste.length ? `<p class="who sp-pad">⚠️ ${waste.length === 1 ? 'חיפוש אחד עלה' : waste.length + ' חיפושים עלו'} ${boMoney(waste.reduce((t, x) => t + x.spend, 0))} בלי המרה לפי גוגל. אם הם לא קשורים למה שאתם מוכרים, כדאי להוסיף אותם כמילים שליליות: ${waste.slice(0, 5).map(t => '<bdi>' + esc(t.label) + '</bdi>').join(', ')}.</p>` : ''}
+      ${stTable(['חיפוש', '#הוצאה', '#קליקים', '#עלות לקליק', '#המרות לפי גוגל'], terms.slice(0, 50).map(t => `<tr><td><bdi>${esc(t.label)}</bdi></td><td class="num"><b>${adM(t.spend)}</b></td><td class="num">${stNum(t.clicks)}</td><td class="num">${adM(adDiv(t.spend, t.clicks))}</td><td class="num">${adX(t.conversions) === '0' ? '—' : adX(t.conversions)}</td></tr>`))}
+      <p class="who sp-pad">גוגל לא מעבירה לאתר את החיפוש עצמו, רק את מילת המפתח שהופעלה. לכן רכישות באתר מוצגות לפי מילת מפתח, והחיפושים לפי הדיווח של גוגל.</p></section>` : ''}
+    <section class="sp-card"><div class="bo-ch"><h2>מאיפה קנו</h2><span class="mute">רכישות מגוגל שנשמרו עם פרטי הקליק</span></div>
+      ${known.length ? stTable(['', '#רכישות'], [...[...dev].map(([k, n]) => `<tr><td>${AD_DEV[k]}</td><td class="num"><b>${n}</b></td></tr>`), ...[...gn].map(([k, n]) => `<tr><td>${esc(AD_GN[k] || k)}</td><td class="num"><b>${n}</b></td></tr>`)]) : `<p class="sp-empty">עוד אין רכישות מגוגל עם פרטי הקליק${buys.length ? ` (${buys.length} רכישות מגוגל בתקופה הזו הגיעו לפני 22.12.2026)` : ''}.</p>`}</section>`;
 }
 const adAdName = a => { const m = a.match(/^(color|white)_(.+)$/); return m ? BO_AD_KIND[m[1]] + ' – ' + (BO_AD_NAME[m[2]] || m[2]) : a; };
 
@@ -257,9 +302,30 @@ function main() {
     var r = it.next(), m = r.metrics;
     rows.push({ day: r.segments.date, campaign_id: String(r.campaign.id), campaign: r.campaign.name, spend: Number(m.costMicros || 0) / 1e6, impressions: Number(m.impressions || 0), clicks: Number(m.clicks || 0), conversions: Number(m.conversions || 0), conv_value: Number(m.conversionsValue || 0) });
   }
-  if (!rows.length) return;
-  var res = UrlFetchApp.fetch('https://proteinstock.co.il/api/ads-ingest', { method: 'post', contentType: 'application/json', headers: { 'x-ads-key': KEY }, payload: JSON.stringify({ network: 'google', from: from, to: to, rows: rows }) });
-  Logger.log(res.getContentText());
+  var send = function (body) {
+    body.network = 'google'; body.to = to;
+    var res = UrlFetchApp.fetch('https://proteinstock.co.il/api/ads-ingest', { method: 'post', contentType: 'application/json', headers: { 'x-ads-key': KEY }, payload: JSON.stringify(body), muteHttpExceptions: true });
+    Logger.log(res.getResponseCode() + ' ' + res.getContentText());
+  };
+  if (rows.length) send({ from: from, rows: rows });
+  var from30 = day(30), M = { EXACT: 'e', PHRASE: 'p', BROAD: 'b' };
+  var detail = function (kind, query, key, label) {
+    var out = {}, list = [], it = AdsApp.search(query + " WHERE metrics.impressions > 0 AND segments.date BETWEEN '" + from30 + "' AND '" + to + "'");
+    while (it.hasNext()) {
+      var r = it.next(), m = r.metrics, k = key(r); if (!k) continue;
+      var id = r.segments.date + '|' + r.campaign.id + '|' + k, o = out[id];
+      if (!o) { o = out[id] = { day: r.segments.date, campaign_id: String(r.campaign.id), key: k, label: label(r), spend: 0, impressions: 0, clicks: 0, conversions: 0, conv_value: 0 }; list.push(o); }
+      o.spend += Number(m.costMicros || 0) / 1e6; o.impressions += Number(m.impressions || 0); o.clicks += Number(m.clicks || 0); o.conversions += Number(m.conversions || 0); o.conv_value += Number(m.conversionsValue || 0);
+    }
+    if (list.length) send({ from: from30, kind: kind, detail: list });
+  };
+  var MET = ', metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value';
+  detail('kw', 'SELECT segments.date, campaign.id, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type' + MET + ' FROM keyword_view',
+    function (r) { var k = r.adGroupCriterion.keyword; return k.text.toLowerCase() + '|' + (M[k.matchType] || ''); }, function (r) { return r.adGroupCriterion.keyword.text; });
+  detail('term', 'SELECT segments.date, campaign.id, search_term_view.search_term' + MET + ' FROM search_term_view',
+    function (r) { return r.searchTermView.searchTerm; }, function (r) { return r.searchTermView.searchTerm; });
+  detail('prod', 'SELECT segments.date, campaign.id, segments.product_item_id, segments.product_title' + MET + ' FROM shopping_performance_view',
+    function (r) { return r.segments.productItemId; }, function (r) { return r.segments.productTitle || r.segments.productItemId; });
 }`;
 function adSetup(body) {
   const c = AD.data.cfg, s = c.sync || {};
@@ -302,8 +368,14 @@ function adCsv() {
   adCampRows(C).forEach(r => rows.push([adShort(r.network), r.campaign, r2(r.spend), r.impressions, r.clicks, r.ctr == null ? '' : r2(r.ctr * 100) + '%', r2(r.cpc), r.visits, r.old && !r.buys ? '' : r.buys, r2(r.cpa), r2(r.rev), r2(r.roas), r2(r.conversions)])); rows.push([]);
   rows.push(['לפי יום, רשת וקמפיין']); rows.push(['יום', 'רשת', 'קמפיין', 'הוצאה', 'חשיפות', 'קליקים', 'הגיעו לדף', 'המרות לפי הרשת', 'ערך המרות לפי הרשת']);
   C.cur.forEach(r => rows.push([r.day, adShort(r.network), r.campaign, r2(r.spend), r.impressions, r.clicks, r.landing, r2(r.conversions), r2(r.conv_value)])); rows.push([]);
-  rows.push(['רכישות מהפרסום']); rows.push(['הזמנה', 'יום', 'רשת', 'קמפיין', 'מודעה', 'סכום']);
-  C.buys.forEach(o => { const c = C.D.camps.find(c => c.network === o.net && c.campaign_id === o.cid); rows.push([o.number, o.day, adShort(o.net), c ? c.campaign : o.tag || '', o.ad || '', r2(o.rev)]); }); rows.push([]);
+  rows.push(['רכישות מהפרסום']); rows.push(['הזמנה', 'יום', 'רשת', 'קמפיין', 'מודעה', 'מילת מפתח', 'התאמה', 'מוצר בשופינג', 'מכשיר', 'סכום']);
+  C.buys.forEach(o => { const c = C.D.camps.find(c => c.network === o.net && c.campaign_id === o.cid); rows.push([o.number, o.day, adShort(o.net), c ? c.campaign : o.tag || '', o.ad || '', o.kw || '', AD_MT[o.mt] || '', o.prod ? adProd(o.prod, C.D) : '', AD_DEV[o.dev] || '', r2(o.rev)]); }); rows.push([]);
+  const gd = (C.D.detail || []).filter(d => d.network === 'google');
+  if (gd.length) {
+    rows.push(['גוגל: מילות מפתח, חיפושים ומוצרים']); rows.push(['סוג', 'קמפיין', 'שם', 'הוצאה', 'חשיפות', 'קליקים', 'המרות לפי גוגל']);
+    const K = { kw: 'מילת מפתח', term: 'חיפוש', prod: 'מוצר' }, cn = id => (C.D.camps.find(c => c.network === 'google' && c.campaign_id === id) || {}).campaign || id;
+    gd.forEach(d => rows.push([K[d.kind], cn(d.campaign_id), d.kind === 'prod' ? adProd(d.key, C.D) : d.label, r2(d.spend), d.impressions, d.clicks, r2(d.conversions)])); rows.push([]);
+  }
   rows.push(['האתר לפי יום']); rows.push(['יום', 'הזמנות', 'הזמנות ממודעה', 'הכנסות']); adDayRows(C).forEach(r => rows.push([r.day, r.n, r.adn, r2(r.rev)]));
   boCsv(`ads-${C.D.from}_${C.D.to}.csv`, ['נתוני פרסום', `${C.D.from} – ${C.D.to}`], rows);
 }

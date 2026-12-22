@@ -42,9 +42,14 @@
   const adNet = click === 'g' || gad || /google/.test(us) ? 'google' : click === 'tt' || /tiktok/.test(us) ? 'tiktok' : click === 'fb' || /^(fb|ig|an|msg|meta)$|facebook|instagram/.test(us) ? 'meta' : '';
   const isAd = click === 'g' || click === 'tt' || gad || /cpc|ppc|paid|^ads?$|cpm|display|shopping|sponsored|boost/i.test(qs.get('utm_medium') || '');   // fbclid alone is not an ad: Facebook adds it to ordinary posts too
   if (adNet && isAd) {
-    const ad = { n: adNet, id: num(gad) || num(qs.get('utm_id')), c: cut(qs.get('utm_campaign'), 80), a: cut(qs.get('utm_content'), 80), t: now() };
+    /* Google Ads adds to every ad link (account → final URL suffix): utm_campaign={campaignid}, utm_content={creative} (the ad's id),
+       utm_term={keyword}, ps_ag={adgroupid}, ps_mt={matchtype} (e/p/b), ps_dv={device} (m/c/t), ps_nw={network} (g/s/x/ytv…), ps_pr={product_id} (Shopping) */
+    const tok = (v, re) => (re.test(v || '') ? v : undefined);
+    const ad = { n: adNet, id: num(gad) || num(qs.get('utm_id')) || (adNet === 'google' ? num(qs.get('utm_campaign')) : undefined), c: cut(qs.get('utm_campaign'), 80), a: cut(qs.get('utm_content'), 80),
+      k: cut(qs.get('utm_term'), 80), g: num(qs.get('ps_ag')), m: tok(qs.get('ps_mt'), /^[ebp]$/), d: tok(qs.get('ps_dv'), /^[mct]$/), w: tok(qs.get('ps_nw'), /^[a-z]{1,4}$/), p: tok(cut(qs.get('ps_pr'), 50), /^[\w.-]+$/), t: now() };
+    Object.keys(ad).forEach(f => { if (!ad[f]) delete ad[f]; });
     let old = null; try { old = JSON.parse(ls('ps_ad') || 'null'); } catch (e) { /* ignore */ }
-    const same = old && old.n === ad.n && old.id === ad.id && old.c === ad.c && old.a === ad.a;
+    const same = old && ['n', 'id', 'c', 'a', 'k', 'g', 'm', 'd', 'w', 'p'].every(f => old[f] === ad[f]);
     if (fresh || !same) ls('ps_ad', JSON.stringify(ad));
   }
 

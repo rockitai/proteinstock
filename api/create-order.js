@@ -20,8 +20,11 @@ const cleanAd = (a) => {
   if (!a || typeof a !== 'object' || !['meta', 'google', 'tiktok'].includes(a.n)) return null;
   const t = Number(a.t);
   if (!(t > Date.now() - 31 * 864e5 && t < Date.now() + 864e5)) return null;
-  const id = typeof a.id === 'string' && /^\d{6,25}$/.test(a.id) ? a.id : undefined;
-  return { n: a.n, id, c: clean(a.c, 80) || undefined, a: clean(a.a, 80) || undefined, t: new Date(t).toISOString() };
+  const tok = (v, re) => (typeof v === 'string' && re.test(v) ? v : undefined);
+  const ID = /^\d{6,25}$/;
+  // Google: keyword, ad group, match type, device, network and Shopping product of the click (js/stats.js)
+  return { n: a.n, id: tok(a.id, ID), c: clean(a.c, 80) || undefined, a: clean(a.a, 80) || undefined, k: clean(a.k, 80) || undefined, g: tok(a.g, ID),
+    m: tok(a.m, /^[ebp]$/), d: tok(a.d, /^[mct]$/), w: tok(a.w, /^[a-z]{1,4}$/), p: tok(a.p, /^[\w.-]{1,50}$/), t: new Date(t).toISOString() };
 };
 // Marketing consent ticked at checkout (21.12.2026): kept on the order (when it was given) and the customer goes to the ActiveTrail newsletter group.
 let mktCol;
