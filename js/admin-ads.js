@@ -75,7 +75,7 @@ function adCalc() {
   buys.forEach(o => { const c = camps.get(o.net + '|' + o.cid); if (c) { c.buys++; c.rev += o.rev; } });
   D.visits.forEach(v => { const c = camps.get(v.ch + '|' + v.cid); if (c) c.visits += v.visits; });
   return { D, cur, prev, buys, T: adSum(cur), P: adSum(prev), hasPrev: prev.length > 0, site: adOrd(ordCur), sitePrev: adOrd(ordPrev), ad: fromAds(ordCur), adPrev: fromAds(ordPrev), adSpend: adSum(adSince(cur)).spend, adPart: D.from < AD_SINCE, adHasPrev: D.prev.from >= AD_SINCE && prev.length > 0, ordCur,
-    unknown: adOrd(ordCur.filter(o => o.net === 'unknown')), camps: [...camps.values()] };
+    unknown: adOrd(adSince(ordCur).filter(o => o.net === 'unknown')), camps: [...camps.values()] };
 }
 function adDraw() {
   const body = document.getElementById('ad-body'); if (!body || !AD.data) return;
