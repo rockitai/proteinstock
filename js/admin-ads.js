@@ -9,6 +9,7 @@ const AD_ICO = {
 const AD_NET = { meta: ['פייסבוק / אינסטגרם', '#257de0'], google: ['גוגל', '#f47230'], tiktok: ['טיקטוק', '#00b894'] };
 const AD_KEYS = Object.keys(AD_NET);
 /* the shop knows where an order came from only since this day: orders from ads are compared only with what was spent since then */
+const AD_SRC = { google: 'גוגל', meta: 'פייסבוק / אינסטגרם', tiktok: 'טיקטוק', email: 'הניוזלטר', whatsapp: 'וואטסאפ', ai: 'צ׳אט AI', search: 'מנוע חיפוש', referral: 'אתר אחר', other: 'קישור אחר' };
 const AD_SINCE = '2026-12-10', adSince = l => l.filter(x => x.day >= AD_SINCE);
 const adDot = n => `<span class="st-dot" style="background:${AD_NET[n][1]}"></span>`;
 const adShort = n => ({ meta: 'מטא', google: 'גוגל', tiktok: 'טיקטוק' })[n];
@@ -21,7 +22,7 @@ const adSum = rows => rows.reduce((t, r) => { for (const k in t) t[k] += Number(
 const adOrd = list => list.reduce((t, o) => { t.n += o.n; t.rev += Number(o.rev) || 0; return t; }, { n: 0, rev: 0 });
 const AD_METRIC = {
   spend: ['הוצאה', r => r.spend, boMoney], impressions: ['חשיפות', r => r.impressions, stNum], clicks: ['קליקים', r => r.clicks, stNum],
-  conversions: ['המרות', r => r.conversions, adX],
+  buys: ['רכישות', null, stNum],   // paid orders of the shop, by the ad's network
 };
 
 /* ---------- entry ---------- */
@@ -56,7 +57,7 @@ async function adLoad() {
   const body = document.getElementById('ad-body'); if (!body) return false;
   const now = boRange(); if (now.from + now.to !== key) return false;   // the range was changed while this one was loading
   if (error) { body.innerHTML = boError(error === 'range_too_long' ? 'הטווח ארוך מדי. בחרו עד שנתיים.' : error); return false; }
-  data.stats.forEach(r => { r.campaign = r.campaign.replace(/https:\/\/proteinstock\.co\.il\/?/, '/').replace(/ \/$/, ' דף הבית'); });   // promoted pages: the path is enough
+  [...data.stats, ...data.camps].forEach(r => { r.campaign = r.campaign.replace(/https:\/\/proteinstock\.co\.il\/?/, '/').replace(/ \/$/, ' דף הבית'); });   // promoted pages: the path is enough
   AD.data = data; AD.key = key;
   return true;
 }
@@ -67,11 +68,14 @@ function adCalc() {
   const rows = D.stats.filter(r => inNet(r.network) && (!AD.camp || r.network + '|' + r.campaign_id === AD.camp));
   const cur = rows.filter(r => r.day >= D.from), prev = rows.filter(r => r.day < D.from);
   const ordCur = D.orders.filter(o => o.day >= D.from), ordPrev = D.orders.filter(o => o.day < D.from);
-  const fromAds = l => adOrd(adSince(l).filter(o => o.paid && AD_KEYS.includes(o.net) && inNet(o.net)));
+  const isAd = o => o.paid && AD_KEYS.includes(o.net) && inNet(o.net) && (!AD.camp || o.net + '|' + o.cid === AD.camp), fromAds = l => adOrd(adSince(l).filter(isAd));
   const camps = new Map();
-  for (const r of cur) { const k = r.network + '|' + r.campaign_id; let c = camps.get(k); if (!c) camps.set(k, c = { k, network: r.network, last: '', ...adZero() }); c.campaign = r.campaign; for (const f in adZero()) c[f] += Number(r[f]) || 0; if (Number(r.spend) > 0) c.last = r.day; }
-  return { D, cur, prev, T: adSum(cur), P: adSum(prev), hasPrev: prev.length > 0, site: adOrd(ordCur), sitePrev: adOrd(ordPrev), ad: fromAds(ordCur), adPrev: fromAds(ordPrev), adSpend: adSum(adSince(cur)).spend, adPart: D.from < AD_SINCE, adHasPrev: D.prev.from >= AD_SINCE && prev.length > 0, ordCur,
-    untagged: adOrd(ordCur.filter(o => !o.paid && ['meta', 'tiktok'].includes(o.net) && inNet(o.net))), unknown: adOrd(ordCur.filter(o => o.net === 'unknown')), camps: [...camps.values()] };
+  for (const r of cur) { const k = r.network + '|' + r.campaign_id; let c = camps.get(k); if (!c) camps.set(k, c = { k, network: r.network, last: '', since: 0, buys: 0, rev: 0, visits: 0, ...adZero() }); if (r.day >= AD_SINCE) c.since += Number(r.spend) || 0; c.campaign = r.campaign; for (const f in adZero()) c[f] += Number(r[f]) || 0; if (Number(r.spend) > 0) c.last = r.day; }
+  const buys = adSince(ordCur).filter(isAd);
+  buys.forEach(o => { const c = camps.get(o.net + '|' + o.cid); if (c) { c.buys++; c.rev += o.rev; } });
+  D.visits.forEach(v => { const c = camps.get(v.ch + '|' + v.cid); if (c) c.visits += v.visits; });
+  return { D, cur, prev, buys, T: adSum(cur), P: adSum(prev), hasPrev: prev.length > 0, site: adOrd(ordCur), sitePrev: adOrd(ordPrev), ad: fromAds(ordCur), adPrev: fromAds(ordPrev), adSpend: adSum(adSince(cur)).spend, adPart: D.from < AD_SINCE, adHasPrev: D.prev.from >= AD_SINCE && prev.length > 0, ordCur,
+    unknown: adOrd(ordCur.filter(o => o.net === 'unknown')), camps: [...camps.values()] };
 }
 function adDraw() {
   const body = document.getElementById('ad-body'); if (!body || !AD.data) return;
@@ -87,12 +91,13 @@ function adDraw() {
     adChart(C);
     body.querySelectorAll('[data-am]').forEach(b => b.onclick = () => { AD.metric = b.dataset.am; body.querySelectorAll('[data-am]').forEach(x => x.setAttribute('aria-selected', x === b)); adChart(C); });
   }
+  body.querySelectorAll('[data-ord]').forEach(b => b.onclick = () => boOrder(b.dataset.ord, { view: 'ads' }));
   body.querySelectorAll('[data-asort]').forEach(b => b.onclick = () => { const k = b.dataset.asort; AD.dir = AD.sort === k ? -AD.dir : -1; AD.sort = k; adDraw(); });
   body.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { AD.camp = b.dataset.pick; adTab('overview'); });
 }
 function adNote(C) {
   const s = C.D.cfg.sync || {};
-  return `<p class="who st-note">עודכן לאחרונה: ${AD_KEYS.map(n => `${adShort(n)} ${s[n] ? esc(boWhen(s[n])) : 'עוד לא'}`).join(' · ')}. ההוצאות מוצגות כמו בחשבונות הפרסום ועשויות להיות לפני מע״מ. ההכנסות הן סכום ההזמנות ששולמו, כולל מע״מ ומשלוח.</p>`;
+  return `<p class="who st-note">עודכן לאחרונה: ${AD_KEYS.map(n => `${adShort(n)} ${s[n] ? esc(boWhen(s[n])) : 'עוד לא'}`).join(' · ')}. ההוצאות מוצגות כמו בחשבונות הפרסום ועשויות להיות לפני מע״מ. רכישה היא הזמנה ששולמה באתר, והיא נספרת לקמפיין של המודעה האחרונה שהלקוח לחץ עליה ב-30 הימים שלפני ההזמנה. סכומי ההזמנות כוללים מע״מ ומשלוח.</p>`;
 }
 
 /* ---------- overview ---------- */
@@ -105,7 +110,7 @@ function adDelta(cur, prev, has, lessIsBetter) {
 function adOverview(C) {
   const { T, P, hasPrev: h, site, sitePrev } = C, one = !!AD.camp;
   const tile = (l, v, d, s) => `<div class="bo-tile"><span class="bo-tl">${l}</span><span class="bo-tv">${v}</span><span class="bo-ts">${d || ''}${s ? `<span>${s}</span>` : ''}</span></div>`;
-  const cpc = adDiv(T.spend, T.clicks), ctr = adDiv(T.clicks, T.impressions), cpm = adDiv(T.spend * 1000, T.impressions);
+  const cpc = adDiv(T.spend, T.clicks), ctr = adDiv(T.clicks, T.impressions), cpm = adDiv(T.spend * 1000, T.impressions), cpa = adDiv(C.adSpend, C.ad.n);
   const m = C.D.cfg.margin, all = AD.net === 'all' && !one;
   const since = C.adPart ? ' · נמדד מ-10.12.2026' : '';
   const profit = m && all ? site.rev * m / 100 - T.spend : null;
@@ -114,62 +119,67 @@ function adOverview(C) {
       ${tile('חשיפות', stNum(T.impressions), adDelta(T.impressions, P.impressions, h, false), `${adM(cpm)} לאלף חשיפות`)}
       ${tile('קליקים', stNum(T.clicks), adDelta(T.clicks, P.clicks, h, false), `${adPct(ctr)} מהחשיפות`)}
       ${tile('עלות לקליק', adM(cpc), adDelta(cpc, adDiv(P.spend, P.clicks), h, true), '')}
-      ${tile('המרות לפי הרשתות', adX(T.conversions), adDelta(T.conversions, P.conversions, h, false), T.conversions ? `${adM(adDiv(T.spend, T.conversions))} להמרה` : 'הרשתות לא דיווחו על המרות')}
-      ${one ? '' : tile('הזמנות שהגיעו ממודעה', stNum(C.ad.n), adDelta(C.ad.n, C.adPrev.n, C.adHasPrev, false), (C.ad.n ? `${adM(adDiv(C.adSpend, C.ad.n))} להזמנה` : 'לפי המדידה של האתר') + since)}
-      ${one ? '' : tile('הכנסות ממודעות', boMoney(C.ad.rev), adDelta(C.ad.rev, C.adPrev.rev, C.adHasPrev, false), `${adX(adDiv(C.ad.rev, C.adSpend))} ₪ על כל ₪ פרסום${since}`)}
+      ${tile('רכישות מהפרסום', stNum(C.ad.n), adDelta(C.ad.n, C.adPrev.n, C.adHasPrev, false), 'הזמנות ששולמו באתר' + since)}
+      ${tile('עלות לרכישה', adM(cpa), adDelta(cpa, adDiv(P.spend, C.adPrev.n), C.adHasPrev, true), C.ad.n ? '' : 'אין רכישות בתקופה הזו')}
+      ${tile('הכנסות מהפרסום', boMoney(C.ad.rev), adDelta(C.ad.rev, C.adPrev.rev, C.adHasPrev, false), `${adX(adDiv(C.ad.rev, C.adSpend))} ₪ על כל ₪ פרסום`)}
       ${all ? tile('כל הכנסות האתר', boMoney(site.rev), adDelta(site.rev, sitePrev.rev, h, false), `${stNum(site.n)} הזמנות · הפרסום הוא ${adPct(adDiv(T.spend, site.rev))} מההכנסות`) : ''}
       ${profit != null ? tile(profit < 0 ? 'הפסד אחרי פרסום' : 'רווח אחרי פרסום', `<bdi dir="ltr">${profit < 0 ? '-' : ''}${boMoney(Math.abs(profit))}</bdi>`, '', `לפי ${adX(m)}% רווח שהגדרתם, על כל מכירות האתר`) : ''}
     </div>
     ${adInsights(C)}
     <section class="sp-card sp-pad bo-chart-card"><div class="bo-chart-h"><h2>לאורך זמן</h2><div class="tb" role="tablist">${[...Object.entries(AD_METRIC).map(([k, v]) => [k, v[0]]), ...(all ? [['vs', 'הוצאה מול הכנסות']] : [])].map(([k, v]) => `<button role="tab" data-am="${k}" aria-selected="${AD.metric === k}">${v}</button>`).join('')}</div></div>
       <div class="ad-leg" id="ad-leg"></div><div class="bo-chart" id="ad-chart"></div></section>
-    ${one ? '' : adNetTable(C) + `<div class="bo-grid2">${adFunnel(C)}${adRefs(C)}</div>`}`;
+    ${one ? '' : adNetTable(C)}<div class="bo-grid2">${adBuys(C)}${adFunnel(C)}</div>`;
 }
 function adInsights(C) {
   const out = [], { T, D } = C, m = D.cfg.margin, today = boDay(new Date());
   const act = C.camps.filter(c => c.last >= boAdd(D.to < today ? D.to : today, -1));
-  const waste = act.filter(c => c.spend >= 100 && !c.conversions).sort((a, b) => b.spend - a.spend);
-  if (waste.length) out.push(`⚠️ ${waste.length === 1 ? 'קמפיין פעיל אחד הוציא' : waste.length + ' קמפיינים פעילים הוציאו יחד'} ${boMoney(waste.reduce((s, c) => s + c.spend, 0))} בלי המרה אחת לפי הרשת. הגדול שבהם: <b>${esc(waste[0].campaign)}</b> (${boMoney(waste[0].spend)}).`);
-  const conv = C.camps.filter(c => c.conversions >= 2).sort((a, b) => a.spend / a.conversions - b.spend / b.conversions)[0];
-  if (conv) out.push(`הקמפיין עם ההמרות הזולות ביותר: <b>${esc(conv.campaign)}</b>, ${boMoney(conv.spend / conv.conversions)} להמרה.`);
+  const best = C.camps.filter(c => c.buys).sort((a, b) => b.rev / (b.since || 1) - a.rev / (a.since || 1))[0];
+  if (best) out.push(`הקמפיין שמחזיר הכי הרבה: <b>${esc(best.campaign)}</b> (${adShort(best.network)}). ${best.buys === 1 ? 'רכישה אחת' : best.buys + ' רכישות'} ב-${boMoney(best.rev)}, על ${boMoney(best.since)} פרסום.`);
+  const waste = act.filter(c => c.since >= 100 && !c.buys).sort((a, b) => b.since - a.since);
+  if (waste.length) out.push(`⚠️ ${waste.length === 1 ? 'קמפיין פעיל אחד הוציא' : waste.length + ' קמפיינים פעילים הוציאו יחד'} ${boMoney(waste.reduce((s, c) => s + c.since, 0))} בלי רכישה אחת באתר. הגדול שבהם: <b>${esc(waste[0].campaign)}</b> (${boMoney(waste[0].since)}).`);
+  const lose = act.filter(c => c.buys && m && c.rev * m / 100 < c.since);
+  if (lose.length) out.push(`${lose.length === 1 ? 'קמפיין פעיל אחד מביא' : lose.length + ' קמפיינים פעילים מביאים'} רכישות, אבל עולה יותר מהרווח עליהן: <b>${esc(lose[0].campaign)}</b>.`);
   const nets = AD_KEYS.map(n => ({ n, ...adSum(C.cur.filter(r => r.network === n)) })).filter(x => x.clicks >= 50).sort((a, b) => a.spend / a.clicks - b.spend / b.clicks);
   if (nets.length > 1) { const a = nets[0], b = nets[nets.length - 1]; out.push(`הקליק הזול ביותר הוא ב<b>${adShort(a.n)}</b> (${boMoney(a.spend / a.clicks)}) והיקר ביותר ב<b>${adShort(b.n)}</b> (${boMoney(b.spend / b.clicks)}). קליק זול לא תמיד מביא מכירה.`); }
   const lost = C.camps.filter(c => c.network !== 'google' && c.clicks >= 100 && c.landing && c.landing / c.clicks < .6).sort((a, b) => b.spend - a.spend)[0];
   if (lost) out.push(`בקמפיין <b>${esc(lost.campaign)}</b> רק ${stPctS(lost.landing, lost.clicks)} מהקליקים הגיעו לדף באתר. כדאי לבדוק את הקישור ואת מהירות הטעינה.`);
   if (m && AD.net === 'all' && !AD.camp && T.spend) { const need = 100 / m, got = C.site.rev / T.spend; out.push(`כדי לא להפסיד צריך ${adX(need)} ₪ מכירות על כל ₪ פרסום. בתקופה הזו כל מכירות האתר הן <b>${adX(got)} ₪</b> על כל ₪ פרסום.`); }
-  if (!AD.camp && C.unknown.n) out.push(`${C.unknown.n === 1 ? 'בהזמנה אחת' : 'ב-' + stNum(C.unknown.n) + ' הזמנות'} (${boMoney(C.unknown.rev)}) לא ידוע מאיפה הלקוח הגיע. מקור ההזמנה נשמר מ-20.12.2026, ומדידת הביקורים פועלת מ-10.12.2026.`);
-  if (!AD.camp && C.untagged.n) out.push(`${C.untagged.n === 1 ? 'הזמנה אחת' : stNum(C.untagged.n) + ' הזמנות'} (${boMoney(C.untagged.rev)}) מהרשתות בלי סימון של מודעה, ולכן זה לא נספר בהזמנות ממודעה.`);
+  if (!AD.camp && C.unknown.n) out.push(`${C.unknown.n === 1 ? 'בהזמנה אחת' : 'ב-' + stNum(C.unknown.n) + ' הזמנות'} (${boMoney(C.unknown.rev)}) לא ידוע מאיפה הלקוח הגיע. המדידה פועלת מ-10.12.2026.`);
+  const noCamp = C.buys.filter(o => !o.cid);
+  if (noCamp.length) out.push(`${noCamp.length === 1 ? 'רכישה אחת הגיעה' : noCamp.length + ' רכישות הגיעו'} ממודעה שהקישור שלה לא אמר מאיזה קמפיין (${[...new Set(noCamp.map(o => adShort(o.net)))].join(', ')}).`);
   const sync = D.cfg.sync || {}, old = AD_KEYS.filter(n => (AD.net === 'all' || AD.net === n) && sync[n] && Date.now() - Date.parse(sync[n]) > 2 * 864e5);
   if (old.length) out.push(`הנתונים של ${old.map(adShort).join(' ושל ')} לא עודכנו יותר מיומיים.`);
   if (D.cfg.meta_error) out.push('העדכון האחרון ממטא נכשל. אפשר לבדוק בלשונית "חיבורים והגדרות".');
   return out.length ? `<section class="sp-card sp-pad st-ins"><h2>💡 מה רואים בנתונים</h2><ul>${out.map(t => `<li>${t}</li>`).join('')}</ul></section>` : '';
 }
 function adNetTable(C) {
-  const line = (name, T, o, sp) => `<tr><td>${name}</td><td class="num"><b>${boMoney(T.spend)}</b></td><td class="num">${stNum(T.impressions)}</td><td class="num">${stNum(T.clicks)}</td><td class="num">${adPct(adDiv(T.clicks, T.impressions))}</td><td class="num">${adM(adDiv(T.spend, T.clicks))}</td><td class="num">${adX(T.conversions)}</td><td class="num">${stNum(o.n)}</td><td class="num">${boMoney(o.rev)}</td><td class="num">${adX(adDiv(o.rev, sp))}</td></tr>`;
+  const line = (name, T, o, sp) => `<tr><td>${name}</td><td class="num"><b>${boMoney(T.spend)}</b></td><td class="num">${stNum(T.impressions)}</td><td class="num">${stNum(T.clicks)}</td><td class="num">${adPct(adDiv(T.clicks, T.impressions))}</td><td class="num">${adM(adDiv(T.spend, T.clicks))}</td><td class="num"><b>${stNum(o.n)}</b></td><td class="num">${adM(adDiv(sp, o.n))}</td><td class="num">${boMoney(o.rev)}</td><td class="num">${adX(adDiv(o.rev, sp))}</td><td class="num mute">${adX(T.conversions)}</td></tr>`;
   const rows = AD_KEYS.filter(n => C.cur.some(r => r.network === n)).map(n => line(`<span class="ad-nn">${adDot(n)} ${AD_NET[n][0]}</span>`, adSum(C.cur.filter(r => r.network === n)), adOrd(adSince(C.ordCur).filter(o => o.paid && o.net === n)), adSum(adSince(C.cur).filter(r => r.network === n)).spend));
   if (rows.length > 1) rows.push(line('<b>סה״כ</b>', C.T, C.ad, C.adSpend));
-  return `<section class="sp-card"><div class="bo-ch"><h2>השוואה בין הרשתות</h2><span class="mute">הזמנות והכנסה: לפי המדידה של האתר, רק הזמנות שמסומנות כמודעה, מ-10.12.2026</span></div>${stTable(['רשת', '#הוצאה', '#חשיפות', '#קליקים', '#אחוז קליקים', '#עלות לקליק', '#המרות (רשת)', '#הזמנות (אתר)', '#הכנסה (אתר)', '#הכנסה על כל ₪'], rows)}</section>`;
+  return `<section class="sp-card"><div class="bo-ch"><h2>השוואה בין הרשתות</h2><span class="mute">רכישות: הזמנות ששולמו באתר, מ-10.12.2026</span></div>${stTable(['רשת', '#הוצאה', '#חשיפות', '#קליקים', '#אחוז קליקים', '#עלות לקליק', '#רכישות', '#עלות לרכישה', '#הכנסה', '#הכנסה על כל ₪', '#דיווח הרשת'], rows)}</section>`;
 }
 function adFunnel(C) {
-  const v = C.D.visits.filter(x => AD.net === 'all' || x.ch === AD.net), t = v.reduce((s, x) => { ['visits', 'vi', 'atc', 'co', 'buy'].forEach(k => s[k] += x[k]); return s; }, { visits: 0, vi: 0, atc: 0, co: 0, buy: 0 });
+  const v = C.D.visits.filter(x => (AD.net === 'all' || x.ch === AD.net) && (!AD.camp || x.ch + '|' + x.cid === AD.camp)), t = v.reduce((s, x) => { ['visits', 'vi', 'atc', 'co', 'buy'].forEach(k => s[k] += x[k]); return s; }, { visits: 0, vi: 0, atc: 0, co: 0, buy: 0 });
   const steps = [['ביקורים באתר', t.visits], ['צפו במוצר', t.vi], ['הוסיפו לעגלה', t.atc], ['התחילו תשלום', t.co], ['רכשו', t.buy]];
-  return `<section class="sp-card sp-pad"><div class="bo-ch"><h2>מה קורה אחרי הקליק</h2><span class="mute">ביקורים מהרשתות, מ-10.12.2026</span></div>
-    ${t.visits ? `<div class="st-funnel">${steps.map(([l, n], i) => `<div class="st-fs"><div class="st-fl"><span>${l}</span><b>${stNum(n)}</b>${i ? `<span class="mute">${stPctS(n, steps[i - 1][1])} מהשלב הקודם</span>` : ''}</div><div class="st-fb"><i style="width:${Math.max(n ? 1.5 : 0, n / t.visits * 100)}%"></i></div></div>`).join('')}</div>` : '<p class="sp-empty">אין ביקורים מדודים מהרשתות בתקופה הזו.</p>'}
-    <p class="who">בגוגל נספרים רק ביקורים ממודעות. במטא ובטיקטוק נספרים גם ביקורים מהפרופיל ומפוסטים.</p></section>`;
+  return `<section class="sp-card sp-pad"><div class="bo-ch"><h2>מה קורה אחרי הקליק</h2><span class="mute">ביקורים ממודעות, מ-10.12.2026</span></div>
+    ${t.visits ? `<div class="st-funnel">${steps.map(([l, n], i) => `<div class="st-fs"><div class="st-fl"><span>${l}</span><b>${stNum(n)}</b>${i ? `<span class="mute">${stPctS(n, steps[i - 1][1])} מהשלב הקודם</span>` : ''}</div><div class="st-fb"><i style="width:${Math.max(n ? 1.5 : 0, n / t.visits * 100)}%"></i></div></div>`).join('')}</div>` : '<p class="sp-empty">אין ביקורים מדודים ממודעות בתקופה הזו.</p>'}
+    <p class="who">"רכשו" כאן הוא רכישה באותו ביקור. מי שחזר וקנה מאוחר יותר נספר ברכישות.</p></section>`;
 }
-function adRefs(C) {
-  const l = C.D.refs.filter(r => AD.net === 'all' || r.net === AD.net);
-  return `<section class="sp-card"><div class="bo-ch"><h2>איזו מודעה הביאה הזמנה</h2><span class="mute">הזמנות ששולמו, מ-20.12.2026</span></div>
-    ${stTable(['מקור', '#הזמנות', '#הכנסה'], l.map(r => `<tr><td><div class="bo-name">${adDot(r.net)} ${esc(adShort(r.net))}${r.paid ? '' : ' <span class="mute">ללא סימון מודעה</span>'}</div><div class="mute ad-ref" dir="ltr">${esc(r.label)}</div></td><td class="num">${r.n}</td><td class="num">${boMoney(r.rev)}</td></tr>`), 'עוד לא נרשמו הזמנות עם מקור פרסום בתקופה הזו.')}</section>`;
+function adBuys(C) {
+  const name = o => { const c = C.D.camps.find(c => c.network === o.net && c.campaign_id === o.cid); return c ? c.campaign : o.tag ? 'קמפיין לא מזוהה: ' + o.tag : 'קמפיין לא ידוע'; };
+  return `<section class="sp-card"><div class="bo-ch"><h2>הרכישות שהגיעו מהפרסום</h2><span class="mute">לחיצה פותחת את ההזמנה</span></div>
+    ${stTable(['הזמנה', 'קמפיין', '#סכום'], C.buys.slice(0, 100).map(o => `<tr><td><button class="ad-pick" data-ord="${esc(o.id)}">${esc(o.number)}</button><div class="mute">${esc(boFmtDay(o.day))}</div></td><td><div class="bo-name">${esc(name(o))}</div><div class="mute">${adDot(o.net)} ${adShort(o.net)}${o.ad && !/^[\d/ ]+$/.test(o.ad) ? ' · מודעה: <bdi>' + esc(adAdName(o.ad)) + '</bdi>' : ''}${o.via ? ' · חזר לקנות דרך ' + esc(AD_SRC[o.via] || 'כניסה ישירה') : ''}</div></td><td class="num"><b>${boMoney(o.rev)}</b></td></tr>`), 'אין רכישות שהגיעו מהפרסום בתקופה הזו.')}</section>`;
 }
+const adAdName = a => { const m = a.match(/^(color|white)_(.+)$/); return m ? BO_AD_KIND[m[1]] + ' – ' + (BO_AD_NAME[m[2]] || m[2]) : a; };
 
 /* ---------- chart: stacked columns by network, or spend next to revenue (both in ₪, one axis) ---------- */
 function adBuckets(C) {
   const D = C.D, days = []; for (let d = D.from; d <= D.to; d = boAdd(d, 1)) days.push(d);
   const step = days.length > 62 ? 7 : 1, out = [];
-  for (let i = 0; i < days.length; i += step) out.push({ from: days[i], to: days[Math.min(days.length, i + step) - 1], rows: [], rev: 0, n: 0 });
+  for (let i = 0; i < days.length; i += step) out.push({ from: days[i], to: days[Math.min(days.length, i + step) - 1], rows: [], buys: [], rev: 0, n: 0 });
   const at = d => out[Math.floor(Math.round((Date.parse(d) - Date.parse(D.from)) / 864e5) / step)];
   C.cur.forEach(r => at(r.day).rows.push(r)); C.ordCur.forEach(o => { const b = at(o.day); if (b) { b.rev += Number(o.rev); b.n += o.n; } });
+  C.buys.forEach(o => { const b = at(o.day); if (b) b.buys.push(o); });
   return { list: out, week: step === 7 };
 }
 function adNice(v) { if (v <= 4) return 4; const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 4 ? 4 : n <= 8 ? 8 : 10) * p; }
@@ -179,7 +189,7 @@ function adChart(C) {
   const vs = AD.metric === 'vs', { list, week } = adBuckets(C), nets = AD_KEYS.filter(n => C.cur.some(r => r.network === n)), M = AD_METRIC[AD.metric];
   const series = vs ? [['הוצאה על פרסום', '#257de0'], ['הכנסות האתר', '#f47230']] : nets.map(n => AD_NET[n]);
   const fmt = vs ? boMoney : M[2];
-  const pts = list.map(b => ({ b, v: vs ? [b.rows.reduce((s, r) => s + Number(r.spend), 0), b.rev] : nets.map(n => b.rows.filter(r => r.network === n).reduce((s, r) => s + (Number(M[1](r)) || 0), 0)) }));
+  const pts = list.map(b => ({ b, v: vs ? [b.rows.reduce((s, r) => s + Number(r.spend), 0), b.rev] : AD.metric === 'buys' ? nets.map(n => b.buys.filter(o => o.net === n).length) : nets.map(n => b.rows.filter(r => r.network === n).reduce((s, r) => s + (Number(M[1](r)) || 0), 0)) }));
   document.getElementById('ad-leg').innerHTML = (series.length > 1 ? series.map(s => `<span><span class="st-dot" style="background:${s[1]}"></span> ${s[0]}</span>`).join('') : '') + (week ? '<span class="mute">כל עמודה היא שבוע</span>' : '');
   const tot = p => p.v.reduce((s, x) => s + x, 0);
   const W = Math.max(280, host.clientWidth || 600), H = 230, padT = 10, padB = 24, padS = 54, pw = W - padS - 8, ph = H - padT - padB;
@@ -204,25 +214,26 @@ function adChart(C) {
 }
 
 /* ---------- campaigns ---------- */
-const AD_COLS = [['campaign', 'קמפיין'], ['spend', 'הוצאה'], ['impressions', 'חשיפות'], ['clicks', 'קליקים'], ['ctr', 'אחוז קליקים'], ['cpc', 'עלות לקליק'], ['landing', 'הגיעו לדף'], ['conversions', 'המרות'], ['cpa', 'עלות להמרה'], ['conv_value', 'ערך המרות']];
+const AD_COLS = [['campaign', 'קמפיין'], ['spend', 'הוצאה'], ['impressions', 'חשיפות'], ['clicks', 'קליקים'], ['ctr', 'אחוז קליקים'], ['cpc', 'עלות לקליק'], ['visits', 'ביקורים באתר'], ['buys', 'רכישות'], ['cpa', 'עלות לרכישה'], ['rev', 'הכנסה'], ['roas', 'הכנסה על כל ₪'], ['conversions', 'דיווח הרשת']];
 function adCampRows(C) {
-  const rows = C.camps.map(c => ({ ...c, ctr: adDiv(c.clicks, c.impressions), cpc: adDiv(c.spend, c.clicks), cpa: adDiv(c.spend, c.conversions) }));
+  const rows = C.camps.map(c => ({ ...c, ctr: adDiv(c.clicks, c.impressions), cpc: adDiv(c.spend, c.clicks), cpa: adDiv(c.since, c.buys), roas: c.since ? c.rev / c.since : null, old: !c.since }));
   const k = AD.sort, val = r => r[k];   // campaigns without a value always go last
   return rows.sort((a, b) => k === 'campaign' ? AD.dir * a.campaign.localeCompare(b.campaign, 'he') : val(a) == null ? 1 : val(b) == null ? -1 : AD.dir * (val(a) - val(b)));
 }
 function adCampaigns(C) {
   const rows = adCampRows(C), today = boDay(new Date()), max = Math.max(...rows.map(r => r.spend), 1);
-  return `<section class="sp-card"><div class="bo-ch"><h2>${stNum(rows.length)} קמפיינים</h2><span class="mute">לחיצה על שם קמפיין פותחת אותו בסקירה. המרות וערך: לפי הדיווח של הרשת</span></div>
+  return `<section class="sp-card"><div class="bo-ch"><h2>${stNum(rows.length)} קמפיינים</h2><span class="mute">לחיצה על שם קמפיין פותחת אותו בסקירה. רכישות והכנסה: הזמנות ששולמו באתר, מ-10.12.2026</span></div>
     <div class="sp-tw"><table class="sp-table bo-t ad-camps"><thead><tr>${AD_COLS.map(([k, v], i) => `<th${i ? ' class="num"' : ''} aria-sort="${AD.sort === k ? (AD.dir < 0 ? 'descending' : 'ascending') : 'none'}"><button class="bo-sort" data-asort="${k}">${v}${AD.sort === k ? (AD.dir < 0 ? ' ▼' : ' ▲') : ''}</button></th>`).join('')}</tr></thead><tbody>
-    ${rows.map(r => `<tr><td><button class="ad-pick bo-name" data-pick="${esc(r.k)}">${esc(r.campaign)}</button><div class="mute">${adDot(r.network)} ${adShort(r.network)}${r.last >= boAdd(today, -1) ? ' · <span class="badge paid">פעיל</span>' : r.last ? ` · הוצאה אחרונה ${esc(boFmtDay(r.last))}` : ''}${r.spend >= 100 && !r.conversions ? ' · <span class="badge pending">בלי המרות</span>' : ''}</div>${stMeter(r.spend, max, AD_NET[r.network][1])}</td>
-      <td class="num"><b>${boMoney(r.spend)}</b></td><td class="num">${stNum(r.impressions)}</td><td class="num">${stNum(r.clicks)}</td><td class="num">${adPct(r.ctr)}</td><td class="num">${adM(r.cpc)}</td><td class="num">${r.network === 'google' ? '—' : stNum(r.landing)}</td><td class="num">${adX(r.conversions)}</td><td class="num">${adM(r.cpa)}</td><td class="num">${r.conv_value ? boMoney(r.conv_value) : '—'}</td></tr>`).join('')}</tbody></table></div></section>`;
+    ${rows.map(r => `<tr><td><button class="ad-pick bo-name" data-pick="${esc(r.k)}">${esc(r.campaign)}</button><div class="mute">${adDot(r.network)} ${adShort(r.network)}${r.last >= boAdd(today, -1) ? ' · <span class="badge paid">פעיל</span>' : r.last ? ` · הוצאה אחרונה ${esc(boFmtDay(r.last))}` : ''}${r.since >= 100 && !r.buys ? ' · <span class="badge pending">בלי רכישות</span>' : ''}</div>${stMeter(r.spend, max, AD_NET[r.network][1])}</td>
+      <td class="num"><b>${boMoney(r.spend)}</b></td><td class="num">${stNum(r.impressions)}</td><td class="num">${stNum(r.clicks)}</td><td class="num">${adPct(r.ctr)}</td><td class="num">${adM(r.cpc)}</td><td class="num">${r.visits ? stNum(r.visits) : '—'}</td><td class="num"><b>${r.old && !r.buys ? 'לא נמדד' : stNum(r.buys)}</b></td><td class="num">${adM(r.cpa)}</td><td class="num">${r.rev ? boMoney(r.rev) : '—'}</td><td class="num">${adX(r.roas)}</td><td class="num mute">${adX(r.conversions)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
 /* ---------- by day (the chart as a table) and by weekday ---------- */
 function adDayRows(C) {
   const m = new Map(), get = d => { let x = m.get(d); if (!x) m.set(d, x = { day: d, ...adZero(), n: 0, rev: 0, adn: 0 }); return x; };
   C.cur.forEach(r => { const x = get(r.day); for (const k in adZero()) x[k] += Number(r[k]) || 0; });
-  C.ordCur.forEach(o => { const x = get(o.day); x.n += o.n; x.rev += Number(o.rev); if (o.paid && AD_KEYS.includes(o.net) && (AD.net === 'all' || AD.net === o.net)) x.adn += o.n; });
+  C.ordCur.forEach(o => { const x = get(o.day); x.n += o.n; x.rev += Number(o.rev); });
+  C.buys.forEach(o => { get(o.day).adn++; });
   return [...m.values()].sort((a, b) => b.day.localeCompare(a.day));
 }
 function adDays(C) {
@@ -230,7 +241,7 @@ function adDays(C) {
   return `<section class="sp-card"><div class="bo-ch"><h2>ממוצע לפי יום בשבוע</h2><span class="mute">באיזה יום כדאי להגדיל תקציב</span></div>
       ${stTable(['יום', '#הוצאה ליום', '#קליקים ליום', '#עלות לקליק', '#הזמנות באתר ליום'], wd.filter(w => w.c).map(w => `<tr><td>${w.n}</td><td class="num">${boMoney(w.spend / w.c)}</td><td class="num">${stNum(Math.round(w.clicks / w.c))}</td><td class="num">${adM(adDiv(w.spend, w.clicks))}</td><td class="num">${adX(w.orders / w.c)}</td></tr>`))}</section>
     <section class="sp-card"><div class="bo-ch"><h2>יום אחרי יום</h2><span class="mute">הזמנות והכנסות: כל האתר</span></div>
-      ${stTable(['יום', '#הוצאה', '#חשיפות', '#קליקים', '#עלות לקליק', '#המרות (רשת)', ...(AD.camp ? [] : ['#הזמנות ממודעה']), '#הזמנות באתר', '#הכנסות האתר'], rows.map(r => `<tr><td>${esc(boFmtDay(r.day))} <span class="mute">${ST_DAYS[new Date(r.day + 'T12:00:00Z').getUTCDay()]}</span></td><td class="num"><b>${boMoney(r.spend)}</b></td><td class="num">${stNum(r.impressions)}</td><td class="num">${stNum(r.clicks)}</td><td class="num">${adM(adDiv(r.spend, r.clicks))}</td><td class="num">${adX(r.conversions)}</td>${AD.camp ? '' : `<td class="num">${r.adn || '—'}</td>`}<td class="num">${r.n || '—'}</td><td class="num">${r.rev ? boMoney(r.rev) : '—'}</td></tr>`))}</section>`;
+      ${stTable(['יום', '#הוצאה', '#חשיפות', '#קליקים', '#עלות לקליק', '#רכישות מהפרסום', '#כל ההזמנות באתר', '#הכנסות האתר'], rows.map(r => `<tr><td>${esc(boFmtDay(r.day))} <span class="mute">${ST_DAYS[new Date(r.day + 'T12:00:00Z').getUTCDay()]}</span></td><td class="num"><b>${boMoney(r.spend)}</b></td><td class="num">${stNum(r.impressions)}</td><td class="num">${stNum(r.clicks)}</td><td class="num">${adM(adDiv(r.spend, r.clicks))}</td><td class="num"><b>${r.adn || '—'}</b></td><td class="num">${r.n || '—'}</td><td class="num">${r.rev ? boMoney(r.rev) : '—'}</td></tr>`))}</section>`;
 }
 
 /* ---------- connections and settings ---------- */
@@ -253,7 +264,13 @@ function main() {
 function adSetup(body) {
   const c = AD.data.cfg, s = c.sync || {};
   const st = (on, t) => `<span class="badge ${on ? 'paid' : 'pending'}">${t}</span>`;
-  body.innerHTML = `<section class="sp-card sp-pad"><h2>אחוז הרווח שלכם</h2><p class="who">כמה נשאר מכל 100 ₪ מכירה באתר אחרי עלות המוצר, מע״מ ומשלוח, לפני פרסום. לפי זה מחושבים הרווח אחרי פרסום ונקודת האיזון.</p>
+  const V = AD.data.visits, health = AD_KEYS.map(n => { const l = V.filter(v => v.ch === n), all = l.reduce((t, v) => t + v.visits, 0), ok = l.reduce((t, v) => t + (v.cid ? v.visits : 0), 0); return { n, all, ok }; });
+  const lost = V.filter(v => !v.cid && v.tag).sort((a, b) => b.visits - a.visits).slice(0, 15);
+  body.innerHTML = `<section class="sp-card"><div class="bo-ch"><h2>זיהוי הקמפיין של כל לקוח</h2><span class="mute">ביקורים ממודעות בתקופה שנבחרה</span></div>
+      ${stTable(['רשת', '#ביקורים ממודעות', '#זוהה הקמפיין'], health.map(h => `<tr><td><span class="ad-nn">${adDot(h.n)} ${AD_NET[h.n][0]}</span></td><td class="num">${stNum(h.all)}</td><td class="num">${h.all ? st(h.ok / h.all > .9, stPctS(h.ok, h.all)) : '—'}</td></tr>`))}
+      ${lost.length ? `<div class="sp-pad"><p class="who">קישורים שלא ידוע לאיזה קמפיין הם שייכים. בחירת הקמפיין משייכת גם ביקורים ורכישות מהעבר.</p>${lost.map((v, i) => `<div class="ad-form"><span><bdi>${esc(v.tag)}</bdi> <span class="mute">${adShort(v.ch)} · ${stNum(v.visits)} ביקורים</span></span><select data-tag="${i}" aria-label="קמפיין"><option value="">בחירת קמפיין…</option>${AD.data.camps.filter(c => c.network === v.ch).map(c => `<option value="${esc(c.campaign_id)}">${esc(c.campaign)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
+      <p class="who sp-pad">בגוגל הקמפיין מזוהה בביקורים שהתחילו אחרי העדכון של 22.12.2026. לקוח שלחץ על מודעה במכשיר אחד וקנה במכשיר אחר לא ניתן לזיהוי.</p></section>
+    <section class="sp-card sp-pad"><h2>אחוז הרווח שלכם</h2><p class="who">כמה נשאר מכל 100 ₪ מכירה באתר אחרי עלות המוצר, מע״מ ומשלוח, לפני פרסום. לפי זה מחושבים הרווח אחרי פרסום ונקודת האיזון.</p>
       <form id="ad-mf" class="ad-form"><input type="number" id="ad-margin" min="1" max="99" step="0.1" value="${c.margin ?? ''}" aria-label="אחוז רווח"><span>%</span><button class="btn pri">שמירה</button></form></section>
     <section class="sp-card sp-pad"><h2>${adDot('meta')} פייסבוק / אינסטגרם ${c.meta ? st(!c.meta_error, c.meta_error ? 'העדכון נכשל' : 'מחובר') : st(false, 'לא מחובר')}</h2>
       <p class="who">${c.meta_error ? esc(AD_ERR[c.meta_error] || AD_ERR.meta_failed) + ' ' : ''}${c.meta ? 'הנתונים נקראים ממטא בכל פתיחה של הלשונית, לכל היותר פעם בשלוש שעות.' : 'כדי שהנתונים יתעדכנו לבד צריך טוקן לקריאה בלבד (ads_read) ממנהל העסק של מטא: הגדרות העסק ← משתמשי מערכת ← יצירת טוקן. הטוקן נשמר בשרת ולא מוצג שוב.'}</p>
@@ -264,6 +281,7 @@ function adSetup(body) {
     <section class="sp-card sp-pad"><h2>${adDot('tiktok')} טיקטוק ${st(s.tiktok && Date.now() - Date.parse(s.tiktok) < 2 * 864e5, s.tiktok ? 'עודכן ' + esc(boWhen(s.tiktok)) : 'אין נתונים')}</h2>
       <p class="who">לטיקטוק אין כרגע חיבור אוטומטי מהאתר. הנתונים נטענים על ידי Claude דרך החיבור לחשבון הפרסום.</p></section>`;
   const save = async (p, btn, ok) => { btn.disabled = true; const { data, error } = await boApi('ads_settings', p); btn.disabled = false; if (error) { toast(AD_ERR[error] || error); return null; } AD.data.cfg = data; if (ok) toast(ok); return data; };
+  body.querySelectorAll('[data-tag]').forEach(x => x.onchange = async () => { const v = lost[+x.dataset.tag]; if (!x.value) return; if (await save({ tag: { net: v.ch, tag: v.tag, id: x.value } }, x, 'שויך ✓')) { AD.key = ''; if (await adLoad()) adDraw(); } });
   body.querySelector('#ad-mf').onsubmit = async e => { e.preventDefault(); if (await save({ margin: body.querySelector('#ad-margin').value }, e.target.querySelector('button'), 'נשמר ✓')) adSetup(body); };
   const pull = async btn => { btn.disabled = true; const { data, error } = await boApi('ads_sync', { force: true }); btn.disabled = false; if (error || !data.synced) toast(AD_ERR[data && data.meta_error] || error || AD_ERR.meta_failed); else toast('נתוני מטא עודכנו ✓'); AD.key = ''; if (await adLoad()) adDraw(); };
   body.querySelector('#ad-tf').onsubmit = async e => { e.preventDefault(); const t = body.querySelector('#ad-token').value.trim(), b = e.target.querySelector('button'); if (!t) return; if (await save({ meta_token: t }, b, 'הטוקן תקין ונשמר. טוען את ההיסטוריה…')) await pull(b); };
@@ -281,9 +299,11 @@ function adCsv() {
   if (!AD.data) return;
   const C = adCalc(), r2 = v => v == null ? '' : Math.round(v * 100) / 100, rows = [];
   rows.push(['קמפיינים']); rows.push(['רשת', ...AD_COLS.map(c => c[1])]);
-  adCampRows(C).forEach(r => rows.push([adShort(r.network), r.campaign, r2(r.spend), r.impressions, r.clicks, r.ctr == null ? '' : r2(r.ctr * 100) + '%', r2(r.cpc), r.landing, r2(r.conversions), r2(r.cpa), r2(r.conv_value)])); rows.push([]);
-  rows.push(['לפי יום, רשת וקמפיין']); rows.push(['יום', 'רשת', 'קמפיין', 'הוצאה', 'חשיפות', 'קליקים', 'הגיעו לדף', 'המרות', 'ערך המרות']);
+  adCampRows(C).forEach(r => rows.push([adShort(r.network), r.campaign, r2(r.spend), r.impressions, r.clicks, r.ctr == null ? '' : r2(r.ctr * 100) + '%', r2(r.cpc), r.visits, r.old && !r.buys ? '' : r.buys, r2(r.cpa), r2(r.rev), r2(r.roas), r2(r.conversions)])); rows.push([]);
+  rows.push(['לפי יום, רשת וקמפיין']); rows.push(['יום', 'רשת', 'קמפיין', 'הוצאה', 'חשיפות', 'קליקים', 'הגיעו לדף', 'המרות לפי הרשת', 'ערך המרות לפי הרשת']);
   C.cur.forEach(r => rows.push([r.day, adShort(r.network), r.campaign, r2(r.spend), r.impressions, r.clicks, r.landing, r2(r.conversions), r2(r.conv_value)])); rows.push([]);
+  rows.push(['רכישות מהפרסום']); rows.push(['הזמנה', 'יום', 'רשת', 'קמפיין', 'מודעה', 'סכום']);
+  C.buys.forEach(o => { const c = C.D.camps.find(c => c.network === o.net && c.campaign_id === o.cid); rows.push([o.number, o.day, adShort(o.net), c ? c.campaign : o.tag || '', o.ad || '', r2(o.rev)]); }); rows.push([]);
   rows.push(['האתר לפי יום']); rows.push(['יום', 'הזמנות', 'הזמנות ממודעה', 'הכנסות']); adDayRows(C).forEach(r => rows.push([r.day, r.n, r.adn, r2(r.rev)]));
   boCsv(`ads-${C.D.from}_${C.D.to}.csv`, ['נתוני פרסום', `${C.D.from} – ${C.D.to}`], rows);
 }

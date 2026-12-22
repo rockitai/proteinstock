@@ -131,6 +131,15 @@ export async function adsSettings(b, email) {
     if (m !== null && !(m > 0 && m < 100)) bad('bad_margin');
     await setCfg({ margin: m }); await log({ margin: m });
   }
+  if (b.tag) {   // a link's utm_campaign word → the campaign it belongs to
+    const net = String(b.tag.net || ''), tag = norm(b.tag.tag).slice(0, 80), id = String(b.tag.id || '').slice(0, 60);
+    if (!NETS.includes(net) || !tag || !id) bad('bad_tag');
+    await ensureTable();
+    if (!(await one('select 1 ok from ad_stats where network = $1 and campaign_id = $2 limit 1', [net, id]))) bad('bad_tag');
+    await q(`insert into integrations (key, value) values ('ads', jsonb_build_object('tags', jsonb_build_object($1::text, $2::text)))
+      on conflict (key) do update set value = jsonb_set(integrations.value, '{tags}', coalesce(integrations.value->'tags', '{}'::jsonb) || jsonb_build_object($1::text, $2::text))`, [net + '|' + tag, id]);
+    await log({ tag: net + '|' + tag, campaign: id });
+  }
   if (typeof b.meta_token === 'string' && b.meta_token.trim()) {
     const t = b.meta_token.trim();
     if (t.length < 40 || t.length > 1000 || /\s/.test(t)) bad('bad_token');
@@ -152,6 +161,26 @@ export function refNet(label) {
 }
 const RANGE = (c) => `${c} >= ($1::date)::timestamp at time zone '${TZ}' and ${c} < ($2::date + 1)::timestamp at time zone '${TZ}'`;
 
+/* ---------- which campaign ----------
+   A link carries the campaign's id (Google: gad_campaignid, Meta: added by itself to links without tags) or a fixed utm_campaign word.
+   The words in use are listed here; new ones can be matched to a campaign in the tab (kept in the 'ads' settings as tags). */
+const TAGS = {
+  'meta|deal_pairs_sales': '52555611829630', 'meta|mms30_video': '52552472448830', 'meta|samurai_warrior_boost': '52550159159430', 'meta|mars_cookie_boost': '52550159351030',
+  'tiktok|deal_pairs_sales': '1884767780461618', 'tiktok|tiktok25_video': '1883774247433313', 'tiktok|mms30_video': '1883557240035409', 'tiktok|mars_cookie_spark': '1882498278007890',
+};
+const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+export function campaignFinder(camps, tags) {
+  const ids = new Set(camps.map((c) => c.network + '|' + c.campaign_id)), all = { ...TAGS, ...tags };
+  return (net, id, tag) => {
+    for (const x of [id, tag]) if (x && ids.has(net + '|' + x)) return String(x);
+    const t = norm(tag); if (!t) return null;
+    if (all[net + '|' + t]) return all[net + '|' + t];
+    const hit = camps.filter((c) => c.network === net && (norm(c.campaign) === t || (t.length >= 40 && norm(c.campaign).startsWith(t))));   // {{campaign.name}}, cut at 50 characters in older records
+    return hit.length === 1 ? hit[0].campaign_id : null;
+  };
+}
+const splitUc = (uc) => { const [c, ...a] = String(uc || '').split(' / '); return [c || null, a.join(' / ') || null]; };
+
 export async function adsReport(b) {
   if (!isDay(b.from) || !isDay(b.to) || b.to < b.from) bad('bad_range');
   await Promise.all([ensureTable(), ensureEvents()]);
@@ -160,33 +189,46 @@ export async function adsReport(b) {
   const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1;
   if (days > 800) bad('range_too_long');
   const prevTo = add(from, -1), prevFrom = add(from, -days);
-  const [stats, ords, visits, cfg] = await Promise.all([
+  const [stats, camps, ords, ses, cfg] = await Promise.all([
     q(`select day::text, network, campaign_id, campaign, spend, impressions, clicks, reach, landing, conversions, conv_value from ad_stats
        where day between $1::date and $2::date order by day`, [prevFrom, to]),
-    // orders before ref_src existed fall back to the visit that ended in the purchase
-    q(`with o as (select o.number, (o.created_at at time zone '${TZ}')::date::text as day, o.total, to_jsonb(o)->>'ref_src' ref from orders o where o.status = 'paid' and ${RANGE('o.created_at')}),
-         b as (select distinct on (e.ord) e.ord, e.sid from site_events e where e.t = 'buy' and e.ord in (select number from o where ref is null) order by e.ord, e.ts),
-         c as (select distinct on (sid) sid, ch, paid from site_events where t = 'pv' and ch is not null and sid in (select sid from b) order by sid, ts)
-       select o.day, o.total, o.ref, c.ch, c.paid from o left join b on b.ord = o.number left join c on c.sid = b.sid`, [prevFrom, to]),
-    q(`with s as (select sid, to_char(min(ts) at time zone '${TZ}', 'YYYY-MM-DD') as day,
+    q(`select distinct on (network, campaign_id) network, campaign_id, campaign from ad_stats order by network, campaign_id, day desc`),
+    // Purchases are the shop's own orders that were really paid (confirmed by the payment company), never what a network reports.
+    // Orders from before ad_src was saved: the last ad among this visitor's visits in the 30 days before the purchase.
+    q(`with o as (select o.id, o.number, o.created_at, (o.created_at at time zone '${TZ}')::date::text as day, o.total, to_jsonb(o)->>'ref_src' ref, to_jsonb(o)->'ad_src' ad
+           from orders o where o.status = 'paid' and ${RANGE('o.created_at')}),
+         b as (select distinct on (ord) ord, vid, sid, ts from site_events where t = 'buy' and ord in (select number from o) order by ord, ts),
+         p as (select vid, sid, ts, ch, paid, uc from site_events where t = 'pv' and ch is not null and vid in (select vid from b)),
+         a as (select distinct on (b.ord) b.ord, p.ch, p.uc from b join p on p.vid = b.vid and p.paid and p.ch in ('meta','google','tiktok') and p.ts <= b.ts and p.ts > b.ts - interval '30 days' order by b.ord, p.ts desc),
+         f as (select distinct on (b.ord) b.ord, p.ch, p.paid from b join p on p.sid = b.sid order by b.ord, p.ts)
+       select o.id, o.number, o.day, o.total, o.ref, o.ad, a.ch ach, a.uc auc, f.ch from o left join a on a.ord = o.number left join f on f.ord = o.number order by o.created_at desc`, [prevFrom, to]),
+    q(`with s as (select sid,
            (array_agg(ch order by ts) filter (where t = 'pv' and ch is not null))[1] ch, (array_agg(paid order by ts) filter (where t = 'pv' and ch is not null))[1] paid,
+           (array_agg(uc order by ts) filter (where t = 'pv' and ch is not null))[1] uc,
            bool_or(t = 'vi') vi, bool_or(t = 'atc') atc, bool_or(t = 'co') co, bool_or(t = 'buy') buy
          from site_events where ${RANGE('ts')} and t in ('pv','vi','atc','co','buy') group by sid)
-       select ch, count(*)::int visits, count(*) filter (where vi)::int vi, count(*) filter (where atc)::int atc, count(*) filter (where co)::int co, count(*) filter (where buy)::int buy
-       from s where ch in ('meta','tiktok') or (ch = 'google' and paid) group by ch`, [from, to]),
+       select ch, uc, count(*)::int visits, count(*) filter (where vi)::int vi, count(*) filter (where atc)::int atc, count(*) filter (where co)::int co, count(*) filter (where buy)::int buy
+       from s where paid and ch in ('meta','tiktok','google') group by ch, uc`, [from, to]),
     getCfg(),
   ]);
-  const orders = new Map(), refs = new Map();
-  for (const o of ords) {
-    const [ch, paid] = o.ref ? refNet(o.ref) : o.ch ? [o.ch, !!o.paid] : ['unknown', false];
-    const net = NETS.includes(ch) ? ch : ch === 'unknown' ? 'unknown' : 'other';
-    const k = [o.day, net, paid ? 1 : 0].join('|'), g = orders.get(k) || { day: o.day, net, paid: !!paid, n: 0, rev: 0 };
-    g.n++; g.rev += Number(o.total) || 0; orders.set(k, g);
-    if (o.day >= from && o.ref && NETS.includes(net)) {
-      const label = o.ref.split(' · ')[0], r = refs.get(label) || { label, net, paid: !!paid, n: 0, rev: 0 };
-      r.n++; r.rev += Number(o.total) || 0; refs.set(label, r);
+  const find = campaignFinder(camps, cfg.tags);
+  const orders = ords.map((o) => {
+    const out = { id: o.id, number: o.number, day: o.day, n: 1, rev: Number(o.total) || 0, net: 'unknown', paid: false };
+    const src = o.ref ? refNet(o.ref) : null, p = String(o.ref || '').split(' · ')[0].split(' / ');
+    const ad = o.ad ? [o.ad.n, o.ad.id, o.ad.c, o.ad.a] : src?.[1] && NETS.includes(src[0]) ? [src[0], null, p[2] || null, p[3] || null] : o.ach ? [o.ach, null, ...splitUc(o.auc)] : null;
+    if (ad) {
+      const [net, id, tag, name] = ad, last = src ? src[0] : o.ch;
+      return { ...out, net, paid: true, cid: find(net, id, tag), tag: tag || id || null, ad: name || null, via: last && last !== net ? last : null };   // via: the customer came back from somewhere else before buying
     }
+    const ch = src ? src[0] : o.ch;
+    return { ...out, net: NETS.includes(ch) ? ch : ch ? 'other' : 'unknown' };
+  });
+  const vm = new Map();   // ad visits per campaign; cid null = the link did not say which campaign
+  for (const v of ses) {
+    const [tag] = splitUc(v.uc), cid = find(v.ch, null, tag), k = v.ch + '|' + (cid || '?' + (tag || ''));
+    const g = vm.get(k) || { ch: v.ch, cid, tag: cid ? null : tag, visits: 0, vi: 0, atc: 0, co: 0, buy: 0 };
+    for (const f of ['visits', 'vi', 'atc', 'co', 'buy']) g[f] += v[f];
+    vm.set(k, g);
   }
-  const r2 = (g) => ({ ...g, rev: Math.round(g.rev * 100) / 100 });
-  return { from, to, prev: { from: prevFrom, to: prevTo }, first, stats, orders: [...orders.values()].map(r2), refs: [...refs.values()].map(r2).sort((x, y) => y.rev - x.rev).slice(0, 40), visits, cfg: publicCfg(cfg) };
+  return { from, to, prev: { from: prevFrom, to: prevTo }, first, stats, camps, orders, visits: [...vm.values()], cfg: publicCfg(cfg) };
 }

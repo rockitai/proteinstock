@@ -13,6 +13,16 @@ import { subscribeCheckout } from './_lib/activetrail.js';
 // The column is newer than the table (20.12.2026): added once, the first time an order is stored.
 let refCol;
 const ensureRefCol = () => refCol || (refCol = q('alter table orders add column if not exists ref_src text').catch((e) => { refCol = null; throw e; }));
+// The last ad the customer clicked in the 30 days before ordering (js/stats.js): { n: network, id, c: utm_campaign, a: ad, t: time }. Ties a paid order to its campaign.
+let adCol;
+const ensureAdCol = () => adCol || (adCol = q('alter table orders add column if not exists ad_src jsonb').catch((e) => { adCol = null; throw e; }));
+const cleanAd = (a) => {
+  if (!a || typeof a !== 'object' || !['meta', 'google', 'tiktok'].includes(a.n)) return null;
+  const t = Number(a.t);
+  if (!(t > Date.now() - 31 * 864e5 && t < Date.now() + 864e5)) return null;
+  const id = typeof a.id === 'string' && /^\d{6,25}$/.test(a.id) ? a.id : undefined;
+  return { n: a.n, id, c: clean(a.c, 80) || undefined, a: clean(a.a, 80) || undefined, t: new Date(t).toISOString() };
+};
 // Marketing consent ticked at checkout (21.12.2026): kept on the order (when it was given) and the customer goes to the ActiveTrail newsletter group.
 let mktCol;
 const ensureMktCol = () => mktCol || (mktCol = q('alter table orders add column if not exists marketing_consent timestamptz').catch((e) => { mktCol = null; throw e; }));
@@ -60,6 +70,7 @@ export default handler(['POST'], async (req, res) => {
   const address = pickup ? 'איסוף עצמי' : clean(body.address, 220);
   const notes = clean(body.notes, 500);
   const refSrc = clean(body.ref_src, 200) || null;
+  const adSrc = cleanAd(body.ad_src);
   const marketing = body.marketing === true;
   // חשבונית על שם חברה (לא חובה): שם + ח.פ/ע.מ של 9 ספרות — עובר ל-PayPlus
   const invVat = typeof body.invoice_vat_id === 'string' && /^\d{9}$/.test(body.invoice_vat_id) ? body.invoice_vat_id : null;
@@ -131,6 +142,7 @@ export default handler(['POST'], async (req, res) => {
 
   // stock reservation + order + items in one transaction: all or nothing
   if (refSrc) await ensureRefCol().catch((e) => console.error('ref_src column', e.message));
+  if (adSrc) await ensureAdCol().catch((e) => console.error('ad_src column', e.message));
   if (marketing) await ensureMktCol().catch((e) => console.error('marketing_consent column', e.message));
   let order;
   try {
@@ -153,6 +165,7 @@ export default handler(['POST'], async (req, res) => {
       if (!o) throw new Error('order_number_collision');
       if (marketing && mktCol) { await sql('savepoint mk'); try { await sql('update orders set marketing_consent = now() where id = $1', [o.id]); } catch (e) { await sql('rollback to savepoint mk'); } }
       if (refSrc && refCol) { await sql('savepoint rs'); try { await sql('update orders set ref_src = $1 where id = $2', [refSrc, o.id]); } catch (e) { await sql('rollback to savepoint rs'); } }
+      if (adSrc && adCol) { await sql('savepoint ad'); try { await sql('update orders set ad_src = $1::jsonb where id = $2', [JSON.stringify(adSrc), o.id]); } catch (e) { await sql('rollback to savepoint ad'); } }
       for (const l of lines) {
         await sql('insert into order_items (order_id, product_id, title, unit_price, qty, line_total) values ($1,$2,$3,$4,$5,$6)',
           [o.id, l.product_id, l.title, l.unit_price, l.qty, l.line_total]);

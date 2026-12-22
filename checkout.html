@@ -20,7 +20,7 @@
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261221b"></script>
+<script src="js/app.js?v=20261222a"></script>
 <script>
 const host = document.getElementById('ck');
 const FKEY = 'ps_checkout';
@@ -326,6 +326,9 @@ const ERR = { ...ORDER_ERR, ...CP_ERR, invalid_email: 'נא להזין כתוב�
 /* where this customer came from (ad / campaign / site), saved by js/stats.js for 30 days; shown on the order in the admin */
 function refSrc() { try { const s = JSON.parse(localStorage.getItem('ps_src') || 'null'); if (s && s.l && Date.now() - s.t < 30 * 864e5) return String(s.l).slice(0, 180) + ' · ' + new Date(s.t).toLocaleDateString('he-IL'); } catch (e) { /* ignore */ } return undefined; }
 
+/* the last ad this customer clicked (network, campaign, ad), saved by js/stats.js for 30 days */
+function adSrc() { try { const a = JSON.parse(localStorage.getItem('ps_ad') || 'null'); if (a && a.n && Date.now() - a.t < 30 * 864e5) return a; } catch (e) { /* ignore */ } return undefined; }
+
 async function submit(e) {
   e.preventDefault();
   if (busy) return;
@@ -335,7 +338,7 @@ async function submit(e) {
   const inv = document.getElementById('f-inv').checked ? { company: val('invname'), vat: val('invid').replace(/\D/g, '') } : null;
   if (inv && (inv.company.length < 2 || !/^\d{9}$/.test(inv.vat))) { document.getElementById('e-inv').textContent = 'נא להזין שם חברה ומספר ח.פ / ע.מ של 9 ספרות'; openAt(2); return; }
   const invNote = inv ? `חשבונית על שם: ${inv.company} · ח.פ/ע.מ ${inv.vat}\n` : '';
-  const body = { name: val('name'), phone: val('phone'), email: val('email'), delivery: method, address: method === 'pickup' ? '' : composeAddress(), notes: (invNote + packNotes() + val('notes')).slice(0, 500), items: mergedItems(), coupon: coupon ? coupon.code : undefined, invoice_company: inv ? inv.company : undefined, invoice_vat_id: inv ? inv.vat : undefined, ref_src: refSrc(), marketing: document.getElementById('f-mkt').checked };
+  const body = { name: val('name'), phone: val('phone'), email: val('email'), delivery: method, address: method === 'pickup' ? '' : composeAddress(), notes: (invNote + packNotes() + val('notes')).slice(0, 500), items: mergedItems(), coupon: coupon ? coupon.code : undefined, invoice_company: inv ? inv.company : undefined, invoice_vat_id: inv ? inv.vat : undefined, ref_src: refSrc(), ad_src: adSrc(), marketing: document.getElementById('f-mkt').checked };
   const btn = document.getElementById('ck-go'), t = document.getElementById('ck-go-t'), err = document.getElementById('ck-err');
   busy = true; btn.disabled = true; t.textContent = 'שולחים…'; err.hidden = true;
   let res, d = {};

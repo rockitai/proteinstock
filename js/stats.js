@@ -11,14 +11,15 @@
   const EP = '/api/s', now = () => Date.now();
   const rid = () => { try { return crypto.randomUUID().replace(/-/g, '').slice(0, 20); } catch (e) { return (Math.random().toString(36).slice(2) + now().toString(36)).slice(0, 20); } };
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* private mode */ } return null; };
-  const qs = new URLSearchParams(location.search);
+  const qs = new URLSearchParams(window.__psLand || location.search);
   const cut = (v, n) => (v ? String(v).trim().slice(0, n) : undefined);
 
   /* visitor + visit (a visit ends after 30 minutes without activity, or when the visitor arrives again from a campaign/ad) */
   let vid = ls('ps_vid'); if (!vid || !/^[a-z0-9]{8,32}$/i.test(vid)) { vid = rid(); ls('ps_vid', vid); }
   const click = qs.get('ttclid') ? 'tt' : (qs.get('gclid') || qs.get('gbraid') || qs.get('wbraid')) ? 'g' : qs.get('fbclid') ? 'fb' : undefined;
   let ref; try { const r = document.referrer && new URL(document.referrer); if (r && r.hostname !== location.hostname) ref = r.hostname.replace(/^www\./, ''); } catch (e) { /* ignore */ }
-  const sig = (qs.get('utm_source') || click) ? [qs.get('utm_source'), qs.get('utm_campaign'), click].join('|') : '';
+  const gad = qs.get('gad_campaignid');   // Google Ads writes the campaign's id into every ad link
+  const sig = (qs.get('utm_source') || click || gad) ? [qs.get('utm_source'), qs.get('utm_campaign'), click, gad].filter((v, i) => i < 3 || v).join('|') : '';
   let ss = null; try { ss = JSON.parse(ls('ps_ss') || 'null'); } catch (e) { /* ignore */ }
   const fresh = !ss || !ss.id || now() - (ss.t || 0) > 30 * 60000 || (sig && sig !== ss.c);
   if (fresh) ss = { id: rid(), t: now(), n: (Number(ls('ps_vn')) || 0) + 1, c: sig };
@@ -32,6 +33,19 @@
     const src = [qs.get('utm_source'), qs.get('utm_medium'), qs.get('utm_campaign'), qs.get('utm_content')].map(v => (v || '').trim().slice(0, 50));
     const label = src[0] ? src.filter(Boolean).join(' / ') : [click && ({ fb: 'facebook-click', g: 'google-ads-click', tt: 'tiktok-click' })[click], ref].filter(Boolean).join(' / ');
     if (label) ls('ps_src', JSON.stringify({ l: label.slice(0, 180), t: now() }));
+  }
+
+  /* last AD of this visitor, with its campaign (id and/or utm_campaign) and ad name; a later visit without an ad does not erase it.
+     Kept 30 days, sent with the order by checkout: this is what ties a paid order to one campaign in admin → "פרסום" */
+  const num = v => (/^\d{6,25}$/.test(v || '') ? v : undefined);
+  const us = (qs.get('utm_source') || '').toLowerCase();
+  const adNet = click === 'g' || gad || /google/.test(us) ? 'google' : click === 'tt' || /tiktok/.test(us) ? 'tiktok' : click === 'fb' || /^(fb|ig|an|msg|meta)$|facebook|instagram/.test(us) ? 'meta' : '';
+  const isAd = click === 'g' || click === 'tt' || gad || /cpc|ppc|paid|^ads?$|cpm|display|shopping|sponsored|boost/i.test(qs.get('utm_medium') || '');   // fbclid alone is not an ad: Facebook adds it to ordinary posts too
+  if (adNet && isAd) {
+    const ad = { n: adNet, id: num(gad) || num(qs.get('utm_id')), c: cut(qs.get('utm_campaign'), 80), a: cut(qs.get('utm_content'), 80), t: now() };
+    let old = null; try { old = JSON.parse(ls('ps_ad') || 'null'); } catch (e) { /* ignore */ }
+    const same = old && old.n === ad.n && old.id === ad.id && old.c === ad.c && old.a === ad.a;
+    if (fresh || !same) ls('ps_ad', JSON.stringify(ad));
   }
 
   const path = (location.pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/').slice(0, 200);
@@ -48,7 +62,7 @@
   };
 
   /* the page view (with the visit's source; the server keeps only the first page view's source per visit) */
-  send([{ t: 'pv', r: fresh ? ref : undefined, us: cut(qs.get('utm_source'), 60), um: cut(qs.get('utm_medium'), 60), uc: cut([qs.get('utm_campaign'), qs.get('utm_content')].filter(Boolean).join(' / '), 80),   // utm_content (which ad) rides along with the campaign
+  send([{ t: 'pv', r: fresh ? ref : undefined, us: cut(qs.get('utm_source'), 60), um: cut(qs.get('utm_medium'), 60), uc: cut([qs.get('utm_campaign') || num(gad), qs.get('utm_content')].filter(Boolean).join(' / '), 80),   // utm_content (which ad) rides along with the campaign
     c: click, w: innerWidth, n: ss.n, pid: cut(pid, 40) }]);
 
   /* clicks for the heatmap: x as a share of the page width, y in pixels from the top, and the clicked element's label */
