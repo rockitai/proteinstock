@@ -303,7 +303,7 @@ function main() {
     rows.push({ day: r.segments.date, campaign_id: String(r.campaign.id), campaign: r.campaign.name, spend: Number(m.costMicros || 0) / 1e6, impressions: Number(m.impressions || 0), clicks: Number(m.clicks || 0), conversions: Number(m.conversions || 0), conv_value: Number(m.conversionsValue || 0) });
   }
   var send = function (body) {
-    body.network = 'google'; body.to = to;
+    body.network = 'google'; body.to = body.to || to;
     var res = UrlFetchApp.fetch('https://proteinstock.co.il/api/ads-ingest', { method: 'post', contentType: 'application/json', headers: { 'x-ads-key': KEY }, payload: JSON.stringify(body), muteHttpExceptions: true });
     Logger.log(res.getResponseCode() + ' ' + res.getContentText());
   };
@@ -317,7 +317,16 @@ function main() {
       if (!o) { o = out[id] = { day: r.segments.date, campaign_id: String(r.campaign.id), key: k, label: label(r), spend: 0, impressions: 0, clicks: 0, conversions: 0, conv_value: 0 }; list.push(o); }
       o.spend += Number(m.costMicros || 0) / 1e6; o.impressions += Number(m.impressions || 0); o.clicks += Number(m.clicks || 0); o.conversions += Number(m.conversions || 0); o.conv_value += Number(m.conversionsValue || 0);
     }
-    if (list.length) send({ from: from30, kind: kind, detail: list });
+    // big lists go in parts of whole days (the server replaces each part's days)
+    var byDay = {}; list.forEach(function (o) { (byDay[o.day] = byDay[o.day] || []).push(o); });
+    var days = Object.keys(byDay).sort(), start = from30, buf = [];
+    for (var i = 0; i < days.length; i++) {
+      buf = buf.concat(byDay[days[i]]);
+      if (buf.length >= 1500 || i === days.length - 1) {
+        send({ from: start, to: i === days.length - 1 ? to : days[i], kind: kind, detail: buf });
+        start = new Date(Date.parse(days[i] + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10); buf = [];
+      }
+    }
   };
   var MET = ', metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value';
   detail('kw', 'SELECT segments.date, campaign.id, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type' + MET + ' FROM keyword_view',
