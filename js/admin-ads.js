@@ -290,7 +290,7 @@ function adDays(C) {
 }
 
 /* ---------- connections and settings ---------- */
-const AD_ERR = { bad_margin: 'הזינו אחוז בין 1 ל-99.', bad_token: 'זה לא נראה כמו טוקן של מטא. העתיקו אותו שוב במלואו.', meta_token: 'מטא לא מקבלת את הטוקן. ייתכן שפג תוקפו.', meta_permission: 'לטוקן אין הרשאה לקרוא את חשבון הפרסום (ads_read).', meta_failed: 'מטא לא ענתה כמו שצריך. נסו שוב בעוד כמה דקות.' };
+const AD_ERR = { bad_margin: 'הזינו אחוז בין 1 ל-99.', bad_token: 'זה לא נראה כמו טוקן של מטא. העתיקו אותו שוב במלואו.', meta_token: 'מטא לא מקבלת את הטוקן. ייתכן שפג תוקפו.', meta_permission: 'לטוקן אין הרשאה לקרוא את חשבון הפרסום (ads_read).', meta_failed: 'מטא לא ענתה כמו שצריך. נסו שוב בעוד כמה דקות.', capi_token: 'מטא לא מקבלת את הטוקן. צרו טוקן חדש במנהל האירועים.', capi_permission: 'הטוקן לא שייך לפיקסל של האתר (1120769657458456). צרו אותו מתוך הפיקסל הזה במנהל האירועים.' };
 const adScript = key => `// פרוטאין סטוק: שולח לפאנל הניהול את נתוני הקמפיינים. קורא בלבד, לא משנה כלום בחשבון.
 var KEY = '${key}';
 function main() {
@@ -350,6 +350,9 @@ function adSetup(body) {
     <section class="sp-card sp-pad"><h2>${adDot('meta')} פייסבוק / אינסטגרם ${c.meta ? st(!c.meta_error, c.meta_error ? 'העדכון נכשל' : 'מחובר') : st(false, 'לא מחובר')}</h2>
       <p class="who">${c.meta_error ? esc(AD_ERR[c.meta_error] || AD_ERR.meta_failed) + ' ' : ''}${c.meta ? 'הנתונים נקראים ממטא בכל פתיחה של הלשונית, לכל היותר פעם בשלוש שעות.' : 'כדי שהנתונים יתעדכנו לבד צריך טוקן לקריאה בלבד (ads_read) ממנהל העסק של מטא: הגדרות העסק ← משתמשי מערכת ← יצירת טוקן. הטוקן נשמר בשרת ולא מוצג שוב.'}</p>
       <form id="ad-tf" class="ad-form"><input type="password" id="ad-token" autocomplete="off" placeholder="${c.meta ? 'טוקן חדש, רק אם רוצים להחליף' : 'הדבקת הטוקן'}" aria-label="טוקן של מטא" dir="ltr"><button class="btn pri">שמירה ובדיקה</button>${c.meta ? '<button type="button" class="btn" id="ad-sync">עדכון עכשיו</button>' : ''}</form></section>
+    <section class="sp-card sp-pad"><h2>${adDot('meta')} מטא – דיווח רכישות מהשרת (Conversions API) ${c.capi ? st(true, 'מחובר') : st(false, 'לא מחובר')}</h2>
+      <p class="who">${c.capi ? 'כל הזמנה ששולמה נשלחת למטא מהשרת, גם כשהלקוח לא אישר עוגיות שיווקיות. ללקוח שלא אישר נשלחים רק הסכום, המוצרים, כתובת ה-IP, הדפדפן ומזהה הקליק על המודעה, בלי מייל, טלפון או שם.' : 'כדי שמטא תספור גם רכישות של לקוחות שלא אישרו עוגיות: מנהל האירועים ← הפיקסל של האתר ← הגדרות ← Conversions API ← "יצירת אסימון גישה". מדביקים כאן את האסימון. הוא נשמר בשרת ולא מוצג שוב.'}</p>
+      <form id="ad-cf" class="ad-form"><input type="password" id="ad-capi" autocomplete="off" placeholder="${c.capi ? 'אסימון חדש, רק אם רוצים להחליף' : 'הדבקת האסימון'}" aria-label="אסימון Conversions API" dir="ltr"><button class="btn pri">שמירה ובדיקה</button></form></section>
     <section class="sp-card sp-pad"><h2>${adDot('google')} גוגל ${c.google_key ? st(s.google && Date.now() - Date.parse(s.google) < 2 * 864e5, s.google ? 'עודכן ' + esc(boWhen(s.google)) : 'ממתין לנתונים') : st(false, 'לא מחובר')}</h2>
       <p class="who">בגוגל מדביקים סקריפט קצר בחשבון המודעות (כלים ← פעולות בכמות גדולה ← סקריפטים) ומתזמנים אותו לכל שעה. הסקריפט רק קורא נתונים.${c.google_key ? ' יצירת סקריפט חדש מבטלת את הקודם.' : ''}</p>
       <button class="btn${c.google_key ? '' : ' pri'}" id="ad-gkey">${c.google_key ? 'יצירת סקריפט חדש' : 'יצירת הסקריפט'}</button><div id="ad-gout"></div></section>
@@ -360,6 +363,7 @@ function adSetup(body) {
   body.querySelector('#ad-mf').onsubmit = async e => { e.preventDefault(); if (await save({ margin: body.querySelector('#ad-margin').value }, e.target.querySelector('button'), 'נשמר ✓')) adSetup(body); };
   const pull = async btn => { btn.disabled = true; const { data, error } = await boApi('ads_sync', { force: true }); btn.disabled = false; if (error || !data.synced) toast(AD_ERR[data && data.meta_error] || error || AD_ERR.meta_failed); else toast('נתוני מטא עודכנו ✓'); AD.key = ''; if (await adLoad()) adDraw(); };
   body.querySelector('#ad-tf').onsubmit = async e => { e.preventDefault(); const t = body.querySelector('#ad-token').value.trim(), b = e.target.querySelector('button'); if (!t) return; if (await save({ meta_token: t }, b, 'הטוקן תקין ונשמר. טוען את ההיסטוריה…')) await pull(b); };
+  body.querySelector('#ad-cf').onsubmit = async e => { e.preventDefault(); const t = body.querySelector('#ad-capi').value.trim(); if (!t) return; if (await save({ capi_token: t }, e.target.querySelector('button'), 'האסימון תקין ונשמר ✓')) adSetup(body); };
   if (c.meta) body.querySelector('#ad-sync').onclick = e => pull(e.target);
   body.querySelector('#ad-gkey').onclick = async e => {
     const d = await save({ new_key: true }, e.target); if (!d) return;

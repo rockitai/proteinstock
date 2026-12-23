@@ -12,7 +12,7 @@ try{ if(/order-success/.test(location.pathname)){ const l=JSON.parse(sessionStor
 (function(){ const s=document.createElement('script'); s.src='/js/track.js?v=7'; s.async=true; document.head.appendChild(s); })();
 /* The store's own visit statistics for the admin (no cookies, no personal data): js/stats.js */
 window.__psLand=location.search;   /* kept now: some pages tidy the address before stats.js has loaded, and the ad's campaign is in it */
-(function(){ if(/\/admin/.test(location.pathname)) return; const s=document.createElement('script'); s.src='/js/stats.js?v=5'; s.async=true; document.head.appendChild(s); })();
+(function(){ if(/\/admin/.test(location.pathname)) return; const s=document.createElement('script'); s.src='/js/stats.js?v=6'; s.async=true; document.head.appendChild(s); })();
 /* Newsletter popup removed 7.12.2026 (owner's decision): visitors sign up only by clicking the newsletter banner/link (js/news-popup.js kept but no longer loaded) */
 /* Accessibility menu: js/a11y.js */
 (function(){ if(/\/admin/.test(location.pathname)) return; const s=document.createElement('script'); s.src='/js/a11y.js?v=1'; s.async=true; document.head.appendChild(s); })();

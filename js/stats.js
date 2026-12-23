@@ -35,6 +35,10 @@
     if (label) ls('ps_src', JSON.stringify({ l: label.slice(0, 180), t: now() }));
   }
 
+  /* Meta's click id (fbclid) as Meta's "fbc" value, kept 28 days and sent with the order for the server-side purchase
+     (api/_lib/meta-capi.js), so Meta can tie a purchase to its ad also when the customer did not allow marketing cookies */
+  if (qs.get('fbclid') && /^[\w-]{10,500}$/.test(qs.get('fbclid'))) ls('ps_fbc', JSON.stringify({ v: 'fb.1.' + now() + '.' + qs.get('fbclid'), t: now() }));
+
   /* last AD of this visitor, with its campaign (id and/or utm_campaign) and ad name; a later visit without an ad does not erase it.
      Kept 30 days, sent with the order by checkout: this is what ties a paid order to one campaign in admin → "פרסום" */
   const num = v => (/^\d{6,25}$/.test(v || '') ? v : undefined);

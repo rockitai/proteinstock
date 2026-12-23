@@ -12,6 +12,7 @@ import { q, one, tx } from './db.js';
 import { json, readJson } from './http.js';
 import { adminEmail, sha256 } from './auth.js';
 import { channel, ensureTable as ensureEvents } from './stats.js';
+import { checkToken as checkCapiToken } from './meta-capi.js';
 
 const TZ = 'Asia/Jerusalem';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -46,7 +47,7 @@ const getCfg = async () => (await one(`select value from integrations where key 
 // merges into the stored value inside the statement, so two saves at the same time do not undo each other
 const setCfg = (patch) => q(`insert into integrations (key, value) values ('ads', $1::jsonb)
   on conflict (key) do update set value = integrations.value || $1::jsonb`, [JSON.stringify(patch)]);
-const publicCfg = (c) => ({ margin: c.margin ?? null, meta: !!c.meta_token, meta_error: c.meta_error || null, google_key: !!c.ingest_hash, sync: c.sync || {} });
+const publicCfg = (c) => ({ margin: c.margin ?? null, meta: !!c.meta_token, meta_error: c.meta_error || null, capi: !!c.capi_token, google_key: !!c.ingest_hash, sync: c.sync || {} });
 
 /* ---------- saving rows ---------- */
 const num = (v, max = 1e9) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(max, n) : 0; };
@@ -179,6 +180,12 @@ export async function adsSettings(b, email) {
     if (t.length < 40 || t.length > 1000 || /\s/.test(t)) bad('bad_token');
     try { await metaRows(t, add(today(), -1), today()); } catch (e) { bad(e.meta ? e.message : 'meta_failed'); }   // checked before it is stored
     await setCfg({ meta_token: t, meta_synced: null, meta_error: null }); await log({ meta_token: 'saved' });
+  }
+  if (typeof b.capi_token === 'string' && b.capi_token.trim()) {   // Meta Conversions API (api/_lib/meta-capi.js)
+    const t = b.capi_token.trim();
+    if (t.length < 40 || t.length > 1000 || /\s/.test(t)) bad('bad_token');
+    try { await checkCapiToken(t); } catch (e) { bad(e.message === 'capi_token' ? 'capi_token' : 'capi_permission'); }
+    await setCfg({ capi_token: t }); await log({ capi_token: 'saved' });
   }
   if (b.new_key) { key = 'psads_' + crypto.randomBytes(24).toString('hex'); await setCfg({ ingest_hash: sha256(key) }); await log({ ingest_key: 'created' }); }
   return { ...publicCfg(await getCfg()), ...(key ? { key } : {}) };

@@ -5,6 +5,7 @@ import { getProvider } from './_lib/payplus.js';
 import { flushWebhooks } from './_lib/order-webhook.js';
 import { syncCartRecovery } from './_lib/cart-recovery.js';
 import { notifyPaidOrder } from './_lib/push.js';
+import { sendPaidOrder as sendMetaPurchase } from './_lib/meta-capi.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -32,6 +33,7 @@ export default handler(['POST'], async (req, res) => {
     if (r.r === 'amount_mismatch' || r.r === 'order_not_found') { console.error('payment problem', r.r, ev.orderNumber); return json(res, { result: r.r }, 422); }
     if (r.r === 'paid') await flushWebhooks().catch((e) => console.error(e));   // send the paid order to the stock system
     if (r.r === 'paid') await notifyPaidOrder(ev.orderNumber).catch((e) => console.error('push', e));   // "new paid order" on the admins' phones
+    if (r.r === 'paid') await sendMetaPurchase(ev.orderNumber).catch((e) => console.error('meta capi', e));   // the purchase to Meta from the server (counted also without cookie consent)
     if (r.r === 'paid') await syncCartRecovery().catch((e) => console.error('cart recovery', e));   // the customer's abandoned cart is now recovered
     return json(res, { result: r.r });
   }

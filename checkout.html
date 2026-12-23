@@ -329,6 +329,17 @@ function refSrc() { try { const s = JSON.parse(localStorage.getItem('ps_src') ||
 /* the last ad this customer clicked (network, campaign, ad), saved by js/stats.js for 30 days */
 function adSrc() { try { const a = JSON.parse(localStorage.getItem('ps_ad') || 'null'); if (a && a.n && Date.now() - a.t < 30 * 864e5) return a; } catch (e) { /* ignore */ } return undefined; }
 
+/* for Meta's server-side purchase (api/_lib/meta-capi.js): marketing-cookie consent, Meta's click id, and the _fbp cookie (exists only after consent) */
+function metaSrc() {
+  const out = { url: location.href.split('?')[0] };
+  try { const c = JSON.parse(localStorage.getItem('ps_consent') || 'null'); out.mc = !!(c && c.m); } catch (e) { out.mc = false; }
+  const ck = n => (document.cookie.match('(?:^|; )' + n + '=([^;]*)') || [])[1];
+  try { const f = JSON.parse(localStorage.getItem('ps_fbc') || 'null'); if (f && f.v && Date.now() - f.t < 28 * 864e5) out.fbc = f.v; } catch (e) { /* ignore */ }
+  if (!out.fbc && ck('_fbc')) out.fbc = decodeURIComponent(ck('_fbc'));
+  if (out.mc && ck('_fbp')) out.fbp = decodeURIComponent(ck('_fbp'));
+  return out;
+}
+
 async function submit(e) {
   e.preventDefault();
   if (busy) return;
@@ -338,7 +349,7 @@ async function submit(e) {
   const inv = document.getElementById('f-inv').checked ? { company: val('invname'), vat: val('invid').replace(/\D/g, '') } : null;
   if (inv && (inv.company.length < 2 || !/^\d{9}$/.test(inv.vat))) { document.getElementById('e-inv').textContent = 'נא להזין שם חברה ומספר ח.פ / ע.מ של 9 ספרות'; openAt(2); return; }
   const invNote = inv ? `חשבונית על שם: ${inv.company} · ח.פ/ע.מ ${inv.vat}\n` : '';
-  const body = { name: val('name'), phone: val('phone'), email: val('email'), delivery: method, address: method === 'pickup' ? '' : composeAddress(), notes: (invNote + packNotes() + val('notes')).slice(0, 500), items: mergedItems(), coupon: coupon ? coupon.code : undefined, invoice_company: inv ? inv.company : undefined, invoice_vat_id: inv ? inv.vat : undefined, ref_src: refSrc(), ad_src: adSrc(), marketing: document.getElementById('f-mkt').checked };
+  const body = { name: val('name'), phone: val('phone'), email: val('email'), delivery: method, address: method === 'pickup' ? '' : composeAddress(), notes: (invNote + packNotes() + val('notes')).slice(0, 500), items: mergedItems(), coupon: coupon ? coupon.code : undefined, invoice_company: inv ? inv.company : undefined, invoice_vat_id: inv ? inv.vat : undefined, ref_src: refSrc(), ad_src: adSrc(), meta: metaSrc(), marketing: document.getElementById('f-mkt').checked };
   const btn = document.getElementById('ck-go'), t = document.getElementById('ck-go-t'), err = document.getElementById('ck-err');
   busy = true; btn.disabled = true; t.textContent = 'שולחים…'; err.hidden = true;
   let res, d = {};
