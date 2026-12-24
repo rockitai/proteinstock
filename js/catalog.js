@@ -1,6 +1,6 @@
 /* Catalog model shared by the storefront and the admin: categories, brand detection and the product builder. */
 const CATS = [
-  {id:'deal-bundles', name:'מארזים ומבצעים', icon:'🎁', desc:'מארזי מבצע ומבצעי זוגות במחיר מיוחד – חטיפים, עוגיות, משקאות וקריאטין לבחירה. במארזים ובמבצעים לא ניתן לממש קופונים והנחות.'},
+  {id:'deal-bundles', name:'מארזים במחירים משתלמים ומבצעים', icon:'🎁', desc:'מארזים וזוגות מארזים במחירים משתלמים – חטיפים, עוגיות, משקאות וקריאטין לבחירה. במארזים אלה לא ניתן לממש קופונים והנחות.'},
   {id:'protein-snacks', name:'חטיפי חלבון', icon:'🍫', desc:'Snickers, Mars, Warrior, Muscle Moose ועוד — מושלם אחרי אימון או בכל רגע ביום.'},
   {id:'protein-cookies', name:'עוגיות חלבון', icon:'🍪', desc:'עוגיות רכות ואפויות של Snickers ו-Mars עם 15 גרם חלבון.'},
   {id:'protein-beverages', name:'משקאות חלבון', icon:'🥤', desc:'משקאות חלבון מוכנים לשתייה — עד 50 גרם חלבון בבקבוק.'},
@@ -42,7 +42,7 @@ const ZCATS = {"0zpa50":["protein-snacks"],"s5r79f":["protein-snacks","protein-h
 const CAT_ALIAS = {'high-protein':'over-20g-protein','low-calorie-protein-powders':'protein-powders','weight-gain-supplement':'protein-powders'};
 const inCat = (p, id) => { const v=VCATS.find(c=>c.id===id); if(v) return v.test(p) || (p.cats||[]).includes(id); return p.cat===id || (p.cats||[]).includes(id); };
 /* 400px copy of a store photo (img/p/t/) for cards, cart and lists; photos uploaded later have none and are used as they are */
-const thumb = u => /^\/?img\/p\/[^/]+\.webp$/.test(u||'') ? String(u).replace(/^(\/?img\/p\/)/, '$1t/') : u;
+const thumb = u => /^\/?img\/p\/[^/]+\.webp(\?[\w=.-]*)?$/.test(u||'') ? String(u).replace(/^(\/?img\/p\/)/, '$1t/') : u;
 const catName = id => (SHOP_CATS.find(c=>c.id===id)||{}).name || '';
 
 const BRANDS = [

@@ -20,7 +20,7 @@
 <script src="js/catalog.js"></script>
 <script src="js/info.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261224d"></script>
+<script src="js/app.js?v=20261224w"></script>
 <script src="js/reviews-pop.js?v=4"></script>
 <script>
 /* Product specs, parsed from the title ("| 57 גרם | 20 גרם חלבון | 12 יחידות במארז | Brand"). */
@@ -112,8 +112,8 @@ function pairInit(p){
       return x?`<span class="bnd-pk"><img src="${esc(bndImg(x))}" alt="" width="40" height="40"><span><small>מארז ${i+1}/2</small>${esc(bndLabel(x))}</span><button type="button" data-rm="${i}" aria-label="הסרת מארז ${i+1}">✕</button></span>`
                :`<span class="bnd-pk empty"><span><small>מארז ${i+1}/2</small>${i===picks.length?'לחצו על תמונה':'—'}</span></span>`; }).join('');
     const el=document.getElementById('bnd-sum'), ch=picks.map(byId), worth=ch.reduce((a,x)=>a+x.price,0);
-    el.innerHTML=picks.length<2?`בחרו ${picks.length?'עוד מארז אחד':'2 מארזים'} כדי להוסיף את המבצע לעגלה`
-      :worth>p.price?`שווי המארזים שבחרתם בנפרד: <s>${money(worth)}</s> · במבצע: <b>${money(p.price)}</b> · <em>חוסכים ${money(worth-p.price)}</em>`:`המבצע שלכם מוכן: <b>${money(p.price)}</b>`;
+    el.innerHTML=picks.length<2?`בחרו ${picks.length?'עוד מארז אחד':'2 מארזים'} כדי להוסיף את הזוג לעגלה`
+      :worth>p.price?`שווי המארזים שבחרתם בנפרד: <s>${money(worth)}</s> · בזוג: <b>${money(p.price)}</b> · <em>חוסכים ${money(worth-p.price)}</em>`:`הזוג שלכם מוכן: <b>${money(p.price)}</b>`;
     const b=document.getElementById('buy'); if(b) b.classList.toggle('bnd-wait',picks.length<2);
   };
   box.onclick=e=>{
@@ -130,9 +130,9 @@ function pairInit(p){
     return picks.map((id,i)=>'מארז '+(i+1)+': '+bndLabel(byId(id))).join(' · '); };
 }
 function bundleHtml(p){
-  if(p.pair) return `<p class="bnd-unit">יוצא רק <b>${money(p.price/(2*(p.units||12)))}</b> לחטיף – ${2*(p.units||12)} חטיפים ב-${money(p.price)}</p><p class="bnd-nocp"><b>שימו לב:</b> זהו מחיר מבצע – במבצע הזוגות לא ניתן לממש קופונים והנחות. המחיר קבוע לכל שילוב שתבחרו.</p>`+pairHtml(p);
+  if(p.pair) return `<p class="bnd-unit">יוצא רק <b>${money(p.price/(2*(p.units||12)))}</b> לחטיף – ${2*(p.units||12)} חטיפים ב-${money(p.price)}</p><p class="bnd-nocp"><b>שימו לב:</b> זהו מחיר משתלם – בזוגות המארזים לא ניתן לממש קופונים והנחות. המחיר קבוע לכל שילוב שתבחרו.</p>`+pairHtml(p);
   const slots=bundleSlots(p.id);
-  return `${p.pair?`<p class="bnd-unit">יוצא רק <b>${money(p.price/(2*(p.units||12)))}</b> לחטיף – ${2*(p.units||12)} חטיפים ב-${money(p.price)}</p>`:''}<p class="bnd-nocp"><b>שימו לב:</b> זהו מחיר מבצע – ${p.pair?'במבצע הזוגות':'ברכישת מארז'} לא ניתן לממש קופונים והנחות. המחיר קבוע לכל שילוב שתבחרו.</p><div class="bnd" id="bnd">${slots.map((sl,i)=>`<div class="bnd-step" data-slot="${sl.key}"><h3 class="bnd-h"><i>${i+1}</i>${esc(sl.title)}<small data-cur></small></h3>
+  return `${p.pair?`<p class="bnd-unit">יוצא רק <b>${money(p.price/(2*(p.units||12)))}</b> לחטיף – ${2*(p.units||12)} חטיפים ב-${money(p.price)}</p>`:''}<p class="bnd-nocp"><b>שימו לב:</b> זהו מחיר משתלם – ${p.pair?'בזוגות המארזים':'ברכישת מארז'} לא ניתן לממש קופונים והנחות. המחיר קבוע לכל שילוב שתבחרו.</p><div class="bnd" id="bnd">${slots.map((sl,i)=>`<div class="bnd-step" data-slot="${sl.key}"><h3 class="bnd-h"><i>${i+1}</i>${esc(sl.title)}<small data-cur></small></h3>
     <div class="bnd-list" role="radiogroup" aria-label="${esc(sl.title)}">${sl.items.map(x=>{const u=parseSpecs(x).unit;return `<button type="button" class="bnd-o" role="radio" aria-checked="false" data-id="${x.id}" ${x.out?'disabled':''}><img src="${esc(bndImg(x))}" alt="" loading="lazy" width="88" height="88">${x.id==='wbcrea'?'<em class="bnd-w">420 גרם</em>':''}<b>${esc(bndLabel(x))}</b><span>${x.out?'אזל מהמלאי':(u?u+" יח' · ":'')+'שווי '+money(x.price)}</span></button>`}).join('')}</div></div>`).join('')}
   <div class="bnd-sum" id="bnd-sum" aria-live="polite"></div></div>`;
 }
@@ -141,15 +141,15 @@ function bundleInit(p){
   const run=p.pair?pairInit:null;
   /* the bundle picture comes square (phones) and wide (computer / wide photo frame): show the one that fills the frame */
   const im=document.getElementById('pp-main'), fr=im&&im.closest('.pp-img');
-  if(fr&&window.ResizeObserver){ const sq='img/p/'+p.id+'.webp', wd='img/p/'+p.id+'_w.webp';
+  if(fr&&window.ResizeObserver){ const sq='img/p/'+p.id+'.webp?v=2', wd='img/p/'+p.id+'_w.webp?v=2';   /* ?v=2: 24.12 wording change, images are cached as immutable */
     new ResizeObserver(()=>{ const r=fr.clientWidth/Math.max(1,fr.clientHeight), u=r>1.3?wd:sq; if(!im.src.endsWith(u)) im.src=u; }).observe(fr); }
   if(run) return run(p);
   const slots=bundleSlots(p.id), pick={};
   const sum=()=>{ const ch=slots.map(sl=>sl.items.find(x=>x.id===pick[sl.key])).filter(Boolean);
     const el=document.getElementById('bnd-sum'), worth=ch.reduce((a,x)=>a+x.price,0);
     const left=slots.length-ch.length, unit=p.pair?['מארז','מארזים']:['מוצר','מוצרים'];
-    if(left){ el.innerHTML=`בחרו ${left===slots.length?(p.pair?'את שני המארזים':'את שלושת המוצרים'):'עוד '+(left===1?unit[0]+' אחד':left+' '+unit[1])} כדי להוסיף ${p.pair?'את המבצע':'את המארז'} לעגלה`; }
-    else el.innerHTML=worth>p.price?`שווי ${p.pair?'המארזים':'המוצרים'} שבחרתם בנפרד: <s>${money(worth)}</s> · ${p.pair?'במבצע':'במארז'}: <b>${money(p.price)}</b> · <em>חוסכים ${money(worth-p.price)}</em>`:`המארז שלכם מוכן: <b>${money(p.price)}</b>`;
+    if(left){ el.innerHTML=`בחרו ${left===slots.length?(p.pair?'את שני המארזים':'את שלושת המוצרים'):'עוד '+(left===1?unit[0]+' אחד':left+' '+unit[1])} כדי להוסיף ${p.pair?'את הזוג':'את המארז'} לעגלה`; }
+    else el.innerHTML=worth>p.price?`שווי ${p.pair?'המארזים':'המוצרים'} שבחרתם בנפרד: <s>${money(worth)}</s> · ${p.pair?'בזוג':'במארז'}: <b>${money(p.price)}</b> · <em>חוסכים ${money(worth-p.price)}</em>`:`המארז שלכם מוכן: <b>${money(p.price)}</b>`;
     const b=document.getElementById('buy'); if(b) b.classList.toggle('bnd-wait',ch.length<slots.length); };
   box.onclick=e=>{ const o=e.target.closest('.bnd-o'); if(!o||o.disabled) return; const st=o.closest('.bnd-step'), k=st.dataset.slot;
     pick[k]=o.dataset.id; st.querySelectorAll('.bnd-o').forEach(x=>{ x.classList.toggle('on',x===o); x.setAttribute('aria-checked',x===o); });
@@ -243,7 +243,7 @@ function suppHtml(p){
   return `<div class="info supp-info">${h}</div>`;
 }
 function productSpecs(p){
-  if(p.pair) return [['2','מארזים לבחירה'],[String(p.units||12),'יחידות בכל מארז'],[money(p.price/(2*(p.units||12))),'מחיר לחטיף במבצע']];
+  if(p.pair) return [['2','מארזים לבחירה'],[String(p.units||12),'יחידות בכל מארז'],[money(p.price/(2*(p.units||12))),'מחיר לחטיף']];
   if(p.bundle) return [['3','מוצרים במארז'],['לבחירה','חטיפים, משקה וקריאטין'],['קבוע','מחיר לכל שילוב']];
   if(p.supp&&p.supp.specs) return p.supp.specs;
   const s=parseSpecs(p), out=[];

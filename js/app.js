@@ -79,33 +79,33 @@ const ORDER_ERR = { unavailable:'חלק מהמוצרים כבר לא זמיני�
    creatine = the creatine products (category creatine-and-nutritional-supplements, "קריאטין" in the title). */
 window.DEAL_BUNDLES = (() => {
   const DESC = (brand) => [
-    `מארז מבצע אחד במחיר קבוע, ובו שלושה מוצרים שאתם בוחרים: מארז חטיפי חלבון ${brand}, מארז משקאות חלבון לבחירה, וקריאטין לבחירה – גומי קריאטין של Applied Nutrition או אבקת קריאטין WellBe במשקל 420 גרם.`,
+    `מארז אחד במחיר משתלם וקבוע, ובו שלושה מוצרים שאתם בוחרים: מארז חטיפי חלבון ${brand}, מארז משקאות חלבון לבחירה, וקריאטין לבחירה – גומי קריאטין של Applied Nutrition או אבקת קריאטין WellBe במשקל 420 גרם.`,
     'בוחרים בדף המוצר את הטעם של כל אחד משלושת המוצרים. המחיר זהה לכל שילוב שתבחרו.',
     'המשלוח עד הבית חינם, וההזמנה כולה נשלחת חינם גם אם תוסיפו לה מוצרים נוספים.',
     'המארז נשלח עם המוצרים שבחרתם, באריזות המקוריות.',
-    'שימו לב: מארזי המבצע אינם כוללים הנחות נוספות ולא ניתן לממש בהם קופונים.'
+    'שימו לב: המארזים במחירים משתלמים אינם כוללים הנחות נוספות ולא ניתן לממש בהם קופונים.'
   ].join('\n');
   const PDESC = (what, mix, units = 12) => [
-    `מבצע זוגות: שני מארזים במחיר מיוחד אחד. בוחרים בדף המוצר שני מארזים מתוך ${what}.`, mix,
+    `זוג מארזים במחיר משתלם: שני מארזים במחיר אחד. בוחרים בדף המוצר שני מארזים מתוך ${what}.`, mix,
     `המארזים נשלחים באריזות המקוריות, ${units} יחידות בכל מארז.`,
-    'שימו לב: מבצעי הזוגות אינם כוללים הנחות נוספות ולא ניתן לממש בהם קופונים.'
+    'שימו לב: זוגות המארזים במחירים משתלמים אינם כוללים הנחות נוספות ולא ניתן לממש בהם קופונים.'
   ].join('\n');
   return [
     { id:'bndwar', price:329, brands:['Warrior'], brandName:'Warrior',
-      title:'מארז מבצע Warrior – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Warrior') },
+      title:'מארז Warrior במחיר משתלם – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Warrior') },
     { id:'bndsmm', price:339, brands:['Snickers','Mars',"M&M's"], brandName:'Snickers, Mars ו-M&M\'s',
-      title:'מארז מבצע Snickers, Mars ו-M&M\'s – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Snickers, Mars או M&M\'s') },
+      title:'מארז Snickers, Mars ו-M&M\'s במחיר משתלם – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Snickers, Mars או M&M\'s') },
     { id:'bndapp', price:319, brands:['Applied Nutrition'], brandName:'Applied Nutrition',
-      title:'מארז מבצע Applied Nutrition – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Applied Nutrition') },
+      title:'מארז Applied Nutrition במחיר משתלם – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Applied Nutrition') },
     /* pair deals (owner 16.12.2026): any 2 packs from a pool, same pack twice allowed, mixing brands allowed */
     { id:'bpwsm', pair:true, short:"זוג מארזים Warrior / Snickers / Mars / M&M's / WIN", price:240, maxPrice:200, brands:['Warrior','Snickers','Mars',"M&M's",'WIN'], cookies:true, brandName:"Warrior, Snickers, Mars, M&M's ו-WIN",
-      title:"מבצע זוג מארזים – 2 מארזי חטיפי חלבון ועוגיות חלבון לבחירה | Warrior, Snickers, Mars, M&M's ו-WIN", desc:PDESC("חטיפי החלבון של Warrior, Snickers, Mars, M&M's ו-WIN (מארזי 12 יחידות) ועוגיות החלבון של Snickers ו-Mars", 'אפשר לערבב בין המותגים, בין חטיפים לעוגיות, או לבחור פעמיים את אותו מארז.') },
+      title:"זוג מארזים במחיר משתלם – 2 מארזי חטיפי חלבון ועוגיות חלבון לבחירה | Warrior, Snickers, Mars, M&M's ו-WIN", desc:PDESC("חטיפי החלבון של Warrior, Snickers, Mars, M&M's ו-WIN (מארזי 12 יחידות) ועוגיות החלבון של Snickers ו-Mars", 'אפשר לערבב בין המותגים, בין חטיפים לעוגיות, או לבחור פעמיים את אותו מארז.') },
     { id:'bpmoo', pair:true, short:'זוג מארזים Muscle Moose Dinky', price:140, brands:['Muscle Moose'], brandName:'Muscle Moose',
-      title:'מבצע זוג מארזים – 2 מארזי חטיפי חלבון מיני Muscle Moose Dinky לבחירה | 11 גרם חלבון בחטיף', desc:PDESC('חטיפי החלבון המיני Muscle Moose Dinky (35 גרם, 11 גרם חלבון בחטיף)', 'אפשר לבחור שני טעמים שונים או פעמיים את אותו טעם.') },
+      title:'זוג מארזים במחיר משתלם – 2 מארזי חטיפי חלבון מיני Muscle Moose Dinky לבחירה | 11 גרם חלבון בחטיף', desc:PDESC('חטיפי החלבון המיני Muscle Moose Dinky (35 גרם, 11 גרם חלבון בחטיף)', 'אפשר לבחור שני טעמים שונים או פעמיים את אותו טעם.') },
     { id:'bpapp', pair:true, short:'זוג מארזים Applied Nutrition', price:210, brands:['Applied Nutrition'], brandName:'Applied Nutrition',
-      title:'מבצע זוג מארזים – 2 מארזי חטיפי חלבון Applied Nutrition לבחירה', desc:PDESC('חטיפי החלבון של Applied Nutrition', 'אפשר לבחור שני טעמים שונים או פעמיים את אותו טעם.') },
+      title:'זוג מארזים במחיר משתלם – 2 מארזי חטיפי חלבון Applied Nutrition לבחירה', desc:PDESC('חטיפי החלבון של Applied Nutrition', 'אפשר לבחור שני טעמים שונים או פעמיים את אותו טעם.') },
     { id:'bpdub', pair:true, short:'זוג מארזים WIN שוקולד דובאי', price:365, units:18, brands:['WIN'], match:/דובאי/, brandName:'WIN',
-      title:'מבצע זוג מארזים – 2 מארזי חטיפי חלבון WIN בטעם שוקולד דובאי קדאיף ופיסטוקים | 18 יחידות במארז', desc:PDESC('חטיפי החלבון WIN בטעם שוקולד דובאי קדאיף ופיסטוקים (65 גרם, 20 גרם חלבון בחטיף)', 'שני מארזים של 18 חטיפים – 36 חטיפים בסך הכול.', 18) }
+      title:'זוג מארזים במחיר משתלם – 2 מארזי חטיפי חלבון WIN בטעם שוקולד דובאי קדאיף ופיסטוקים | 18 יחידות במארז', desc:PDESC('חטיפי החלבון WIN בטעם שוקולד דובאי קדאיף ופיסטוקים (65 גרם, 20 גרם חלבון בחטיף)', 'שני מארזים של 18 חטיפים – 36 חטיפים בסך הכול.', 18) }
   ];
 })();
 window.BUNDLE_CAT = 'deal-bundles';
@@ -136,7 +136,7 @@ const PRODUCTS = RAW.map(build);
 (window.DEMO_SUPPS||[]).forEach(s=>{ const p=build([s.id, s.title, s.price, s.old||0, (s.tags||[]).join(','), s.id+'.webp']);
   Object.assign(p,{brand:s.brand, cat:s.cat, cats:s.cats||[], desc:s.desc, supp:s.supp, srcBy:s.srcBy, prem:s.prem, cmp:s.cmp, klogos:s.klogos, fl:s.fl, demo:true}); p.imgs=[p.img, ...(s.imgs||[])]; PRODUCTS.push(p); });
 /* deal bundles (DEAL_BUNDLES above): fallback copy + the bundle flag; their price/stock come from the products table */
-(window.DEAL_BUNDLES||[]).forEach(b=>{ const p=build([b.id, b.title, b.price, 0, 'מארז מבצע', b.id+'.webp']);
+(window.DEAL_BUNDLES||[]).forEach(b=>{ const p=build([b.id, b.title, b.price, 0, 'מארז במחיר משתלם', b.id+'.webp']);
   Object.assign(p,{brand:b.brands[0], cat:window.BUNDLE_CAT, cats:[], desc:b.desc, bundle:true, pair:!!b.pair, freeShip:window.FREE_SHIP_IDS.includes(b.id), units:b.units||12, demo:true}); p.imgs=[p.img]; PRODUCTS.push(p); });
 const byId = id => PRODUCTS.find(p=>p.id===id);
 /* the brand line shown to customers: a deal bundle shows every brand in it (owner 18.12.2026: Snickers/Mars/Warrior pair showed only Warrior) */
@@ -181,7 +181,7 @@ const Cart = {
     if(!this.items.length&&this.stored.length&&!window.__liveReady){ body.innerHTML='<div class="d-empty"><p>טוען…</p></div>'; document.getElementById('d-foot').style.display='none'; return; }
     if(!this.items.length){ body.innerHTML='<div class="d-empty"><p style="font-size:2.4rem">🛒</p><p>העגלה ריקה</p><p style="margin-top:14px"><a class="btn btn-dark btn-sm" href="products">לקטלוג המוצרים</a></p></div>'; document.getElementById('d-foot').style.display='none'; return; }
     document.getElementById('d-foot').style.display='';
-    body.innerHTML=this.items.map((i,k)=>{const p=byId(i.id);return `<div class="ci"><img src="${thumb(p.img)}" alt="" loading="lazy"><div><h4>${esc(p.name)}</h4>${i.v?`<small class="ci-v">הרכב: ${esc(i.v)}</small>`:''}${p.bundle?`<small class="ci-v" style="color:#b0005a;font-weight:700">מחיר מבצע: לא ניתן לממש קופונים והנחות</small>`:''}<div class="q"><button aria-label="הפחת" data-q="${k}:-1">−</button><span>${i.q}</span><button aria-label="הוסף" data-q="${k}:1">+</button></div><button class="rm" data-q="${k}:rm">הסר</button></div><b>${money(p.price*i.q)}</b></div>`}).join('');
+    body.innerHTML=this.items.map((i,k)=>{const p=byId(i.id);return `<div class="ci"><img src="${thumb(p.img)}" alt="" loading="lazy"><div><h4>${esc(p.name)}</h4>${i.v?`<small class="ci-v">הרכב: ${esc(i.v)}</small>`:''}${p.bundle?`<small class="ci-v" style="color:#b0005a;font-weight:700">מחיר משתלם: לא ניתן לממש קופונים והנחות</small>`:''}<div class="q"><button aria-label="הפחת" data-q="${k}:-1">−</button><span>${i.q}</span><button aria-label="הוסף" data-q="${k}:1">+</button></div><button class="rm" data-q="${k}:rm">הסר</button></div><b>${money(p.price*i.q)}</b></div>`}).join('');
     const t=this.total(); const left=shipGap(t,t);
     document.getElementById('d-total').textContent=money(t);
     document.getElementById('d-ship').textContent= SHIP.free_over<=0 ? '' : left>0 ? shipMsg(t,t) : '🎉 המשלוח אצלנו!';
