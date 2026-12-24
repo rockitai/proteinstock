@@ -123,7 +123,7 @@ function paintDeals(){
   el.innerHTML=DEAL_BUNDLES.map(b=>{
     /* "worth up to": the dearest in-stock pick of each of the three choices */
     const worth=bundleSlots(b.id).reduce((s,sl)=>s+Math.max(0,...sl.items.filter(x=>!x.out).map(x=>x.price)),0);
-    return `<a class="hb-card${(window.FREE_SHIP_IDS||[]).includes(b.id)?' has-free':''}" href="${purl(b.id)}"><img src="img/p/${b.id}_w.webp?v=3" alt="${esc(b.short||b.title.split(' – ')[0])}" loading="lazy" width="1600" height="900">
+    return `<a class="hb-card${(window.FREE_SHIP_IDS||[]).includes(b.id)?' has-free':''}" href="${purl(b.id)}"><img src="img/p/${b.id}_w.webp?v=4" alt="${esc(b.short||b.title.split(' – ')[0])}" loading="lazy" width="1600" height="900">
       <span class="hb-body"><b class="hb-name">${esc(b.short||b.title.split(' – ')[0])}</b>
       <span class="hb-price"><strong>${money(b.price)}</strong>${worth>b.price?`<s>שווי עד ${money(worth)}</s><em>חוסכים עד ${money(worth-b.price)} · ${Math.floor((worth-b.price)*100/worth)}%*</em>`:''}</span>
       ${b.pair?`<span class="hb-unit">יוצא ${money(b.price/(2*(b.units||12)))} ל${(b.unitW||['חטיף'])[0]}${b.unitW?` · סה"כ ${2*(b.units||12)} ${b.unitW[1]}`:''}</span>`:''}<span class="hb-go">בחרו את המארז ←</span></span>${(window.FREE_SHIP_IDS||[]).includes(b.id)?'<span class="pstar" aria-label="משלוח חינם"><b><i aria-hidden="true">🚚</i>משלוח<br>חינם</b></span>':''}</a>`; }).join('');
