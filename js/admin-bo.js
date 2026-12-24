@@ -776,7 +776,7 @@ async function boAbandoned() {
   data.recovered = all.filter(a => a.paidOrder).length;
   data.recovered_value = all.filter(a => a.paidOrder).reduce((s, a) => s + Number((ord.get(a.recovered_order) || {}).total || 0), 0);
   const rows = all.filter(a => show === 'all' || (show === 'recovered' ? a.paidOrder : isOpen(a)));
-  const waText = a => `היי ${a.name ? a.name.split(' ')[0] : ''}, ראינו שהתחלת הזמנה בפרוטאין סטוק ולא סיימת 🙂\nהמוצרים מחכים לך בעגלה: ${(a.items || []).map(i => i.name ? i.name.split('|')[0].trim() : i.id).slice(0, 3).join(', ')}\nאפשר להשלים כאן: https://proteinstock.co.il/checkout\nצריך עזרה? אנחנו כאן.`;
+  const waText = a => `היי ${a.name ? a.name.split(' ')[0] : ''}, צריך עזרה? אנחנו כאן 🙂\nראינו שהתחלת הזמנה בפרוטאין סטוק ולא סיימת.\nהמוצרים מחכים לך בעגלה: ${(a.items || []).map(i => i.name ? i.name.split('|')[0].trim() : i.id).slice(0, 3).join(', ')}\nאפשר להשלים כאן: https://proteinstock.co.il/checkout`;
   R.innerHTML = `<div class="bo-tiles bo-tiles4">
       <button class="bo-tile" data-ab-go="open"><span class="bo-tl">עגלות פתוחות</span><span class="bo-tv">${data.open}</span><span class="bo-ts">לא הושלמו 30+ דקות · לצפייה ←</span></button>
       <button class="bo-tile" data-ab-go="open"><span class="bo-tl">שווי העגלות הפתוחות</span><span class="bo-tv">${boMoney(data.open_value)}</span><span class="bo-ts"></span></button>
