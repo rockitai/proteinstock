@@ -7,7 +7,7 @@
 <meta name="description" content="אבקות חלבון, חטיפי חלבון, משקאות חלבון ומשקאות אנרגיה מהמותגים המובילים בעולם — Snickers, Mars, Warrior, Monster ועוד. משלוח מהיר לכל הארץ.">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/favicon-192.png" type="image/png" sizes="192x192">
-<link rel="stylesheet" href="css/style.css?v=20261224b">
+<link rel="stylesheet" href="css/style.css?v=20261224c">
 <link rel="stylesheet" href="css/pop.css?v=37">
 <link rel="stylesheet" href="css/bundles.css?v=4">
 </head>
@@ -123,10 +123,10 @@ function paintDeals(){
   el.innerHTML=DEAL_BUNDLES.map(b=>{
     /* "worth up to": the dearest in-stock pick of each of the three choices */
     const worth=bundleSlots(b.id).reduce((s,sl)=>s+Math.max(0,...sl.items.filter(x=>!x.out).map(x=>x.price)),0);
-    return `<a class="hb-card" href="${purl(b.id)}"><img src="img/p/${b.id}_w.webp?v=2" alt="${esc(b.short||b.title.split(' – ')[0])}" loading="lazy" width="1600" height="900">
+    return `<a class="hb-card${(window.FREE_SHIP_IDS||[]).includes(b.id)?' has-free':''}" href="${purl(b.id)}"><img src="img/p/${b.id}_w.webp?v=2" alt="${esc(b.short||b.title.split(' – ')[0])}" loading="lazy" width="1600" height="900">
       <span class="hb-body"><b class="hb-name">${esc(b.short||b.title.split(' – ')[0])}</b>
       <span class="hb-price"><strong>${money(b.price)}</strong>${worth>b.price?`<s>שווי עד ${money(worth)}</s><em>חוסכים עד ${money(worth-b.price)} · ${Math.floor((worth-b.price)*100/worth)}%*</em>`:''}</span>
-      ${b.pair?`<span class="hb-unit">יוצא ${money(b.price/(2*(b.units||12)))} לחטיף</span>`:''}<span class="hb-go">בחרו את המארז ←</span></span>${b.freeShip||(window.FREE_SHIP_IDS||[]).includes(b.id)?'<span class="pfree">משלוח חינם</span>':''}</a>`; }).join('');
+      ${b.pair?`<span class="hb-unit">יוצא ${money(b.price/(2*(b.units||12)))} לחטיף</span>`:''}<span class="hb-go">בחרו את המארז ←</span></span>${(window.FREE_SHIP_IDS||[]).includes(b.id)?'<span class="pstar" aria-label="משלוח חינם"><b>משלוח<br>חינם</b></span>':''}</a>`; }).join('');
 }
 function paintHome(){
   paintDeals();
