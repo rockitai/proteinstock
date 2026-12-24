@@ -33,7 +33,7 @@ async function apiRead(table, select, filters){
 const SHIP = { free_over: 500, free_over_list: 0, fee: 35, pickup: true };
 /* free_over: the total after the coupon; free_over_list (optional): the cart before the coupon must also reach it */
 /* free-shipping bundles (owner 24.12.2026): an order with one of them ships free, whatever else is in it. Same list on the server (api/create-order.js). */
-window.FREE_SHIP_IDS = ['bndwar', 'bndsmm', 'bndapp'];
+window.FREE_SHIP_IDS = ['bndwar', 'bndsmm', 'bndapp', 'bpmon', 'bpmus'];
 const cartFreeShip = () => typeof Cart !== 'undefined' && (Cart.items || []).some(i => window.FREE_SHIP_IDS.includes(i.id));
 const shipCost = (after, list) => cartFreeShip() ? 0 : (SHIP.free_over > 0 && after >= SHIP.free_over && !(SHIP.free_over_list > 0 && (list ?? after) < SHIP.free_over_list)) ? 0 : SHIP.fee;
 /* how much more (after the coupon) is needed for free shipping; 0 when it is already free */
@@ -90,6 +90,13 @@ window.DEAL_BUNDLES = (() => {
     `המארזים נשלחים באריזות המקוריות, ${units} יחידות בכל מארז.`,
     'שימו לב: זוגות המארזים במחירים משתלמים אינם כוללים הנחות נוספות ולא ניתן לממש בהם קופונים.'
   ].join('\n');
+  const MDESC = (what) => [
+    `זוג מארזים במחיר משתלם: בוחרים בדף המוצר שני מארזים של 12 פחיות מתוך ${what}. סה"כ 24 פחיות – 2 מארזים של 12.`,
+    'אפשר לבחור שני טעמים שונים או פעמיים את אותו טעם.',
+    'המשלוח עד הבית חינם, וההזמנה כולה נשלחת חינם גם אם תוסיפו לה מוצרים נוספים.',
+    'המארזים נשלחים באריזות המקוריות, 12 פחיות בכל מארז.',
+    'שימו לב: זוגות המארזים במחירים משתלמים אינם כוללים הנחות נוספות ולא ניתן לממש בהם קופונים.'
+  ].join('\n');
   return [
     { id:'bndwar', price:329, brands:['Warrior'], brandName:'Warrior',
       title:'מארז Warrior במחיר משתלם – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Warrior') },
@@ -104,12 +111,18 @@ window.DEAL_BUNDLES = (() => {
       title:'זוג מארזים במחיר משתלם – 2 מארזי חטיפי חלבון מיני Muscle Moose Dinky לבחירה | 11 גרם חלבון בחטיף', desc:PDESC('חטיפי החלבון המיני Muscle Moose Dinky (35 גרם, 11 גרם חלבון בחטיף)', 'אפשר לבחור שני טעמים שונים או פעמיים את אותו טעם.') },
     { id:'bpapp', pair:true, short:'זוג מארזים Applied Nutrition', price:210, brands:['Applied Nutrition'], brandName:'Applied Nutrition',
       title:'זוג מארזים במחיר משתלם – 2 מארזי חטיפי חלבון Applied Nutrition לבחירה', desc:PDESC('חטיפי החלבון של Applied Nutrition', 'אפשר לבחור שני טעמים שונים או פעמיים את אותו טעם.') },
+    /* Monster pairs (owner 24.12.2026): 2 packs of 12 cans, free shipping; regular cans (₪179 packs) or the US ones (₪275 packs), never mixed */
+    { id:'bpmon', pair:true, short:'זוג מארזים Monster', price:279, cat:'energy-drinks', maxPrice:179, unitW:['פחית','פחיות'], brands:['Monster'], brandName:'Monster',
+      title:'זוג מארזים במחיר משתלם – 2 מארזי פחיות Monster לבחירה | סה"כ 24 פחיות, 2 מארזים של 12', desc:MDESC('פחיות Monster (500 מ"ל)') },
+    { id:'bpmus', pair:true, short:'זוג מארזים Monster מארה"ב', price:359, cat:'energy-drinks', minPrice:275, unitW:['פחית','פחיות'], brands:['Monster'], brandName:'Monster',
+      title:'זוג מארזים במחיר משתלם – 2 מארזי פחיות Monster מארה"ב לבחירה | סה"כ 24 פחיות, 2 מארזים של 12', desc:MDESC('פחיות Monster מארה"ב (458–473 מ"ל)') },
     { id:'bpdub', pair:true, short:'זוג מארזים WIN שוקולד דובאי', price:365, units:18, brands:['WIN'], match:/דובאי/, brandName:'WIN',
       title:'זוג מארזים במחיר משתלם – 2 מארזי חטיפי חלבון WIN בטעם שוקולד דובאי קדאיף ופיסטוקים | 18 יחידות במארז', desc:PDESC('חטיפי החלבון WIN בטעם שוקולד דובאי קדאיף ופיסטוקים (65 גרם, 20 גרם חלבון בחטיף)', 'שני מארזים של 18 חטיפים – 36 חטיפים בסך הכול.', 18) }
   ];
 })();
 window.BUNDLE_CAT = 'deal-bundles';
 /* the three choice lists of a bundle, from the current catalog (PRODUCTS) */
+window.uW = p => p.unitW || ((window.DEAL_BUNDLES||[]).find(b=>b.id===p.id)||{}).unitW || ['חטיף','חטיפים'];   // the unit word of a pair ('חטיף' / 'פחית')
 window.bundleSlots = function (bid) {
   const b = (window.DEAL_BUNDLES || []).find(x => x.id === bid); if (!b) return [];
   const real = p => !p.bundle && p.price > 0;
@@ -118,7 +131,7 @@ window.bundleSlots = function (bid) {
   const cre = PRODUCTS.filter(p => real(p) && p.cat === 'creatine-and-nutritional-supplements' && /קריאטין/.test(p.title) && p.brand !== 'BioTechUSA');   // owner 24.12.2026: BioTech creatine is in no bundle (still sold on its own)
   const order = l => l.slice().sort((x, y) => x.out - y.out || b.brands.indexOf(x.brand) - b.brands.indexOf(y.brand));
   if (b.pair) {
-    const pool = order(PRODUCTS.filter(p => real(p) && b.brands.includes(p.brand) && (p.cat === 'protein-snacks' || (b.cookies && p.cat === 'protein-cookies')) && !(b.maxPrice && p.price > b.maxPrice) && (!b.match || b.match.test(p.title))));   // maxPrice keeps out WIN's 18-bar packs (owner 16.12)
+    const pool = order(PRODUCTS.filter(p => real(p) && b.brands.includes(p.brand) && (b.cat ? p.cat === b.cat : (p.cat === 'protein-snacks' || (b.cookies && p.cat === 'protein-cookies'))) && !(b.maxPrice && p.price > b.maxPrice) && !(b.minPrice && p.price < b.minPrice) && (!b.match || b.match.test(p.title))));   // maxPrice keeps out WIN's 18-bar packs (owner 16.12)
     return [
       { key:'p1', label:'מארז 1', title:'בחרו את המארז הראשון', items:pool },
       { key:'p2', label:'מארז 2', title:'בחרו את המארז השני', items:pool }
@@ -137,7 +150,7 @@ const PRODUCTS = RAW.map(build);
   Object.assign(p,{brand:s.brand, cat:s.cat, cats:s.cats||[], desc:s.desc, supp:s.supp, srcBy:s.srcBy, prem:s.prem, cmp:s.cmp, klogos:s.klogos, fl:s.fl, demo:true}); p.imgs=[p.img, ...(s.imgs||[])]; PRODUCTS.push(p); });
 /* deal bundles (DEAL_BUNDLES above): fallback copy + the bundle flag; their price/stock come from the products table */
 (window.DEAL_BUNDLES||[]).forEach(b=>{ const p=build([b.id, b.title, b.price, 0, 'מארז במחיר משתלם', b.id+'.webp']);
-  Object.assign(p,{brand:b.brands[0], cat:window.BUNDLE_CAT, cats:[], desc:b.desc, bundle:true, pair:!!b.pair, freeShip:window.FREE_SHIP_IDS.includes(b.id), units:b.units||12, demo:true}); p.imgs=[p.img]; PRODUCTS.push(p); });
+  Object.assign(p,{brand:b.brands[0], cat:window.BUNDLE_CAT, cats:[], desc:b.desc, bundle:true, pair:!!b.pair, freeShip:window.FREE_SHIP_IDS.includes(b.id), units:b.units||12, unitW:b.unitW, demo:true}); p.imgs=[p.img]; PRODUCTS.push(p); });
 const byId = id => PRODUCTS.find(p=>p.id===id);
 /* the brand line shown to customers: a deal bundle shows every brand in it (owner 18.12.2026: Snickers/Mars/Warrior pair showed only Warrior) */
 const brandOf = p => { if(p && p.bundle){ const b=(window.DEAL_BUNDLES||[]).find(x=>x.id===p.id); if(b&&b.brandName) return b.brandName.replace(/ ו-/g,', '); } return (p&&p.brand)||''; };
@@ -244,7 +257,7 @@ const FBG_V={zaatar:2,chili:2,onion:2,lentil:2,chickpea:2}, fbgUrl=k=>'/img/fbg2
 const PC_V={dwu0pp:3,yakth3:3,'2n052s':3,vdx2p0:3}, pcUrl=(id,demo)=>{const v=PC_V[id]||(demo?2:0); return 'img/pc/'+id+'.webp'+(v?'?v='+v:'');};
 const CUT_IMG=new Set(['nsbqvf','ejg95b','tp4jnj','e984kl','wycdx0','e9wohw','6kc8xu','h2o77q','2zxed7','n4ivfe','2ujdlb','lvnjmf','kb0qpa','ru0ut5','bla03u','dp9u4r','jkos5i','pi1shg','qcbpq9','vpk60w','0fswlm','0k7r7a','0oesf6','1se7a1','1wbn8q','1zv6tk','20kjyo','24lhib','2n052s','35eyfl','3o7nip','3wvtn8','4k5aj5','4v4i0n','57yf4w','5g4sp7','5k4qpy','5ytq8d','6rnjgr','75wklk','7jwocl','7jy4mn','8bduf7','9eoguz','abm5zw','airpzb','alw8g4','b3q82p','b6d4wx','ban3qt','c6s359','cgypj1','ciprpw','d20mju','d6i567','df1gcx','dwu0pp','dyh8uv','ebc0hm','ecio0t','euudrs','fbnnsk','frraw9','g5cl2p','gfynk6','glj0p8','h9umx1','hfygfs','hk1dvq','hqihcl','hwgbud','hz5ul4','l55t3o','lig89i','m9bno0','mnao75','mq2h95','n01acm','nfn76o','nho05h','ok9h5i','onpwcm','op107x','ozdi0k','ptrg0v','qtkqxx','rftzpe','rrivbm','sp0qrj','tgkbjf','tsn2s9','tt5tk9','uvfrli','vdx2p0','vlmmh5','w7pq7z','wc2qj8','wu794d','x06j8d','x1vyqh','xfm9y6','xhrk27','yakth3','ysom9e','yux81n','z5kewh','z6ei7d','zeynbx','zgivhu','zmr5rv','zrd28p','zwjee9']);
 /* products whose site image is already a full designed picture (mix packs): shown edge to edge, no blend */
-const FULL_IMG=new Set(['0zpa50','s5r79f','bndwar','bndsmm','bndapp','bpwsm','bpmoo','bpapp','bpdub','rimr34','v9cuk2','byle0p','fd4kpt','wwndmu']);   // + the deal bundles' own designed pictures
+const FULL_IMG=new Set(['0zpa50','s5r79f','bndwar','bndsmm','bndapp','bpwsm','bpmoo','bpapp','bpdub','bpmon','bpmus','rimr34','v9cuk2','byle0p','fd4kpt','wwndmu']);   // + the deal bundles' own designed pictures
 (window.DEMO_SUPPS||[]).forEach(s=>{ CUT_IMG.add(s.id); if(s.bg) BG_OF[s.id]=s.bg; });   // demo supplements: cutout + their own ChatGPT background
 const LIKES={ mine:(()=>{try{return new Set(JSON.parse(localStorage.getItem('ps_likes')||'[]'))}catch(e){return new Set()}})(), counts:{} };
 /* small product picture for the cart and checkout (redesign): the cutout on its flavour background when there is one */
@@ -275,7 +288,7 @@ function card(p){
   const prot=p.protein?`<span class="pprot"><b>${p.protein}</b> גרם חלבון</span>`:p.supp?`<span class="pprot"><b>${p.supp.big}</b> ${p.supp.bigU}</span>`:'';
   return `<article class="pcard fl-${fl}${bgk?' has-fbg':''}${cut?' is-cut':''}${full?' is-full':''}${p.out?' is-out':''}${p.freeShip?' has-free':''}" style="--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(${fbgUrl(bgk)})`:''}"><a class="pimg" href="${purl(p.id)}"><span class="pburst" aria-hidden="true"></span><img src="${src}"${cut?'':` srcset="${thumb(p.img)} 400w, ${p.img} 800w" sizes="(max-width:600px) 46vw, 280px"`} alt="${esc(p.name)}" loading="lazy" decoding="async" width="400" height="400"><div class="ptags">${tags.join('')}</div>${p.out?'<span class="pout">אזל זמנית</span>':''}</a>${p.freeShip?'<span class="pstar" aria-label="משלוח חינם"><b>משלוח<br>חינם</b></span>':''}
   <button class="like${liked?' on':''}" type="button" data-like="${p.id}" aria-pressed="${liked}" aria-label="אהבתי: ${esc(p.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg><span class="lc">${n?n:''}</span></button>
-  <div class="pbody"><span class="pbrand">${esc(brandOf(p))}</span><a class="pname" href="${purl(p.id)}">${esc(p.name)}</a>${rateHtml(p.id)}${prot}${(k=>k?`<span class="ppack">מארז ${k.n} ${k.many}</span>`:'')(packInfo(p))}${p.pair?`<span class="ppack punit">רק <b>${money(p.price/(2*(p.units||12)))}</b> לחטיף</span>`:''}
+  <div class="pbody"><span class="pbrand">${esc(brandOf(p))}</span><a class="pname" href="${purl(p.id)}">${esc(p.name)}</a>${rateHtml(p.id)}${prot}${(k=>k?`<span class="ppack">מארז ${k.n} ${k.many}</span>`:'')(packInfo(p))}${p.pair?`<span class="ppack punit">רק <b>${money(p.price/(2*(p.units||12)))}</b> ל${uW(p)[0]}${uW(p)[1]==="פחיות"?` · סה"כ ${2*(p.units||12)} ${uW(p)[1]}`:''}</span>`:''}
   <div class="pfoot"><span class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</span>
   ${p.out?`<a class="notify" href="${purl(p.id)}#soa">עדכנו אותי</a>`:`<button class="add" data-add="${p.id}" aria-label="הוסף לעגלה: ${esc(p.name)}">${ICON.plus}</button>`}</div></div></article>`;
 }
