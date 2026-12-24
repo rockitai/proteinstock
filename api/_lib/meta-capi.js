@@ -73,10 +73,18 @@ async function post(token, events, testCode) {
 }
 
 // a token is checked before it is stored: it must be able to read this pixel
+// a Conversions API token (Events Manager > pixel > Settings > Conversions API) may only send events and is
+// refused when it reads the pixel itself, so the check sends one test event: it shows only under Test Events in
+// Events Manager (test_event_code) and is not counted as a site event (owner 24.12.2026: a real token was rejected)
 export async function checkToken(token) {
-  const r = await fetch(`${API}/${PIXEL}?fields=id`, { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(8000) });
+  const body = { test_event_code: 'PSCHECK', data: [{ event_name: 'PageView', event_time: Math.floor(Date.now() / 1000), action_source: 'website',
+    event_source_url: 'https://proteinstock.co.il/', user_data: { client_user_agent: 'ProteinStock admin token check', fbc: 'fb.1.' + Date.now() + '.tokencheck' } }] };
+  const r = await fetch(`${API}/${PIXEL}/events`, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error || j.id !== PIXEL) { const e = new Error(j.error?.code === 190 ? 'capi_token' : 'capi_permission'); throw e; }
+  if (!r.ok || j.error || !(j.events_received >= 1)) {
+    console.error('capi token check', r.status, j.error?.code, j.error?.error_subcode, j.error?.message);
+    throw new Error(j.error?.code === 190 ? 'capi_token' : 'capi_permission');
+  }
 }
 
 // called after an order is marked paid (api/payment-webhook.js); sends once per order
