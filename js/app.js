@@ -33,7 +33,7 @@ async function apiRead(table, select, filters){
 const SHIP = { free_over: 500, free_over_list: 0, fee: 35, pickup: true };
 /* free_over: the total after the coupon; free_over_list (optional): the cart before the coupon must also reach it */
 /* free-shipping bundles (owner 24.12.2026): an order with one of them ships free, whatever else is in it. Same list on the server (api/create-order.js). */
-window.FREE_SHIP_IDS = ['bndwar', 'bndsmm', 'bndapp', 'bpmon', 'bpmus'];
+window.FREE_SHIP_IDS = ['bndwar', 'bndsmm', 'bndapp', 'bndpwd', 'bndpwc', 'bpmon', 'bpmus'];
 const cartFreeShip = () => typeof Cart !== 'undefined' && (Cart.items || []).some(i => window.FREE_SHIP_IDS.includes(i.id));
 const shipCost = (after, list) => cartFreeShip() ? 0 : (SHIP.free_over > 0 && after >= SHIP.free_over && !(SHIP.free_over_list > 0 && (list ?? after) < SHIP.free_over_list)) ? 0 : SHIP.fee;
 /* how much more (after the coupon) is needed for free shipping; 0 when it is already free */
@@ -104,6 +104,22 @@ window.DEAL_BUNDLES = (() => {
       title:'מארז Snickers, Mars ו-M&M\'s במחיר משתלם – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Snickers, Mars או M&M\'s') },
     { id:'bndapp', price:319, brands:['Applied Nutrition'], brandName:'Applied Nutrition',
       title:'מארז Applied Nutrition במחיר משתלם – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Applied Nutrition') },
+    /* powder bundles (owner 24.12.2026): TNT powder + creatine (WellBe or Applied gummies only) [+ a bar pack OR a drink pack]; free shipping */
+    { id:'bndpwd', price:459, powder:true, creOnly:['wbcrea','alw8g4','df1gcx'], brands:['TNT Sport'], brandName:'TNT Sport', short:'מארז אבקת חלבון, קריאטין וחטיפים או משקאות',
+      title:'מארז אבקת חלבון במחיר משתלם – אבקת חלבון TNT Sport, קריאטין ומארז חטיפי חלבון או משקאות חלבון לבחירה | 3 מוצרים במארז אחד', desc:[
+      'מארז אחד במחיר משתלם וקבוע, ובו שלושה מוצרים שאתם בוחרים: אבקת חלבון TNT Sport במשקל 2 ק"ג בטעם לבחירה, קריאטין לבחירה (אבקת קריאטין WellBe במשקל 420 גרם או גומי קריאטין של Applied Nutrition), ומארז חטיפי חלבון לבחירה – או במקומו מארז משקאות חלבון של UFIT, Applied Nutrition או WIN (33 גרם חלבון).',
+      'בוחרים בדף המוצר את הטעם של כל אחד משלושת המוצרים. המחיר זהה לכל שילוב שתבחרו.',
+      'המשלוח עד הבית חינם, וההזמנה כולה נשלחת חינם גם אם תוסיפו לה מוצרים נוספים.',
+      'המארז נשלח עם המוצרים שבחרתם, באריזות המקוריות.',
+      'שימו לב: המארזים במחירים משתלמים אינם כוללים הנחות נוספות ולא ניתן לממש בהם קופונים.'
+    ].join('\n') },
+    { id:'bndpwc', price:349, powder:true, creOnly:['wbcrea','alw8g4','df1gcx'], brands:['TNT Sport'], brandName:'TNT Sport', short:'מארז אבקת חלבון וקריאטין',
+      title:'מארז אבקת חלבון וקריאטין במחיר משתלם – אבקת חלבון TNT Sport וקריאטין לבחירה | 2 מוצרים במארז אחד', desc:[
+      'מארז אחד במחיר משתלם וקבוע, ובו שני מוצרים שאתם בוחרים: אבקת חלבון TNT Sport במשקל 2 ק"ג בטעם לבחירה, וקריאטין לבחירה – אבקת קריאטין WellBe במשקל 420 גרם או גומי קריאטין של Applied Nutrition.',
+      'המשלוח עד הבית חינם, וההזמנה כולה נשלחת חינם גם אם תוסיפו לה מוצרים נוספים.',
+      'המארז נשלח עם המוצרים שבחרתם, באריזות המקוריות.',
+      'שימו לב: המארזים במחירים משתלמים אינם כוללים הנחות נוספות ולא ניתן לממש בהם קופונים.'
+    ].join('\n') },
     /* pair deals (owner 16.12.2026): any 2 packs from a pool, same pack twice allowed, mixing brands allowed */
     { id:'bpwsm', pair:true, short:"זוג מארזים Warrior / Snickers / Mars / M&M's / WIN", price:240, maxPrice:200, brands:['Warrior','Snickers','Mars',"M&M's",'WIN'], cookies:true, brandName:"Warrior, Snickers, Mars, M&M's ו-WIN",
       title:"זוג מארזים במחיר משתלם – 2 מארזי חטיפי חלבון ועוגיות חלבון לבחירה | Warrior, Snickers, Mars, M&M's ו-WIN", desc:PDESC("חטיפי החלבון של Warrior, Snickers, Mars, M&M's ו-WIN (מארזי 12 יחידות) ועוגיות החלבון של Snickers ו-Mars", 'אפשר לערבב בין המותגים, בין חטיפים לעוגיות, או לבחור פעמיים את אותו מארז.') },
@@ -130,6 +146,18 @@ window.bundleSlots = function (bid) {
   const drinks = PRODUCTS.filter(p => real(p) && p.cat === 'protein-beverages');
   const cre = PRODUCTS.filter(p => real(p) && p.cat === 'creatine-and-nutritional-supplements' && /קריאטין/.test(p.title) && p.brand !== 'BioTechUSA');   // owner 24.12.2026: BioTech creatine is in no bundle (still sold on its own)
   const order = l => l.slice().sort((x, y) => x.out - y.out || b.brands.indexOf(x.brand) - b.brands.indexOf(y.brand));
+  if (b.powder) {
+    const pw = PRODUCTS.filter(p => real(p) && p.cat === 'protein-powders' && b.brands.includes(p.brand));
+    const cr = order(cre.filter(p => b.creOnly.includes(p.id)));
+    const bars2 = PRODUCTS.filter(p => real(p) && p.cat === 'protein-snacks' && p.price <= 200);   // 12-bar packs; WIN's 18-bar packs stay out
+    const dr2 = drinks.filter(p => p.brand === 'UFIT' || p.brand === 'Applied Nutrition' || (p.brand === 'WIN' && /33 גרם/.test(p.title)));
+    const out = [
+      { key:'pwd', label:'אבקת חלבון', title:'בחרו טעם של אבקת החלבון', items:order(pw) },
+      { key:'cre', label:'קריאטין', title:'בחרו קריאטין', items:cr }
+    ];
+    if (b.id === 'bndpwd') out.push({ key:'pick', label:'חטיפים או משקה', title:'בחרו מארז חטיפי חלבון או מארז משקאות חלבון', items:order(bars2).concat(order(dr2)) });
+    return out;
+  }
   if (b.pair) {
     const pool = order(PRODUCTS.filter(p => real(p) && b.brands.includes(p.brand) && (b.cat ? p.cat === b.cat : (p.cat === 'protein-snacks' || (b.cookies && p.cat === 'protein-cookies'))) && !(b.maxPrice && p.price > b.maxPrice) && !(b.minPrice && p.price < b.minPrice) && (!b.match || b.match.test(p.title))));   // maxPrice keeps out WIN's 18-bar packs (owner 16.12)
     return [
@@ -150,7 +178,7 @@ const PRODUCTS = RAW.map(build);
   Object.assign(p,{brand:s.brand, cat:s.cat, cats:s.cats||[], desc:s.desc, supp:s.supp, srcBy:s.srcBy, prem:s.prem, cmp:s.cmp, klogos:s.klogos, fl:s.fl, demo:true}); p.imgs=[p.img, ...(s.imgs||[])]; PRODUCTS.push(p); });
 /* deal bundles (DEAL_BUNDLES above): fallback copy + the bundle flag; their price/stock come from the products table */
 (window.DEAL_BUNDLES||[]).forEach(b=>{ const p=build([b.id, b.title, b.price, 0, 'מארז במחיר משתלם', b.id+'.webp']);
-  Object.assign(p,{brand:b.brands[0], cat:window.BUNDLE_CAT, cats:[], desc:b.desc, bundle:true, pair:!!b.pair, freeShip:window.FREE_SHIP_IDS.includes(b.id), units:b.units||12, unitW:b.unitW, demo:true}); p.imgs=[p.img]; PRODUCTS.push(p); });
+  Object.assign(p,{brand:b.brands[0], cat:window.BUNDLE_CAT, cats:[], desc:b.desc, bundle:true, pair:!!b.pair, powder:!!b.powder, freeShip:window.FREE_SHIP_IDS.includes(b.id), units:b.units||12, unitW:b.unitW, demo:true}); p.imgs=[p.img]; PRODUCTS.push(p); });
 const byId = id => PRODUCTS.find(p=>p.id===id);
 /* the brand line shown to customers: a deal bundle shows every brand in it (owner 18.12.2026: Snickers/Mars/Warrior pair showed only Warrior) */
 const brandOf = p => { if(p && p.bundle){ const b=(window.DEAL_BUNDLES||[]).find(x=>x.id===p.id); if(b&&b.brandName) return b.brandName.replace(/ ו-/g,', '); } return (p&&p.brand)||''; };
@@ -257,7 +285,7 @@ const FBG_V={zaatar:2,chili:2,onion:2,lentil:2,chickpea:2}, fbgUrl=k=>'/img/fbg2
 const PC_V={dwu0pp:3,yakth3:3,'2n052s':3,vdx2p0:3}, pcUrl=(id,demo)=>{const v=PC_V[id]||(demo?2:0); return 'img/pc/'+id+'.webp'+(v?'?v='+v:'');};
 const CUT_IMG=new Set(['nsbqvf','ejg95b','tp4jnj','e984kl','wycdx0','e9wohw','6kc8xu','h2o77q','2zxed7','n4ivfe','2ujdlb','lvnjmf','kb0qpa','ru0ut5','bla03u','dp9u4r','jkos5i','pi1shg','qcbpq9','vpk60w','0fswlm','0k7r7a','0oesf6','1se7a1','1wbn8q','1zv6tk','20kjyo','24lhib','2n052s','35eyfl','3o7nip','3wvtn8','4k5aj5','4v4i0n','57yf4w','5g4sp7','5k4qpy','5ytq8d','6rnjgr','75wklk','7jwocl','7jy4mn','8bduf7','9eoguz','abm5zw','airpzb','alw8g4','b3q82p','b6d4wx','ban3qt','c6s359','cgypj1','ciprpw','d20mju','d6i567','df1gcx','dwu0pp','dyh8uv','ebc0hm','ecio0t','euudrs','fbnnsk','frraw9','g5cl2p','gfynk6','glj0p8','h9umx1','hfygfs','hk1dvq','hqihcl','hwgbud','hz5ul4','l55t3o','lig89i','m9bno0','mnao75','mq2h95','n01acm','nfn76o','nho05h','ok9h5i','onpwcm','op107x','ozdi0k','ptrg0v','qtkqxx','rftzpe','rrivbm','sp0qrj','tgkbjf','tsn2s9','tt5tk9','uvfrli','vdx2p0','vlmmh5','w7pq7z','wc2qj8','wu794d','x06j8d','x1vyqh','xfm9y6','xhrk27','yakth3','ysom9e','yux81n','z5kewh','z6ei7d','zeynbx','zgivhu','zmr5rv','zrd28p','zwjee9']);
 /* products whose site image is already a full designed picture (mix packs): shown edge to edge, no blend */
-const FULL_IMG=new Set(['0zpa50','s5r79f','bndwar','bndsmm','bndapp','bpwsm','bpmoo','bpapp','bpdub','bpmon','bpmus','rimr34','v9cuk2','byle0p','fd4kpt','wwndmu']);   // + the deal bundles' own designed pictures
+const FULL_IMG=new Set(['0zpa50','s5r79f','bndwar','bndsmm','bndapp','bpwsm','bpmoo','bpapp','bpdub','bpmon','bpmus','bndpwd','bndpwc','rimr34','v9cuk2','byle0p','fd4kpt','wwndmu']);   // + the deal bundles' own designed pictures
 (window.DEMO_SUPPS||[]).forEach(s=>{ CUT_IMG.add(s.id); if(s.bg) BG_OF[s.id]=s.bg; });   // demo supplements: cutout + their own ChatGPT background
 const LIKES={ mine:(()=>{try{return new Set(JSON.parse(localStorage.getItem('ps_likes')||'[]'))}catch(e){return new Set()}})(), counts:{} };
 /* small product picture for the cart and checkout (redesign): the cutout on its flavour background when there is one */

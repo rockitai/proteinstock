@@ -138,7 +138,7 @@ export default handler(['POST'], async (req, res) => {
   if (pickup && sset.pickup === false) return json(res, { error: 'pickup_unavailable' }, 400);
   // free shipping: the total after the discount reaches free_over, and (when set) the cart before the discount reaches free_over_list
   // free-shipping bundles (owner 24.12.2026; same list as FREE_SHIP_IDS in js/app.js): an order with one ships free
-  const FREE_SHIP_IDS = ['bndwar', 'bndsmm', 'bndapp', 'bpmon', 'bpmus'];
+  const FREE_SHIP_IDS = ['bndwar', 'bndsmm', 'bndapp', 'bndpwd', 'bndpwc', 'bpmon', 'bpmus'];
   const free = lines.some((l) => FREE_SHIP_IDS.includes(l.product_id)) || freeOver > 0 && afterC >= cents(freeOver) && !(freeOverList > 0 && subtotalC < cents(freeOverList));
   const shippingC = pickup ? 0 : (free ? 0 : cents(fee));
   const totalC = afterC + shippingC;

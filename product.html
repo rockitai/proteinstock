@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/favicon-192.png" type="image/png" sizes="192x192">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261224t">
+<link rel="stylesheet" href="css/style.css?v=20261224u">
 <link rel="stylesheet" href="css/pop.css?v=37">
 <link rel="stylesheet" href="css/bundles.css?v=9">
 </head>
@@ -20,7 +20,7 @@
 <script src="js/catalog.js"></script>
 <script src="js/info.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261224t"></script>
+<script src="js/app.js?v=20261224u"></script>
 <script src="js/reviews-pop.js?v=4"></script>
 <script>
 /* Product specs, parsed from the title ("| 57 גרם | 20 גרם חלבון | 12 יחידות במארז | Brand"). */
@@ -141,14 +141,14 @@ function bundleInit(p){
   const run=p.pair?pairInit:null;
   /* the bundle picture comes square (phones) and wide (computer / wide photo frame): show the one that fills the frame */
   const im=document.getElementById('pp-main'), fr=im&&im.closest('.pp-img');
-  if(fr&&window.ResizeObserver){ const sq='img/p/'+p.id+'.webp?v=3', wd='img/p/'+p.id+'_w.webp?v=2';   /* ?v=2: 24.12 wording change, images are cached as immutable */
+  if(fr&&window.ResizeObserver){ const sq='img/p/'+p.id+'.webp?v=4', wd='img/p/'+p.id+'_w.webp?v=3';   /* ?v=2: 24.12 wording change, images are cached as immutable */
     new ResizeObserver(()=>{ const r=fr.clientWidth/Math.max(1,fr.clientHeight), u=r>1.3?wd:sq; if(!im.src.endsWith(u)) im.src=u; }).observe(fr); }
   if(run) return run(p);
   const slots=bundleSlots(p.id), pick={};
   const sum=()=>{ const ch=slots.map(sl=>sl.items.find(x=>x.id===pick[sl.key])).filter(Boolean);
     const el=document.getElementById('bnd-sum'), worth=ch.reduce((a,x)=>a+x.price,0);
     const left=slots.length-ch.length, unit=p.pair?['מארז','מארזים']:['מוצר','מוצרים'];
-    if(left){ el.innerHTML=`בחרו ${left===slots.length?(p.pair?'את שני המארזים':'את שלושת המוצרים'):'עוד '+(left===1?unit[0]+' אחד':left+' '+unit[1])} כדי להוסיף ${p.pair?'את הזוג':'את המארז'} לעגלה`; }
+    if(left){ el.innerHTML=`בחרו ${left===slots.length?(p.pair?'את שני המארזים':slots.length===2?'את שני המוצרים':'את שלושת המוצרים'):'עוד '+(left===1?unit[0]+' אחד':left+' '+unit[1])} כדי להוסיף ${p.pair?'את הזוג':'את המארז'} לעגלה`; }
     else el.innerHTML=worth>p.price?`שווי ${p.pair?'המארזים':'המוצרים'} שבחרתם בנפרד: <s>${money(worth)}</s> · ${p.pair?'בזוג':'במארז'}: <b>${money(p.price)}</b> · <em>חוסכים ${money(worth-p.price)}</em>`:`המארז שלכם מוכן: <b>${money(p.price)}</b>`;
     const b=document.getElementById('buy'); if(b) b.classList.toggle('bnd-wait',ch.length<slots.length); };
   box.onclick=e=>{ const o=e.target.closest('.bnd-o'); if(!o||o.disabled) return; const st=o.closest('.bnd-step'), k=st.dataset.slot;
@@ -244,6 +244,8 @@ function suppHtml(p){
 }
 function productSpecs(p){
   if(p.pair) return [['2','מארזים לבחירה'],[String(p.units||12),'יחידות בכל מארז'],[money(p.price/(2*(p.units||12))),'מחיר ל'+uW(p)[0]]];
+  if(p.id==='bndpwc') return [['2','מוצרים במארז'],['לבחירה','אבקת חלבון וקריאטין'],['חינם','משלוח עד הבית']];
+  if(p.powder) return [['3','מוצרים במארז'],['לבחירה','אבקה, קריאטין וחטיפים או משקה'],['חינם','משלוח עד הבית']];
   if(p.bundle) return [['3','מוצרים במארז'],['לבחירה','חטיפים, משקה וקריאטין'],['קבוע','מחיר לכל שילוב']];
   if(p.supp&&p.supp.specs) return p.supp.specs;
   const s=parseSpecs(p), out=[];
