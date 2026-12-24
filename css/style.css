@@ -1210,3 +1210,6 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 .pcard.has-free .like{top:100px}@media (max-width:600px){.pcard.has-free .like{top:80px}}
 .grid>.pcard{min-width:0}.pcard.has-free .pimg{overflow:hidden}
 main{overflow-x:clip}@media (max-width:600px){.pstar{inset-inline-end:-4px}}
+
+/* per-can tag never wider than the card: wraps to 2 lines on phones (owner 24.12.2026) */
+.ppack.punit{width:auto;max-width:100%;box-sizing:border-box;white-space:normal;line-height:1.35}
