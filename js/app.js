@@ -32,10 +32,13 @@ async function apiRead(table, select, filters){
 /* Shipping rule (free over / fee) — public copy of the server setting; the server recomputes it for every order. */
 const SHIP = { free_over: 500, free_over_list: 0, fee: 35, pickup: true };
 /* free_over: the total after the coupon; free_over_list (optional): the cart before the coupon must also reach it */
-const shipCost = (after, list) => (SHIP.free_over > 0 && after >= SHIP.free_over && !(SHIP.free_over_list > 0 && (list ?? after) < SHIP.free_over_list)) ? 0 : SHIP.fee;
+/* free-shipping bundles (owner 24.12.2026): an order with one of them ships free, whatever else is in it. Same list on the server (api/create-order.js). */
+window.FREE_SHIP_IDS = ['bndwar', 'bndsmm', 'bndapp'];
+const cartFreeShip = () => typeof Cart !== 'undefined' && (Cart.items || []).some(i => window.FREE_SHIP_IDS.includes(i.id));
+const shipCost = (after, list) => cartFreeShip() ? 0 : (SHIP.free_over > 0 && after >= SHIP.free_over && !(SHIP.free_over_list > 0 && (list ?? after) < SHIP.free_over_list)) ? 0 : SHIP.fee;
 /* how much more (after the coupon) is needed for free shipping; 0 when it is already free */
 function shipGap(after, list) {
-  if (!(SHIP.free_over > 0)) return 0;
+  if (!(SHIP.free_over > 0) || cartFreeShip()) return 0;
   list = list ?? after;
   const ratio = list > 0 ? after / list : 1;
   const needAfter = Math.max(0, SHIP.free_over - after);
@@ -78,6 +81,7 @@ window.DEAL_BUNDLES = (() => {
   const DESC = (brand) => [
     `מארז מבצע אחד במחיר קבוע, ובו שלושה מוצרים שאתם בוחרים: מארז חטיפי חלבון ${brand}, מארז משקאות חלבון לבחירה, וקריאטין לבחירה – גומי קריאטין של Applied Nutrition או אבקת קריאטין WellBe במשקל 420 גרם.`,
     'בוחרים בדף המוצר את הטעם של כל אחד משלושת המוצרים. המחיר זהה לכל שילוב שתבחרו.',
+    'המשלוח עד הבית חינם, וההזמנה כולה נשלחת חינם גם אם תוסיפו לה מוצרים נוספים.',
     'המארז נשלח עם המוצרים שבחרתם, באריזות המקוריות.',
     'שימו לב: מארזי המבצע אינם כוללים הנחות נוספות ולא ניתן לממש בהם קופונים.'
   ].join('\n');
@@ -87,11 +91,11 @@ window.DEAL_BUNDLES = (() => {
     'שימו לב: מבצעי הזוגות אינם כוללים הנחות נוספות ולא ניתן לממש בהם קופונים.'
   ].join('\n');
   return [
-    { id:'bndwar', price:299, brands:['Warrior'], brandName:'Warrior',
+    { id:'bndwar', price:329, brands:['Warrior'], brandName:'Warrior',
       title:'מארז מבצע Warrior – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Warrior') },
-    { id:'bndsmm', price:309, brands:['Snickers','Mars',"M&M's"], brandName:'Snickers, Mars ו-M&M\'s',
+    { id:'bndsmm', price:339, brands:['Snickers','Mars',"M&M's"], brandName:'Snickers, Mars ו-M&M\'s',
       title:'מארז מבצע Snickers, Mars ו-M&M\'s – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Snickers, Mars או M&M\'s') },
-    { id:'bndapp', price:289, brands:['Applied Nutrition'], brandName:'Applied Nutrition',
+    { id:'bndapp', price:319, brands:['Applied Nutrition'], brandName:'Applied Nutrition',
       title:'מארז מבצע Applied Nutrition – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Applied Nutrition') },
     /* pair deals (owner 16.12.2026): any 2 packs from a pool, same pack twice allowed, mixing brands allowed */
     { id:'bpwsm', pair:true, short:"זוג מארזים Warrior / Snickers / Mars / M&M's / WIN", price:240, maxPrice:200, brands:['Warrior','Snickers','Mars',"M&M's",'WIN'], cookies:true, brandName:"Warrior, Snickers, Mars, M&M's ו-WIN",
@@ -133,7 +137,7 @@ const PRODUCTS = RAW.map(build);
   Object.assign(p,{brand:s.brand, cat:s.cat, cats:s.cats||[], desc:s.desc, supp:s.supp, srcBy:s.srcBy, prem:s.prem, cmp:s.cmp, klogos:s.klogos, fl:s.fl, demo:true}); p.imgs=[p.img, ...(s.imgs||[])]; PRODUCTS.push(p); });
 /* deal bundles (DEAL_BUNDLES above): fallback copy + the bundle flag; their price/stock come from the products table */
 (window.DEAL_BUNDLES||[]).forEach(b=>{ const p=build([b.id, b.title, b.price, 0, 'מארז מבצע', b.id+'.webp']);
-  Object.assign(p,{brand:b.brands[0], cat:window.BUNDLE_CAT, cats:[], desc:b.desc, bundle:true, pair:!!b.pair, units:b.units||12, demo:true}); p.imgs=[p.img]; PRODUCTS.push(p); });
+  Object.assign(p,{brand:b.brands[0], cat:window.BUNDLE_CAT, cats:[], desc:b.desc, bundle:true, pair:!!b.pair, freeShip:window.FREE_SHIP_IDS.includes(b.id), units:b.units||12, demo:true}); p.imgs=[p.img]; PRODUCTS.push(p); });
 const byId = id => PRODUCTS.find(p=>p.id===id);
 /* the brand line shown to customers: a deal bundle shows every brand in it (owner 18.12.2026: Snickers/Mars/Warrior pair showed only Warrior) */
 const brandOf = p => { if(p && p.bundle){ const b=(window.DEAL_BUNDLES||[]).find(x=>x.id===p.id); if(b&&b.brandName) return b.brandName.replace(/ ו-/g,', '); } return (p&&p.brand)||''; };
@@ -269,7 +273,7 @@ function card(p){
     src=cut?pcUrl(p.id,p.demo):thumb(p.img);
   const liked=LIKES.mine.has(p.id), n=LIKES.counts[p.id]||0;
   const prot=p.protein?`<span class="pprot"><b>${p.protein}</b> גרם חלבון</span>`:p.supp?`<span class="pprot"><b>${p.supp.big}</b> ${p.supp.bigU}</span>`:'';
-  return `<article class="pcard fl-${fl}${bgk?' has-fbg':''}${cut?' is-cut':''}${full?' is-full':''}${p.out?' is-out':''}" style="--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(${fbgUrl(bgk)})`:''}"><a class="pimg" href="${purl(p.id)}"><span class="pburst" aria-hidden="true"></span><img src="${src}"${cut?'':` srcset="${thumb(p.img)} 400w, ${p.img} 800w" sizes="(max-width:600px) 46vw, 280px"`} alt="${esc(p.name)}" loading="lazy" decoding="async" width="400" height="400"><div class="ptags">${tags.join('')}</div>${p.out?'<span class="pout">אזל זמנית</span>':''}</a>
+  return `<article class="pcard fl-${fl}${bgk?' has-fbg':''}${cut?' is-cut':''}${full?' is-full':''}${p.out?' is-out':''}" style="--fc:${fi[3]};--fc2:${fi[4]}${bgk?`;--fbg:url(${fbgUrl(bgk)})`:''}"><a class="pimg" href="${purl(p.id)}"><span class="pburst" aria-hidden="true"></span><img src="${src}"${cut?'':` srcset="${thumb(p.img)} 400w, ${p.img} 800w" sizes="(max-width:600px) 46vw, 280px"`} alt="${esc(p.name)}" loading="lazy" decoding="async" width="400" height="400"><div class="ptags">${tags.join('')}</div>${p.freeShip?'<span class="pfree">משלוח חינם</span>':''}${p.out?'<span class="pout">אזל זמנית</span>':''}</a>
   <button class="like${liked?' on':''}" type="button" data-like="${p.id}" aria-pressed="${liked}" aria-label="אהבתי: ${esc(p.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg><span class="lc">${n?n:''}</span></button>
   <div class="pbody"><span class="pbrand">${esc(brandOf(p))}</span><a class="pname" href="${purl(p.id)}">${esc(p.name)}</a>${rateHtml(p.id)}${prot}${(k=>k?`<span class="ppack">מארז ${k.n} ${k.many}</span>`:'')(packInfo(p))}${p.pair?`<span class="ppack punit">רק <b>${money(p.price/(2*(p.units||12)))}</b> לחטיף</span>`:''}
   <div class="pfoot"><span class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</span>

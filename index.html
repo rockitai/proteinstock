@@ -7,7 +7,7 @@
 <meta name="description" content="אבקות חלבון, חטיפי חלבון, משקאות חלבון ומשקאות אנרגיה מהמותגים המובילים בעולם — Snickers, Mars, Warrior, Monster ועוד. משלוח מהיר לכל הארץ.">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/favicon-192.png" type="image/png" sizes="192x192">
-<link rel="stylesheet" href="css/style.css?v=20261224a">
+<link rel="stylesheet" href="css/style.css?v=20261224b">
 <link rel="stylesheet" href="css/pop.css?v=37">
 <link rel="stylesheet" href="css/bundles.css?v=4">
 </head>
@@ -97,7 +97,7 @@
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261224c"></script>
+<script src="js/app.js?v=20261224d"></script>
 <script>
 layout('home');
 document.getElementById('tpay').innerHTML = '<span>אפשר לשלם ב:</span>' + PAY_MARKS;
@@ -126,7 +126,7 @@ function paintDeals(){
     return `<a class="hb-card" href="${purl(b.id)}"><img src="img/p/${b.id}_w.webp" alt="${esc(b.short||b.title.split(' – ')[0])}" loading="lazy" width="1600" height="900">
       <span class="hb-body"><b class="hb-name">${esc(b.short||b.title.split(' – ')[0])}</b>
       <span class="hb-price"><strong>${money(b.price)}</strong>${worth>b.price?`<s>שווי עד ${money(worth)}</s><em>חוסכים עד ${money(worth-b.price)} · ${Math.floor((worth-b.price)*100/worth)}%*</em>`:''}</span>
-      ${b.pair?`<span class="hb-unit">יוצא ${money(b.price/(2*(b.units||12)))} לחטיף</span>`:''}<span class="hb-go">בחרו את המארז ←</span></span></a>`; }).join('');
+      ${b.pair?`<span class="hb-unit">יוצא ${money(b.price/(2*(b.units||12)))} לחטיף</span>`:''}<span class="hb-go">בחרו את המארז ←</span></span>${b.freeShip||(window.FREE_SHIP_IDS||[]).includes(b.id)?'<span class="pfree">משלוח חינם</span>':''}</a>`; }).join('');
 }
 function paintHome(){
   paintDeals();

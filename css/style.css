@@ -1195,3 +1195,10 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 /* the "מארזים ומבצעים" tab in the menu stands out: pink, bold, a yellow star on each side (owner 21.12.2026) */
 .nav .menu a.nav-deal,.nav a.nav-deal{color:#ff2d87;font-weight:900}
 .nav a.nav-deal span{color:#ffb800}
+
+/* free-shipping badge (owner 24.12.2026, products in FREE_SHIP_IDS): yellow, pops in the corner */
+.pfree{position:absolute;top:58px;inset-inline-end:10px;z-index:3;background:#ffe21a;color:#16121f;font-weight:900;font-size:.85rem;padding:6px 13px 6px 11px;border-radius:999px;border:2.5px solid #16121f;box-shadow:3px 3px 0 #16121f;transform:rotate(-7deg);animation:pfreePop 1.4s cubic-bezier(.3,1.6,.5,1) infinite;pointer-events:none;white-space:nowrap}.pfree::before{content:'🚚 ';font-size:.95em}
+.pfree-big{top:auto;bottom:22%;inset-inline-end:14px;font-size:1.05rem;padding:8px 16px}
+.hb-card{position:relative}
+@keyframes pfreePop{0%,60%,100%{transform:rotate(-7deg) scale(1)}20%{transform:rotate(4deg) scale(1.16)}40%{transform:rotate(-7deg) scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.pfree{animation:none}}
