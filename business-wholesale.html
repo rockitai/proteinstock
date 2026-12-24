@@ -41,7 +41,8 @@
   <div class="biz-form-wrap" id="biz-form">
     <div><p class="biz-kicker">פרוטאין סטוק לעסקים</p><h2>השאירו פרטים ונחזור עם הצעת מחיר</h2>
       <p>הצוות שלנו יבחן את הפרטים שתשאירו ויחזור אליכם עם הצעה רלוונטית ומותאמת אישית לצרכים של העסק שלכם. בין אם אתם מנהלים חדר כושר, סטודיו או חנות – נשמח לשמוע מכם.</p>
-      <ul class="biz-list"><li>התאמה לסוג העסק</li><li>מבחר מוצרים מיובאים</li><li>שיחה מסודרת עם הצוות</li></ul></div>
+      <ul class="biz-list"><li>התאמה לסוג העסק</li><li>מבחר מוצרים מיובאים</li><li>שיחה מסודרת עם הצוות</li></ul>
+      <p class="biz-wa">אפשר גם לכתוב לנו ישירות בוואטסאפ: <a href="https://wa.me/972556650600" target="_blank" rel="noopener">055-6650600</a></p></div>
     <form id="bizf" class="cxl-form" novalidate>
       <label>שם מלא<input id="b-name" required autocomplete="name"></label>
       <label>שם העסק<input id="b-biz" required autocomplete="organization"></label>
@@ -61,7 +62,7 @@
 </main>
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
-<script src="js/app.js?v=20261224a"></script>
+<script src="js/app.js?v=20261224b"></script>
 <script>layout('business');</script>
 <script>
 (function(){
@@ -77,7 +78,7 @@
     var rows = [['שם', 'b-name'], ['עסק', 'b-biz'], ['סוג העסק', 'b-type'], ['עיר', 'b-city'], ['טלפון', 'b-phone'], ['אימייל', 'b-email'], ['מוצרים', 'b-prod'], ['הערות', 'b-notes']];
     var msg = 'פנייה לעסקים — הצעת מחיר\n' + rows.filter(function(r){ return v(r[1]); }).map(function(r){ return r[0] + ': ' + v(r[1]); }).join('\n');
     fetch('/api/rpc/ps_save_lead', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: { source: 'business-wholesale', name: v('b-name'), phone: v('b-phone'), email: v('b-email'), business: v('b-biz'), business_type: v('b-type'), city: v('b-city'), products: v('b-prod'), message: v('b-notes'), page: location.pathname } }) }).catch(function(){});
-    location.href = via === 'wa' ? 'https://wa.me/972556650400?text=' + encodeURIComponent(msg)
+    location.href = via === 'wa' ? 'https://wa.me/972556650600?text=' + encodeURIComponent(msg)
       : 'mailto:info@proteinstock.co.il?subject=' + encodeURIComponent('הצעת מחיר לעסקים — ' + v('b-biz')) + '&body=' + encodeURIComponent(msg);
   };
 })();
