@@ -111,7 +111,7 @@ window.bundleSlots = function (bid) {
   const real = p => !p.bundle && p.price > 0;
   const bars = PRODUCTS.filter(p => real(p) && p.cat === 'protein-snacks' && b.brands.includes(p.brand));
   const drinks = PRODUCTS.filter(p => real(p) && p.cat === 'protein-beverages');
-  const cre = PRODUCTS.filter(p => real(p) && p.cat === 'creatine-and-nutritional-supplements' && /קריאטין/.test(p.title));
+  const cre = PRODUCTS.filter(p => real(p) && p.cat === 'creatine-and-nutritional-supplements' && /קריאטין/.test(p.title) && p.brand !== 'BioTechUSA');   // owner 24.12.2026: BioTech creatine is in no bundle (still sold on its own)
   const order = l => l.slice().sort((x, y) => x.out - y.out || b.brands.indexOf(x.brand) - b.brands.indexOf(y.brand));
   if (b.pair) {
     const pool = order(PRODUCTS.filter(p => real(p) && b.brands.includes(p.brand) && (p.cat === 'protein-snacks' || (b.cookies && p.cat === 'protein-cookies')) && !(b.maxPrice && p.price > b.maxPrice) && (!b.match || b.match.test(p.title))));   // maxPrice keeps out WIN's 18-bar packs (owner 16.12)
