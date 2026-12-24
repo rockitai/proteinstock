@@ -1206,3 +1206,7 @@ input[type=tel]:placeholder-shown,input[type=email]:placeholder-shown{direction:
 @media (max-width:600px){.pstar{width:70px;height:70px;top:-12px;inset-inline-end:-8px}.pstar b{font-size:.68rem}.pstar-big{width:96px;height:96px;inset-inline-end:-6px}.pstar-big b{font-size:.9rem}}
 @media (prefers-reduced-motion:reduce){.pstar{animation:none;transform:rotate(-12deg)}}
 .pcard.has-free .like{top:84px}@media (max-width:600px){.pcard.has-free .like{top:66px}}
+.pstar{width:96px;height:96px}.pstar b i{display:block;font-style:normal;font-size:1.25em;line-height:1;margin-bottom:1px;animation:pstarTruck 1.5s ease-in-out infinite}.pstar-big{width:128px;height:128px}@keyframes pstarTruck{0%,100%{transform:translateX(0)}50%{transform:translateX(-4px)}}@media (max-width:600px){.pstar{width:78px;height:78px}.pstar-big{width:104px;height:104px}}@media (prefers-reduced-motion:reduce){.pstar b i{animation:none}}
+.pcard.has-free .like{top:100px}@media (max-width:600px){.pcard.has-free .like{top:80px}}
+.grid>.pcard{min-width:0}.pcard.has-free .pimg{overflow:hidden}
+main{overflow-x:clip}@media (max-width:600px){.pstar{inset-inline-end:-4px}}
