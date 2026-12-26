@@ -100,7 +100,7 @@ window.DEAL_BUNDLES = (() => {
   return [
     { id:'bndwar', price:329, brands:['Warrior'], brandName:'Warrior',
       title:'מארז Warrior במחיר משתלם – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Warrior') },
-    { id:'bndsmm', price:339, brands:['Snickers','Mars',"M&M's"], brandName:'Snickers, Mars ו-M&M\'s',
+    { id:'bndsmm', price:339, no50:true, brands:['Snickers','Mars',"M&M's"], brandName:'Snickers, Mars ו-M&M\'s',
       title:'מארז Snickers, Mars ו-M&M\'s במחיר משתלם – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Snickers, Mars או M&M\'s') },
     { id:'bndapp', price:319, brands:['Applied Nutrition'], brandName:'Applied Nutrition',
       title:'מארז Applied Nutrition במחיר משתלם – חטיפי חלבון, משקה חלבון וקריאטין לבחירה | 3 מוצרים במארז אחד', desc:DESC('Applied Nutrition') },
@@ -167,7 +167,7 @@ window.bundleSlots = function (bid) {
   }
   return [
     { key:'bar', label:'חטיפים', title:'בחרו מארז חטיפי חלבון', items:order(bars) },
-    { key:'drink', label:'משקה', title:'בחרו מארז משקאות חלבון', items:order(drinks) },
+    { key:'drink', label:'משקה', title:'בחרו מארז משקאות חלבון', items:order(b.no50 ? drinks.filter(p => !(p.brand === 'WIN' && /50 גרם חלבון/.test(p.title))) : drinks) },   // owner 26.12.2026: no WIN 50 g shakes in the Snickers/Mars/M&M's bundle
     { key:'cre', label:'קריאטין', title:'בחרו קריאטין', items:order(cre) }
   ];
 };
@@ -209,7 +209,7 @@ const Cart = {
   load(){ try{ this.stored=JSON.parse(localStorage.getItem('ps_cart')||'[]'); if(!Array.isArray(this.stored)) this.stored=[]; this.items=this.stored.filter(i=>byId(i.id)); }catch(e){ this.stored=[]; this.items=[]; } },
   save(){ this.stored=this.items.concat(this.stored.filter(s=>!byId(s.id))); try{ localStorage.setItem('ps_cart',JSON.stringify(this.stored)); }catch(e){} this.orderId=null; this.render(); },
   /* v = optional pack composition chosen on the product page (e.g. "8 שוקולד + 4 גולדן סירופ"); same product, same price */
-  add(id,q=1,v=''){ const p=byId(id); if(!p||p.out) return; const it=this.items.find(i=>i.id===id&&(i.v||'')===v); it?it.q+=q:this.items.push(v?{id,q,v}:{id,q}); this.save(); toast('נוסף לעגלה ✓'); if(window.PSTrack) PSTrack.addToCart(p,q,v); },
+  add(id,q=1,v='',ids){ const p=byId(id); if(!p||p.out) return; const it=this.items.find(i=>i.id===id&&(i.v||'')===v); it?(it.q+=q,ids&&ids.length&&(it.ids=ids)):this.items.push(v?(ids&&ids.length?{id,q,v,ids}:{id,q,v}):{id,q}); this.save(); toast('נוסף לעגלה ✓'); if(window.PSTrack) PSTrack.addToCart(p,q,v); },
   set(idx,q){ const it=this.items[idx]; if(!it) return; it.q=q; if(q<=0) this.items.splice(idx,1); this.save(); },
   count(){ return this.items.reduce((s,i)=>s+i.q,0); },
   total(){ return this.items.reduce((s,i)=>s+byId(i.id).price*i.q,0); },

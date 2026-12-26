@@ -72,7 +72,7 @@ export default handler(['POST'], async (req, res) => {
   const email = clean(body.email, 120);
   const pickup = body.delivery === 'pickup';
   const address = pickup ? 'איסוף עצמי' : clean(body.address, 220);
-  const notes = clean(body.notes, 500);
+  const notes = clean(body.notes, 1000);   // 26.12.2026: room for the bundle product-id line
   const refSrc = clean(body.ref_src, 200) || null;
   const adSrc = cleanAd(body.ad_src);
   const marketing = body.marketing === true;

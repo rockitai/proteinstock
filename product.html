@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/favicon-192.png" type="image/png" sizes="192x192">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261224w2">
+<link rel="stylesheet" href="css/style.css?v=20261226a">
 <link rel="stylesheet" href="css/pop.css?v=37">
 <link rel="stylesheet" href="css/bundles.css?v=9">
 </head>
@@ -20,7 +20,7 @@
 <script src="js/catalog.js"></script>
 <script src="js/info.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261224w2"></script>
+<script src="js/app.js?v=20261226a"></script>
 <script src="js/reviews-pop.js?v=4"></script>
 <script>
 /* Product specs, parsed from the title ("| 57 גרם | 20 גרם חלבון | 12 יחידות במארז | Brand"). */
@@ -57,7 +57,16 @@ function packHtml(p){
 }
 /* Deal bundles (16.12.2026): three photo pickers (bars / drink / creatine); the choice travels on the cart line like a pack mix */
 const BND_KIND=[[/crunch/i,'Crunch'],[/crisp/i,'Crisp'],[/flapjack|פלאפג'ק/i,"פלאפג'ק"],[/\boat|שיבולת שועל/i,'Oat'],[/diet/i,'Diet'],[/dinky/i,'Dinky'],[/^גומי/,'גומי'],[/^עוגיית/,'עוגייה'],[/^אבקת/,'אבקה']];
+/* owner 26.12.2026: two products with the same label (WIN chocolate shake 330 ml ×6 and 500 ml ×8; two Monster peach cans) made the order ambiguous: such twins get their size or series added */
 function bndLabel(x){
+  const b=bndBase(x), tw=PRODUCTS.filter(y=>y.id!==x.id&&!y.bundle&&y.price>0&&y.cat===x.cat&&y.brand===x.brand&&bndBase(y)===b);
+  if(!tw.length) return b;
+  const sp=parseSpecs(x);
+  if(sp.weight&&tw.some(y=>parseSpecs(y).weight!==sp.weight)) return b+' '+sp.weight+(sp.unit?' × '+sp.unit:'');
+  const m=x.title.match(/([A-Za-z][A-Za-z0-9 &'.-]*?)\s+בטעם/); if(m){ const ser=m[1].replace(new RegExp('^'+String(x.brand||'').replace(/[^A-Za-z0-9]/g,'.')+'\\s*','i'),'').trim().toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()); if(ser) return b+' '+ser; }
+  return b;
+}
+function bndBase(x){
   if(/^מארז מיקס/.test(x.title)) return (x.brand==='Warrior'?'Warrior ':x.brand==='Applied Nutrition'?'Applied ':/Snickers, Mars/.test(x.title)?"Snickers/Mars/M&M's ":'')+'מארז מיקס טעמים';
   const k=(BND_KIND.find(([re])=>re.test(x.title))||[])[1]||'';
   const fl=parseSpecs(x).flavor?flavorShort(x).replace(/\s*ללא תוספת סוכר\s*/,' ').trim():'';
@@ -126,8 +135,9 @@ function pairInit(p){
   };
   const only=items.filter(x=>!x.out); if(items.length===1&&only.length===1){ picks.push(only[0].id,only[0].id); }   // a single choice (WIN Dubai): picked twice for the customer
   draw();
-  return ()=>{ if(picks.length<2){ box.scrollIntoView({behavior:'smooth',block:'start'}); toast(picks.length?'נא לבחור עוד מארז אחד':'נא לבחור 2 מארזים'); return null; }
-    return picks.map((id,i)=>'מארז '+(i+1)+': '+bndLabel(byId(id))).join(' · '); };
+  const pickFn=()=>{ if(picks.length<2){ box.scrollIntoView({behavior:'smooth',block:'start'}); toast(picks.length?'נא לבחור עוד מארז אחד':'נא לבחור 2 מארזים'); return null; }
+    pickFn.ids=picks.slice(); return picks.map((id,i)=>'מארז '+(i+1)+': '+bndLabel(byId(id))).join(' · '); };
+  return pickFn;
 }
 function bundleHtml(p){
   if(p.pair) return `<p class="bnd-unit">יוצא רק <b>${money(p.price/(2*(p.units||12)))}</b> ל${uW(p)[0]}${(window.FREE_SHIP_IDS||[]).includes(p.id)?', כולל משלוח':''} – ${uW(p)[1]==="פחיות"?`סה"כ ${2*(p.units||12)} ${uW(p)[1]}, 2 מארזים של ${p.units||12}`:`${2*(p.units||12)} ${uW(p)[1]}`} ב-${money(p.price)}</p><p class="bnd-nocp"><b>שימו לב:</b> זהו מחיר משתלם – בזוגות המארזים לא ניתן לממש קופונים והנחות. המחיר קבוע לכל שילוב שתבחרו.</p>`+pairHtml(p);
@@ -156,9 +166,10 @@ function bundleInit(p){
     st.classList.add('done'); st.querySelector('[data-cur]').textContent=bndLabel(byId(o.dataset.id)); sum(); };
   slots.forEach(sl=>{ const only=sl.items.filter(x=>!x.out); if(sl.items.length===1&&only.length===1){ const o=box.querySelector(`[data-slot="${sl.key}"] .bnd-o`); if(o) o.click(); } });   // a single choice (e.g. WIN Dubai): picked for the customer
   sum();
-  return ()=>{ const miss=slots.find(sl=>!pick[sl.key]);
+  const pickFn=()=>{ const miss=slots.find(sl=>!pick[sl.key]);
     if(miss){ const st=box.querySelector(`[data-slot="${miss.key}"]`); st.scrollIntoView({behavior:'smooth',block:'center'}); toast('נא '+miss.title.replace(/^בחרו/,'לבחור')); return null; }
-    return slots.map(sl=>sl.label+': '+bndLabel(byId(pick[sl.key]))).join(' · '); };
+    pickFn.ids=slots.map(sl=>pick[sl.key]); return slots.map(sl=>sl.label+': '+bndLabel(byId(pick[sl.key]))).join(' · '); };
+  return pickFn;
 }
 function sugarOf(p){ if(p.sugar!=null) return p.sugar; const i=infoOf(p.id); return i&&i.n&&i.n.sugar!=null?i.n.sugar:null; }
 function benefits(p){
@@ -346,7 +357,7 @@ else{
   const packs=packOptions(p); let pack=0;
   const pk=document.getElementById('pack'); if(pk) pk.onclick=e=>{ const b=e.target.closest('[data-pack]'); if(!b) return; pack=+b.dataset.pack; pk.querySelectorAll('.vopt').forEach(x=>x.classList.toggle('on',x===b)); document.getElementById('pack-cur').textContent=packs[pack]; };
   const bndPick=p.bundle?bundleInit(p):null;
-  document.getElementById('buy').onclick=()=>{ if(bndPick){ const v=bndPick(); if(!v) return; Cart.add(p.id,qty,v); Cart.open(); return; } Cart.add(p.id,qty,pack?packs[pack]:'');Cart.open();};
+  document.getElementById('buy').onclick=()=>{ if(bndPick){ const v=bndPick(); if(!v) return; Cart.add(p.id,qty,v,bndPick.ids); Cart.open(); return; } Cart.add(p.id,qty,pack?packs[pack]:'');Cart.open();};
   // מוצר שאזל: הרשמה לעדכון כשיחזור (נשמר במערכת המכירות של פרוטאין סטוק)
   const soa=document.getElementById('soa-f');
   if(soa&&location.hash==='#soa') setTimeout(()=>{document.getElementById('soa').scrollIntoView({block:'center'});document.getElementById('soa-c').focus({preventScroll:true});},60);   // from the shop card's 'עדכנו אותי' button

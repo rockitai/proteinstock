@@ -24,7 +24,7 @@ export async function orderPayload(where, test = false) {
     left join products p on p.id = i.product_id where i.order_id = $1 order by i.id`, [o.id]);
   const pickup = o.delivery === 'pickup';
   const packs = packChoices(o.notes);
-  const notes = String(o.notes || '').replace(/הרכב מארז — [^\n]+\n?/, '').trim();
+  const notes = String(o.notes || '').replace(/הרכב מארז — [^\n]+\n?/, '').replace(/מזהי מארז — [^\n]+\n?/, '').trim();
   const body = {
     event: 'order.paid',
     order_id: o.number,
