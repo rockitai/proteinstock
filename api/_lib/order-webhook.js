@@ -4,16 +4,10 @@
 // every API call that can mark an order paid then calls flushWebhooks(). Same payload as the old Supabase function.
 import crypto from 'node:crypto';
 import { q, one } from './db.js';
+import '../../js/order-packs.js';   // globalThis.PSPacks: which packs were chosen for each deal (same code as the admin)
 
 const money = (n) => Math.round(Number(n || 0) * 100) / 100;
 export const cfg = async (key) => (await one('select value from integrations where key = $1', [key]))?.value ?? {};
-
-/* pack compositions chosen at checkout travel in the order notes: "הרכב מארז — <name> ×<q>: <choice> | ..." */
-function packChoices(notes) {
-  const m = String(notes || '').match(/הרכב מארז — ([^\n]+)/);
-  if (!m) return [];
-  return m[1].split(' | ').map((p) => { const i = p.indexOf(': '); const head = p.slice(0, i), q = head.match(/ ×(\d+)$/); return { name: head.replace(/ ×\d+$/, '').trim(), q: q ? Number(q[1]) : 1, choice: p.slice(i + 2).trim() }; }).filter((x) => x.name && x.choice);
-}
 
 export async function orderPayload(where, test = false) {
   const o = where.id != null
@@ -23,8 +17,8 @@ export async function orderPayload(where, test = false) {
   const items = await q(`select i.product_id, i.title, i.qty, i.unit_price, i.line_total, p.sku from order_items i
     left join products p on p.id = i.product_id where i.order_id = $1 order by i.id`, [o.id]);
   const pickup = o.delivery === 'pickup';
-  const packs = packChoices(o.notes);
-  const notes = String(o.notes || '').replace(/הרכב מארז — [^\n]+\n?/, '').replace(/מזהי מארז — [^\n]+\n?/, '').trim();
+  const packs = globalThis.PSPacks.read(o.notes, items);
+  const notes = packs.notes;
   const body = {
     event: 'order.paid',
     order_id: o.number,
@@ -35,11 +29,8 @@ export async function orderPayload(where, test = false) {
     ...(notes ? { notes: notes.slice(0, 2000) } : {}),
     items: items.map((i) => {
       const sku = String(i.sku ?? i.product_id).replace(/^0+(?=\d)/, '');   // the stock system lists US barcodes without the leading 0
-      // one line can carry several packs of the same deal with different picks (e.g. 2 pairs): send every one, numbered
-      const mine = packs.filter((p) => String(i.title || '').startsWith(p.name));
-      const options = mine.length > 1
-        ? mine.map((p, k) => `${/מארז 2/.test(p.choice) ? 'זוג' : 'מארז'} ${k + 1}${p.q > 1 ? ' ×' + p.q : ''}: ${p.choice}`).join(' || ')
-        : mine[0]?.choice;
+      // the choices of this line only; when it isn't certain which line they belong to, none are sent and the stock system leaves the line for a manual check
+      const options = packs.text(i);
       return { sku, name: i.title, quantity: i.qty, price: money(i.unit_price), ...(options ? { options } : {}) };
     }),
     // extra fields for the store's own records (ignored by the stock system)

@@ -14,34 +14,45 @@ const boAdd = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.g
 const boFmtDay = s => { const [y, m, d] = s.split('-'); return `${+d}.${+m}.${y.slice(2)}`; };
 const boDate = d => d ? new Date(d).toLocaleDateString('he-IL', { timeZone: BO_TZ, day: 'numeric', month: 'numeric', year: '2-digit' }) : '';
 const boWhen = d => d ? new Date(d).toLocaleString('he-IL', { timeZone: BO_TZ, day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-/* pack compositions chosen at checkout travel in the order notes ("הרכב מארז — <name> ×<q>: <choice> | ...",
-   and from 17.12.2026 also "מזהי מארז — <name> ×<q>: id,id"): each pack is shown with its picture under its product line,
-   and only the customer's own words stay in the notes box */
-function boPacks(o) {
-  const line = re => { const m = String(o.notes || '').match(re); return m ? m[1].split(' | ').map(s => s.match(/^(.*) ×(\d+): ([\s\S]*)$/)).filter(Boolean).map(k => ({ name: k[1].trim(), q: Number(k[2]) || 1, val: k[3].trim() })) : []; };
-  const packs = line(/הרכב מארז — ([^\n]+)/), ids = line(/מזהי מארז — ([^\n]+)/);
+/* pack compositions chosen at checkout: read by js/order-packs.js (PSPacks). Each product gets only its own packs; an order from before
+   27.12.2026 with several deals of the same name also needs what each deal offers, read from the live product page. */
+async function boPacks(o) {
   const items = o.order_items || [];
-  /* one order line can hold several packs of the same deal with different picks (2 pairs, each its own choice): keep every one */
-  const hits = (l, i) => l.filter(p => p.name && String(i.title || '').startsWith(p.name));
-  const groups = i => hits(packs, i).map(p => ({ q: p.q, val: p.val }));
-  const of = i => groups(i).map(g => g.val).join(' · ');
-  const idsOf = i => hits(ids, i).flatMap(p => p.val.split(',').map(x => x.trim()).filter(Boolean));
-  const text = i => { const g = groups(i); return g.length > 1 ? g.map((x, k) => `${x.val.includes('מארז 2') ? 'זוג' : 'מארז'} ${k + 1}${x.q > 1 ? ' ×' + x.q : ''}: ${x.val}`).join(' || ') : of(i); };
-  const all = packs.length && packs.every(p => items.some(i => String(i.title || '').startsWith(p.name)));
-  let notes = String(o.notes || '').replace(/\n?מזהי מארז — [^\n]+/, '');
-  if (all) notes = notes.replace(/הרכב מארז — [^\n]+\n?/, '');
-  return { of, groups, idsOf, text, notes: notes.trim() };
+  let pk = PSPacks.read(o.notes, items);
+  if (pk.ambiguous) { await boPackMap(); pk = PSPacks.read(o.notes, items, BO_PACKPOOL); }
+  return pk;
 }
+let boPkN = 0;   // rows of the pack boxes on the page, numbered
+const boPkRow = (x, id) => `<div class="bo-pk" data-k="${boPkN++}"${id ? ` data-id="${esc(id)}"` : ''} data-l="${esc(x)}"><span class="bo-pk-img"></span><span>${esc(x)}</span></div>`;
+const boPkRows = g => PSPacks.parts(g.val).map((x, k) => boPkRow(x, g.ids[k])).join('');
+const boPkWord = i => PSPacks.isPair(i) ? ['זוג', 'זוגות'] : ['מארז', 'מארזים'];
 const boPackBox = (i, pk) => {
-  const gs = pk.groups(i); if (!gs.length) return '';
-  let k = 0;
-  const row = x => `<div class="bo-pk" data-k="${k++}" style="display:flex;align-items:center;gap:10px;margin-top:6px"><span class="bo-pk-img" style="flex:0 0 64px;width:64px;height:64px;border-radius:8px;background:#fff;display:inline-flex;align-items:center;justify-content:center;overflow:hidden"></span><span>${esc(x)}</span></div>`;
-  const many = gs.length > 1;
-  return `<div class="bo-pack" data-item="${esc(i.product_id)}" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff7d6;border:1px solid #f2d36b;font-size:14px;line-height:1.5"><b>${many ? `הרכב המארזים (${gs.length} הרכבים שונים):` : 'הרכב המארז:'}</b>
-    ${gs.map((g, n) => `${many ? `<div style="margin-top:${n ? 10 : 6}px;font-weight:700;border-top:${n ? '1px dashed #e6c34a' : '0'};padding-top:${n ? 8 : 0}px">${g.val.includes('מארז 2') ? 'זוג' : 'מארז'} ${n + 1}${g.q > 1 ? ' × ' + g.q : ''}</div>` : ''}${g.val.split(' · ').map(row).join('')}`).join('')}</div>`;
+  const gs = pk.groups(i), n = PSPacks.perUnit(i);
+  const warn = pk.mismatch(i) ? `<div class="bo-pk-warn">⚠️ ${gs.length ? 'הבחירות שנשמרו לא תואמות לכמות שהוזמנה' : 'לא ידוע בוודאות מה הלקוח בחר במוצר הזה'}. בדקו לפני האריזה.</div>` : '';
+  if (!gs.length) return warn && `<div class="bo-pack">${warn}</div>`;
+  const word = boPkWord(i)[0], many = gs.length > 1 || gs[0].q > 1, packs = n * Number(i.qty);
+  return `<div class="bo-pack"><b>${n ? `מה להכין למוצר הזה: ${packs} ${PSPacks.isPair(i) ? 'מארזים' : 'מוצרים'}` : 'הרכב המארז:'}</b>${warn}
+    ${gs.map((g, k) => `${many ? `<div class="bo-pk-h">${gs.length > 1 ? `${word} ${k + 1}` : word}${g.q > 1 ? ` <em>להכין ${g.q} כאלה</em>` : ''}</div>` : ''}${boPkRows(g)}`).join('')}</div>`;
 };
+/* choices that can't be tied to one product for certain: shown once, never under a guessed product */
+const boPackLoose = pk => pk.unassigned.length ? `<div class="bo-pack bo-pack-loose"><b>⚠️ בחירות שלא ברור לאיזה מוצר הן שייכות</b> (כל אחת מופיעה כאן פעם אחת):
+    ${pk.unassigned.map((g, k) => `<div class="bo-pk-h">בחירה ${k + 1}${g.q > 1 ? ` <em>להכין ${g.q} כאלה</em>` : ''}</div>${boPkRows(g)}`).join('')}</div>` : '';
+/* the line at the top of the items: how many packs go in the box */
+function boPrepare(items) {
+  const t = PSPacks.toPrepare(items), w = (n, one, many) => n === 1 ? one : `${n} ${many}`;
+  const onlyPairs = items.every(i => PSPacks.isPair(i));
+  const main = onlyPairs ? w(t.total, 'מארז אחד', 'מארזים') : w(t.total, 'פריט אחד', 'פריטים');
+  const sub = t.deal && !onlyPairs ? `${t.deal} מתוך מארזים וזוגות${t.regular ? ` + ${w(t.regular, 'מוצר רגיל אחד', 'מוצרים רגילים')}` : ''}` : '';
+  return `<div class="bo-prep"><span>סה"כ להכין:</span> <b>${main}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+}
+/* "2 זוגות × ₪240 = ₪480": the unit price and the line total can't be read as two prices to add up */
+function boLinePrice(i) {
+  const q = Number(i.qty), n = PSPacks.perUnit(i), [one, many] = n ? boPkWord(i) : ['יחידה', 'יחידות'];
+  return q === 1 ? `<b>${boMoney(i.line_total)}</b><small>${one} ${one === 'יחידה' ? 'אחת' : 'אחד'}</small>` : `<span class="bo-calc">${q} ${many} × ${boMoney(i.unit_price)} = <b>${boMoney(i.line_total)}</b></span>`;
+}
 /* label → product id of every bundle choice, read from the live product page (same code that wrote the label) */
 let BO_PACKMAP = null;
+const BO_PACKPOOL = {}; /* deal id → { ids, labels } it offers */
 const BO_PACKIMG = {}; /* product id → picture, read from the same live product page (covers products the admin catalog query misses, like WIN) */
 function boPackMap() {
   if (BO_PACKMAP) return BO_PACKMAP;
@@ -58,7 +69,7 @@ function boPackMap() {
         const w = f.contentWindow;
         if (w && w.__liveReady && typeof w.bndLabel === 'function' && typeof w.bundleSlots === 'function' && w.DEAL_BUNDLES) {
           const m = {};
-          w.DEAL_BUNDLES.forEach(b => w.bundleSlots(b.id).forEach(sl => { const kind = /^מארז \d/.test(sl.label) ? 'מארז' : sl.label; sl.items.forEach(x => { if (x.image || x.img) BO_PACKIMG[x.id] = x.image || x.img; const k = kind + ':' + w.bndLabel(x); m[k] = m[k] && m[k] !== x.id ? null : x.id; }); }));
+          w.DEAL_BUNDLES.forEach(b => w.bundleSlots(b.id).forEach(sl => { const kind = /^מארז \d/.test(sl.label) ? 'מארז' : sl.label, pool = BO_PACKPOOL[b.id] = BO_PACKPOOL[b.id] || { ids: new Set(), labels: new Set() }; sl.items.forEach(x => { pool.ids.add(x.id); pool.labels.add(kind + ':' + w.bndLabel(x)); if (x.image || x.img) BO_PACKIMG[x.id] = x.image || x.img; const k = kind + ':' + w.bndLabel(x); m[k] = m[k] && m[k] !== x.id ? null : x.id; }); }));
           return done(m);
         }
       } catch (e) { /* keep waiting */ }
@@ -69,19 +80,10 @@ function boPackMap() {
   return BO_PACKMAP;
 }
 /* fill the pictures of the chosen packs (ids from the order, or by the label for older orders) */
-async function boPackPics(o, pk) {
-  const boxes = [...document.querySelectorAll('.bo-pack[data-item]')]; if (!boxes.length) return;
-  const want = [];
-  for (const box of boxes) {
-    const i = (o.order_items || []).find(x => String(x.product_id) === box.dataset.item); if (!i) continue;
-    let ids = pk.idsOf(i);
-    const rows = [...box.querySelectorAll('.bo-pk')];
-    if (ids.length !== rows.length) {
-      const map = await boPackMap();
-      ids = pk.of(i).split(' · ').map(x => { const j = x.indexOf(': '); const slot = x.slice(0, j), label = x.slice(j + 2); return map[(/^מארז \d/.test(slot) ? 'מארז' : slot) + ':' + label] || ''; });
-    }
-    rows.forEach((r, k) => { if (ids[k]) { r.dataset.id = ids[k]; want.push(ids[k]); } });
-  }
+async function boPackPics() {
+  const rows = [...document.querySelectorAll('.bo-pk')]; if (!rows.length) return;
+  if (rows.some(r => !r.dataset.id)) { const map = await boPackMap(); rows.forEach(r => { if (!r.dataset.id) { const id = map[PSPacks.labelKey(r.dataset.l)]; if (id) r.dataset.id = id; } }); }
+  const want = rows.map(r => r.dataset.id).filter(Boolean);
   if (!want.length) return;
   const info = {};
   try { const { data } = await sb.from('products').select('id,title,image').in('id', [...new Set(want)]); (data || []).forEach(p => { info[p.id] = p; }); } catch (e) { /* catalog fallback below */ }
@@ -526,16 +528,17 @@ async function boOrder(id, back) {
   if (!o) { pane().innerHTML = boError('ההזמנה לא נמצאה.'); return; }
   document.getElementById('pb-t').textContent = 'הזמנה ' + o.number;
   const c = data.customer, ev = data.events;
-  const pk = boPacks(o);
+  const pk = await boPacks(o);
   const paidLine = o.status === 'paid' ? `שולמה ${boWhen(o.paid_at)}${o.payment_provider ? ' דרך ' + esc(o.payment_provider === 'payplus' ? 'PayPlus' : o.payment_provider) : ' (סומנה ידנית)'}`
     : o.status === 'pending' ? (o.payment_provider ? 'נוצר דף תשלום, התשלום עוד לא אושר' : 'ממתינה לתשלום (ללא סליקה באתר — תיאום מול הלקוח)') : STATUS[o.status] || o.status;
   pane().innerHTML = `<div class="bo-oh"><span class="bo-num" dir="ltr">${esc(o.number)}</span>${boSrc(o)}${boBadge(o.status)}${boRef(o)}${boFul(o.fulfillment)}${o.coupon_code ? `<span class="bo-code" dir="ltr">${esc(o.coupon_code)}</span>` : ''}<span class="mute">${boWhen(o.created_at)}</span><span id="bo-news-b"></span></div>
   <div class="sp-grid">
     <div>
-      <section class="sp-card"><div class="bo-ch"><h2>פריטים</h2><span class="mute">${o.order_items.reduce((s, i) => s + i.qty, 0)} יחידות</span></div>
-        <div class="sp-tw"><table class="sp-table bo-t bo-items"><thead><tr><th>מוצר</th><th class="num">מחיר</th><th class="num">כמות</th><th class="num">סה"כ</th></tr></thead><tbody>
-        ${o.order_items.map(i => `<tr><td><div class="bo-line">${boImg(i.image)}<div><a class="bo-name" href="/product?id=${encodeURIComponent(i.product_id)}" target="_blank" rel="noopener">${esc(i.title)}</a><div class="mute" dir="ltr" style="text-align:end">${esc(i.product_id)}</div>${boPackBox(i, pk)}</div></div></td><td class="num">${boMoney(i.unit_price)}</td><td class="num">${i.qty}</td><td class="num">${boMoney(i.line_total)}</td></tr>`).join('')}
-        </tbody></table></div>
+      <section class="sp-card"><div class="bo-ch"><h2>פריטים</h2></div>
+        ${o.order_items.length ? boPrepare(o.order_items) : ''}
+        <div class="sp-tw"><table class="sp-table bo-t bo-items"><thead><tr><th>מוצר</th><th class="num">כמות</th><th class="num">מחיר</th></tr></thead><tbody>
+        ${o.order_items.map(i => `<tr><td><div class="bo-line">${boImg(i.image)}<div><a class="bo-name" href="/product?id=${encodeURIComponent(i.product_id)}" target="_blank" rel="noopener">${esc(i.title)}</a><div class="mute" dir="ltr" style="text-align:end">${esc(i.product_id)}</div>${boPackBox(i, pk)}</div></div></td><td class="num"><b class="bo-q">${i.qty}</b></td><td class="num bo-lp">${boLinePrice(i)}</td></tr>`).join('')}
+        </tbody></table></div>${boPackLoose(pk)}
         <div class="bo-sum"><div><span>סכום ביניים</span><b>${boMoney(o.subtotal)}</b></div>
           ${Number(o.discount) || o.coupon_code ? `<div><span>הנחת קופון <button class="bo-code" dir="ltr" data-coupon="${esc(o.coupon_code || '')}">${esc(o.coupon_code || '')}</button></span><b class="neg">−${boMoney(o.discount)}</b></div>` : ''}
           <div><span>${o.delivery === 'pickup' ? 'איסוף עצמי' : 'משלוח'}</span><b>${Number(o.shipping) ? boMoney(o.shipping) : 'חינם'}</b></div>
@@ -573,7 +576,7 @@ async function boOrder(id, back) {
     </div>
   </div>`;
   boNewsMark(o);
-  boPackPics(o, pk);
+  boPackPics();
   const P = pane();
   document.getElementById('bo-print').onclick = () => window.print();
   P.querySelector('#bo-cust').onclick = () => boCustomer(boPhone(o.phone), o.customer_name, { view: 'order', id: o.id });
@@ -927,8 +930,8 @@ async function boExportOrders(params) {
   if (data.count > data.rows.length) toast(`יוצאו ${data.rows.length} מתוך ${data.count} הזמנות. צמצמו את הטווח כדי לייצא את כולן.`);
   boCsv(`orders-${params.from || ''}_${params.to || ''}.csv`,
     ['מספר הזמנה', 'מקור', 'תאריך', 'סטטוס', 'סטטוס משלוח', 'מספר מעקב', 'לקוח', 'טלפון', 'אימייל', 'משלוח', 'כתובת', 'פריטים', 'סכום ביניים', 'קופון', 'הנחה', 'דמי משלוח', 'סה"כ', 'ספק סליקה', 'מזהה עסקה', 'תאריך תשלום', 'הערות'],
-    data.rows.map(o => { const pk = boPacks(o); return [o.number, o.source === 'zappy' ? 'Zappy' : 'האתר', boWhen(o.created_at), STATUS[o.status] || o.status, FUL[o.fulfillment] || '', o.tracking_number || '', o.customer_name, o.phone, o.email || '', o.delivery === 'pickup' ? 'איסוף עצמי' : 'משלוח', o.delivery === 'pickup' ? '' : o.address || '',
-      (o.order_items || []).map(i => `${i.title} ×${i.qty}${pk.of(i) ? ' (' + pk.text(i) + ')' : ''}`).join(' | '), o.subtotal, o.coupon_code || '', o.discount, o.shipping, o.total, o.payment_provider || '', o.payment_ref || '', o.paid_at ? boWhen(o.paid_at) : '', pk.notes]; }));
+    (await Promise.all(data.rows.map(async o => { const pk = await boPacks(o); return [o.number, o.source === 'zappy' ? 'Zappy' : 'האתר', boWhen(o.created_at), STATUS[o.status] || o.status, FUL[o.fulfillment] || '', o.tracking_number || '', o.customer_name, o.phone, o.email || '', o.delivery === 'pickup' ? 'איסוף עצמי' : 'משלוח', o.delivery === 'pickup' ? '' : o.address || '',
+      (o.order_items || []).map(i => `${i.title} ×${i.qty}${pk.text(i) ? ' (' + pk.text(i) + ')' : ''}`).join(' | ') + (pk.unassigned.length ? ' | לא משויך: ' + pk.unassigned.map(g => g.val + ' ×' + g.q).join(' || ') : ''), o.subtotal, o.coupon_code || '', o.discount, o.shipping, o.total, o.payment_provider || '', o.payment_ref || '', o.paid_at ? boWhen(o.paid_at) : '', pk.notes]; }))));
 }
 async function boExportCustomers() {
   toast('מכין קובץ…');

@@ -123,7 +123,7 @@ async function orders(b) {
   ]);
   if (b.items) {   // used by the CSV export
     const ids = rows.map((r) => r.id);
-    const items = ids.length ? await q('select order_id, title, qty, unit_price, line_total from order_items where order_id = any($1) order by id', [ids]) : [];
+    const items = ids.length ? await q('select order_id, product_id, title, qty, unit_price, line_total from order_items where order_id = any($1) order by id', [ids]) : [];
     rows.forEach((r) => { r.order_items = items.filter((i) => i.order_id === r.id); });
   }
   return { rows, count: tot.n, sums: tot, page, size };
