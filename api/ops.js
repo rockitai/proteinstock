@@ -11,7 +11,9 @@
 //   /api/reviews         product reviews with stars: list / summary (public), submit (customer who bought it), moderate (admin)
 // Until DATABASE_URL is set, /api/rpc and /api/v1 pass the request on to the old Supabase project, so the shop keeps working during the move.
 import { q, one, db, isLive } from './_lib/db.js';
-import { json, readJson } from './_lib/http.js';
+import { json, readJson, clientIp } from './_lib/http.js';
+import { couponTry, couponOk } from './_lib/coupon-guard.js';
+import { normCode } from './_lib/coupons.js';
 import { adminEmail, customerEmail, setSession, sha256 } from './_lib/auth.js';
 import { cfg, orderPayload, deliver } from './_lib/order-webhook.js';
 import { syncCartRecovery } from './_lib/cart-recovery.js';
@@ -71,6 +73,8 @@ async function rpc(req, res) {
   if (fn.who === 'admin') { email = await adminEmail(req); if (!email) return json(res, { message: 'unauthorized', code: '42501' }, 401); }
   if (fn.who === 'customer') email = customerEmail(req) || '';
   if (name === 'admin_abandoned') await syncCartRecovery().catch((e) => console.error('cart recovery', e));   // fresh before the admin looks
+  const guard = name === 'coupon_check' ? [sha256(clientIp(req)), normCode(String(body.p_code ?? ''))] : null;   // same limit on wrong codes as the checkout
+  if (guard && !(await couponTry(...guard))) return json(res, { error: 'coupon_try_later' }, 429);
   const names = Object.keys(fn.args).filter((a) => body[a] !== undefined);
   const vals = names.map((a) => (fn.args[a] === 'jsonb' ? JSON.stringify(body[a]) : body[a]));
   const call = `select public.${name}(${names.map((a, i) => `${a} => $${i + 1}::${fn.args[a]}`).join(', ')}) as r`;
@@ -80,6 +84,7 @@ async function rpc(req, res) {
     await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(email ? { email, role: 'authenticated' } : { role: 'anon' })]);
     const out = await c.query(call, vals);
     await c.query('commit');
+    if (guard && out.rows[0]?.r && !out.rows[0].r.error) await couponOk(...guard);
     if (name === 'ps_save_lead' && out.rows[0]?.r?.ok) await notifyLead(body.p).catch((e) => console.error('push', e));   // "new lead" on the admins' phones
     return json(res, out.rows[0]?.r ?? null);
   } catch (e) {

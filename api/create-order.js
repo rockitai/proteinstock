@@ -7,6 +7,7 @@ import { json, readJson, handler, clientIp, origin } from './_lib/http.js';
 import { sha256 } from './_lib/auth.js';
 import { getProvider, webhookUrl, paymentKeysPresent } from './_lib/payplus.js';
 import { priceCoupon, normCode } from './_lib/coupons.js';
+import { couponTry, couponOk } from './_lib/coupon-guard.js';
 import { subscribeCheckout } from './_lib/activetrail.js';
 import { capiFromCheckout, ensureCapiCol } from './_lib/meta-capi.js';
 
@@ -39,10 +40,10 @@ const newNumber = () => 'PS' + Array.from(crypto.randomBytes(6), (x) => ALPHABET
 // A limited coupon counts unpaid orders from the last 2 hours as "taken". When the only ones holding it belong to
 // this same customer (same phone or email: they started paying, came back and are trying again), they don't block
 // that customer. Returns the coupon (same shape as coupon_check) or null when it is really used up.
-async function ownHold(code, phone, email) {
+async function ownHold(code, phone, email, sql = q) {
   const ph = String(phone || '').replace(/\D/g, '').slice(-9), em = String(email || '').trim().toLowerCase();
   if (ph.length < 9 && !em) return null;
-  const r = await one(
+  const [r] = await sql(
     `select c.code, c.type, c.value, c.applies_to, to_jsonb(c.category_ids) category_ids, to_jsonb(c.product_ids) product_ids,
             c.min_order_amount, c.max_uses, c.uses_count,
             (select count(*)::int from orders o where o.coupon_code = c.code and o.status = 'pending'
@@ -121,9 +122,11 @@ export default handler(['POST'], async (req, res) => {
   const code = normCode(body.coupon);
   let discountC = 0, perLine = new Map(), couponCode = null;
   if (code) {
+    if (!(await couponTry(ipHash, code))) return json(res, { error: 'coupon_try_later' }, 429);
     let c = (await one('select coupon_check($1) r', [code])).r;
     if (c.error === 'coupon_used_up') c = (await ownHold(code, phone, email)) || c;
     if (c.error) return json(res, { error: c.error }, 400);
+    await couponOk(ipHash, code);
     // deal bundles (category deal-bundles, owner's rule 16.12.2026) never take a coupon: price the coupon on the other lines only
     const couponLines = lines.filter((l) => l.category !== 'deal-bundles');
     if (!couponLines.length) return json(res, { error: 'coupon_not_on_bundles' }, 400);
@@ -155,6 +158,15 @@ export default handler(['POST'], async (req, res) => {
   let order;
   try {
     order = await tx(async (sql) => {
+      // a coupon with a limited number of uses: orders with the same code wait here for each other, and the code is checked again,
+      // so two orders sent at the same moment can't both take its last use
+      if (couponCode && (await sql('select max_uses from coupons where code = $1', [couponCode]))[0]?.max_uses != null) {
+        await sql(`select pg_advisory_xact_lock(hashtextextended('coupon|' || $1, 0))`, [couponCode]);
+        const [{ r: again }] = await sql('select coupon_check($1) r', [couponCode]);
+        if (again.error && !(again.error === 'coupon_used_up' && await ownHold(couponCode, phone, email, sql))) {
+          const e = new Error(again.error); e.coupon = again.error; throw e;
+        }
+      }
       const [{ r }] = await sql('select reserve_stock($1::jsonb) r', [JSON.stringify(ids.map((id) => ({ id, qty: qtyById.get(id) })))]);
       if (r?.failed?.length) { const e = new Error('unavailable'); e.unavailable = r.failed; throw e; }
       let o = null;
@@ -184,6 +196,7 @@ export default handler(['POST'], async (req, res) => {
       return o;
     });
   } catch (e) {
+    if (e.coupon) return json(res, { error: e.coupon }, 400);
     if (e.unavailable) return json(res, { error: 'unavailable', ids: e.unavailable }, 409);
     throw e;
   }
