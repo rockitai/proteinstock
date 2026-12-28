@@ -1222,3 +1222,9 @@ main{overflow-x:clip}@media (max-width:600px){.pstar{inset-inline-end:-4px}}
 .pcard.is-bnd .ptags-b{padding-inline-end:46px;min-height:32px;align-items:center}
 .pcard.is-bnd .pstar{width:76px;height:76px;top:-38px;inset-inline-end:-24px}.pcard.is-bnd .pstar b{font-size:.68rem}
 @media (max-width:600px){.pcard.is-bnd .pstar{width:52px;height:52px;top:-32px;inset-inline-end:-12px}.pcard.is-bnd .pstar b{font-size:.47rem}}
+/* price per 100 g / 100 ml, next to every price (consumer protection) */
+.uprice{display:block;font-size:var(--t-sm);line-height:1.4;font-weight:500;color:#33475a}
+.uprice>span{display:inline-block}
+.pfoot+.uprice{margin-top:2px}
+#uprice .uprice{margin-top:8px;font-weight:700}
+.sdd-t .uprice{display:block;color:#33475a}

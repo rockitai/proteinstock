@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/favicon-192.png" type="image/png" sizes="192x192">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261226a">
+<link rel="stylesheet" href="css/style.css?v=20261228a">
 <link rel="stylesheet" href="css/pop.css?v=37">
 <link rel="stylesheet" href="css/bundles.css?v=9">
 </head>
@@ -20,7 +20,7 @@
 <script src="js/catalog.js"></script>
 <script src="js/info.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261226a"></script>
+<script src="js/app.js?v=20261228a"></script>
 <script src="js/reviews-pop.js?v=4"></script>
 <script>
 /* Product specs, parsed from the title ("| 57 גרם | 20 גרם חלבון | 12 יחידות במארז | Brand"). */
@@ -30,7 +30,7 @@ function parseSpecs(p){
   const w=t.match(/(\d+(?:\.\d+)?)\s*(גרם|מ"ל|ק"ג|ליטר)(?!\s*(?:חלבון|סוכר))/);
   const flavor=(t.match(/בטעם\s+([^|–]+)/)||[])[1];
   const fl=flavor?flavor.split(/\s+-\s+|\s+(?=[A-Z]{2,}\s+[A-Z]{2,})/)[0].trim():'';
-  return {unit, weight:w?w[1]+' '+w[2]:'', flavor:fl};
+  return {unit, weight:w?w[1]+' '+w[2]:(UNIT_SIZE[p.id]||''), flavor:fl};
 }
 function familyKey(p){ const m=p.title.split('|')[0].match(/^(.*?)\s*בטעם\s/); return m?(p.brand+'|'+m[1].replace(/\s+/g,' ').trim().toLowerCase()):''; }
 function variantsHtml(p){
@@ -124,6 +124,7 @@ function pairInit(p){
     el.innerHTML=picks.length<2?`בחרו ${picks.length?'עוד מארז אחד':'2 מארזים'} כדי להוסיף את הזוג לעגלה`
       :worth>p.price?`שווי המארזים שבחרתם בנפרד: <s>${money(worth)}</s> · בזוג: <b>${money(p.price)}</b> · <em>חוסכים ${money(worth-p.price)}</em>`:`הזוג שלכם מוכן: <b>${money(p.price)}</b>`;
     const b=document.getElementById('buy'); if(b) b.classList.toggle('bnd-wait',picks.length<2);
+    const up=document.getElementById('uprice'); if(up) up.innerHTML=unitPriceHtml(p,{page:true,picks});   // the exact price per 100 g / ml of the two chosen packs
   };
   box.onclick=e=>{
     const rm=e.target.closest('[data-rm]'); if(rm){ picks.splice(Number(rm.dataset.rm),1); draw(); return; }
@@ -338,11 +339,11 @@ else{
   <div><span class="pbrand">${esc(brandOf(p))}</span><h1>${esc(p.name)}</h1><div id="rv-sum"></div>${p.prem?`<div class="supp-prem">${p.prem.map((x,i)=>`<span${i?'':' class="pr"'}>${i?'':'⭐ '}${esc(x)}</span>`).join('')}</div>`:''}
   <div class="ptags" style="position:static;flex-direction:row;flex-wrap:wrap;margin-bottom:12px">${p.sale?`<span class="tag sale">${p.pct}%- הנחה</span>`:''}${(p.prem?[]:p.tags.filter(t=>!KTAG.test(t))).map(t=>`<span class="tag green">${esc(t)}</span>`).join('')}</div>
   ${(k=>k?`<div class="ppack-big">📦 מארז של ${k.n} ${k.many}${parseSpecs(p).weight?` × ${esc(parseSpecs(p).weight)}`:''}</div>`:'')(packInfo(p))}
-  <div class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</div><p class="vat">${(k=>k?`המחיר למארז של ${k.n} ${k.many} (${money(k.each)} ל${k.one}) · `:'')(packInfo(p))}המחיר כולל מע"מ</p>
+  <div class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</div><div id="uprice" aria-live="polite">${unitPriceHtml(p,{page:true})}</div><p class="vat">${(k=>k?`המחיר למארז של ${k.n} ${k.many} (${money(k.each)} ל${k.one}) · `:'')(packInfo(p))}המחיר כולל מע"מ</p>
   ${p.supp?`<div class="supp-big" style="--fc:${flavourInfo(flavourOf(p))[3]};--fc2:${flavourInfo(flavourOf(p))[4]}"><b>${esc(p.supp.big)}</b><span><em>${esc(p.supp.bigU)}</em>${esc(p.supp.bigSub)}</span></div>`:''}
   ${p.out?`<div class="stock-out" id="soa">המוצר אזל מהמלאי כרגע. רוצים שנעדכן אתכם כשיחזור?
     <form id="soa-f" class="soa-f" novalidate><input id="soa-c" type="text" inputmode="email" autocomplete="email" maxlength="80" dir="ltr" placeholder="טלפון נייד או אימייל" aria-label="טלפון נייד או אימייל">
-    <input id="soa-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+    <input id="soa-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none">
     <label class="soa-ok"><input type="checkbox" id="soa-ok"> אני מאשר/ת לקבל הודעה אחת כשהמוצר חוזר למלאי</label>
     <button class="btn btn-primary" id="soa-b" type="submit">עדכנו אותי</button></form><div id="soa-m" role="status" aria-live="polite"></div></div>`:''}
   ${variantsHtml(p)}${packHtml(p)}${p.bundle?bundleHtml(p):''}

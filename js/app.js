@@ -304,6 +304,48 @@ function packInfo(p){
   const w=PACK_WORD[p.cat]||['יחידות','יחידה'];
   return {n, many:w[0], one:w[1], each:p.price/n};
 }
+/* price per unit of measure (per 100 g / 100 ml, and per kg / litre), next to every price. Computed from the title's quantity and
+   pack size at display time, never stored, so a price change moves it too. One function for the cards and the product page. */
+const UPRICE_HOLD=new Set(['0zpa50','s5r79f','bndwar','bndsmm','bndapp','bndpwd','bndpwc','wbmagn','wbprob','wbmult','wbiron']);   // mixed packs and capsules: no line until the lawyer answers
+/* weight of one unit, for titles that do not state it (from the owner, 28.12.2026) */
+const UNIT_SIZE={'0k7r7a':'57 גרם', vdx2p0:'64 גרם', yakth3:'64 גרם', dwu0pp:'64 גרם', '2n052s':'64 גרם'};
+function sizeOf(p){   // {kind:'g'|'ml', one, units, total}, or null when the quantity is missing, zero or unreadable
+  const src=String(p&&p.title||''), t=(p&&UNIT_SIZE[p.id]?src+' | '+UNIT_SIZE[p.id]:src).replace(/[\u200e\u200f\u202a-\u202e]/g,'').replace(/[״”“]|''|׳׳/g,'"').replace(/[׳’‘]/g,"'");
+  const m=t.match(/(?<![\d.,])(?<!לכל )(?<!ל-)(\d+(?:[.,]\d+)*)\s*(ק"ג|קילוגרם|קילו|קג|גרם|גר'|גר(?![א-ת])|ג'|מ"ל|מיליליטר|מל(?![א-ת])|ליטר|kg(?![a-z])|ml(?![a-z]))(?!\s*(?:חלבון|סוכר|קריאטין|שומן|סיבים|פחמימ|למנה|במנה))/i);
+  if(!m) return null;
+  const num=/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(m[1])?m[1].replace(/,/g,''):m[1].replace(',','.'), u=m[2].toLowerCase();
+  const one=Number(num)*(/^(ק|kg|ליטר)/.test(u)?1000:1);
+  if(!(one>0)) return null;
+  const servings=/\d+\s*יחידות\s*\/\s*\d+\s*מנות/.test(t);   // creatine gummies: "400 גרם | 80 יחידות / 20 מנות" - the weight is the whole jar's
+  const k=servings?null:t.match(/(\d+)\s*(?:יחידות|יח'|חטיפים|חטיפי|פחיות|בקבוקים|שקיות)/)||t.match(/מארז\s*(?:של\s*)?(\d+)/), units=k?+k[1]:1;
+  if(!(units>0)) return null;
+  return {kind:/^(מ|ml|ליטר)/.test(u)?'ml':'g', one, units, total:one*units};
+}
+/* picks: ids chosen in a pair deal. Returns {list:[{price,to,per}], old, total} or null (no line). */
+function unitPrice(p,picks){
+  if(!p||!(p.price>0)||UPRICE_HOLD.has(p.id)||(p.bundle&&!p.pair)) return null;
+  let lo,hi,one,kind;
+  if(p.pair){
+    let s;
+    if(picks&&picks.length===2){ s=picks.map(id=>sizeOf(byId(id))); if(s.some(x=>!x)||s[0].kind!==s[1].kind) return null; lo=hi=s[0].total+s[1].total; }
+    else { const items=(bundleSlots(p.id)[0]||{items:[]}).items, on=items.filter(x=>!x.out); s=(on.length?on:items).map(sizeOf).filter(Boolean);
+      if(!s.length||s.some(x=>x.kind!==s[0].kind)) return null; const t=s.map(x=>x.total); lo=2*Math.min(...t); hi=2*Math.max(...t); }
+    kind=s[0].kind; one=Math.min(...s.map(x=>x.one));
+  } else { const s=sizeOf(p); if(!s) return null; lo=hi=s.total; one=s.one; kind=s.kind; }
+  const small=kind==='g'?'ל-100 גרם':'ל-100 מ"ל', big=kind==='g'?'לק"ג':'לליטר', r=n=>Math.round(n*100+1e-7)/100;
+  const at=(base,per)=>{ const a=r(p.price/hi*base), b=r(p.price/lo*base); return {price:a, to:b>a?b:null, per}; };
+  const list=[]; if(one<1000) list.push(at(100,small)); if(lo>=1000) list.push(at(1000,big));
+  return {list, old:p.sale&&p.old>p.price&&lo===hi?r(p.old/lo*(one<1000?100:1000)):null, kind, total:lo===hi?lo:null};
+}
+const upMoney=n=>SITE.currency+n.toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
+function unitPriceText(p,o){   // o.page: also the total quantity; o.picks: the pair's chosen packs
+  const u=unitPrice(p,o&&o.picks); if(!u) return '';
+  const parts=u.list.map(x=>upMoney(x.price)+(x.to?'–'+upMoney(x.to):'')+' '+x.per);
+  if(u.old) parts.push('במחיר הרגיל: '+upMoney(u.old));
+  if(o&&o.page&&u.total) parts.push((u.total>=1000?(u.total/1000).toLocaleString('he-IL',{maximumFractionDigits:3})+(u.kind==='g'?' ק"ג':' ליטר'):u.total.toLocaleString('he-IL')+(u.kind==='g'?' גרם':' מ"ל'))+(p.pair?' בזוג':sizeOf(p).units>1?' במארז':' באריזה'));
+  return parts.join(' · ');
+}
+const unitPriceHtml=(p,o)=>{ const t=unitPriceText(p,o); return t?`<span class="uprice">${t.split(' · ').map(x=>`<span>${esc(x)}</span>`).join(' · ')}</span>`:''; };
 function card(p){
   const tags=[]; if(p.sale) tags.push(`<span class="tag sale">${p.pct}%- הנחה</span>`);
   { let tg=p.tags.filter(t=>!KTAG.test(t)).slice(0,2);
@@ -318,7 +360,7 @@ function card(p){
   <button class="like${liked?' on':''}" type="button" data-like="${p.id}" aria-pressed="${liked}" aria-label="אהבתי: ${esc(p.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg><span class="lc">${n?n:''}</span></button>
   <div class="pbody">${p.bundle?`<div class="ptags ptags-b">${tags.join('')}</div>`:''}<span class="pbrand">${esc(brandOf(p))}</span><a class="pname" href="${purl(p.id)}">${esc(p.name)}</a>${rateHtml(p.id)}${prot}${(k=>k?`<span class="ppack">מארז ${k.n} ${k.many}</span>`:'')(packInfo(p))}${p.pair?`<span class="ppack punit">רק <b>${money(p.price/(2*(p.units||12)))}</b> ל${uW(p)[0]}${uW(p)[1]==="פחיות"?` · סה"כ ${2*(p.units||12)} ${uW(p)[1]}`:''}</span>`:''}
   <div class="pfoot"><span class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</span>
-  ${p.out?`<a class="notify" href="${purl(p.id)}#soa">עדכנו אותי</a>`:`<button class="add" data-add="${p.id}" aria-label="הוסף לעגלה: ${esc(p.name)}">${ICON.plus}</button>`}</div></div></article>`;
+  ${p.out?`<a class="notify" href="${purl(p.id)}#soa">עדכנו אותי</a>`:`<button class="add" data-add="${p.id}" aria-label="הוסף לעגלה: ${esc(p.name)}">${ICON.plus}</button>`}</div>${unitPriceHtml(p)}</div></article>`;
 }
 /* review stars on the cards: average and count of visible reviews from /api/reviews (summary), shown only once a product has one */
 const RATES={};
@@ -851,7 +893,7 @@ function initSearchDD(){
     hits=PRODUCTS.filter(p=>{ const t=((p.title||p.name||'')+' '+(p.brand||'')+' '+catName(p.cat)+' '+(p.tags||[]).join(' ')).toLowerCase(); return words.every(w=>t.includes(w)); });
     act=-1;
     box.innerHTML = hits.length
-      ? hits.slice(0,6).map(p=>`<a class="sdd-i" role="option" href="${purl(p.id)}"><img src="${thumb(p.img)}" alt="" width="40" height="40"><span class="sdd-t"><span class="n">${esc(p.title||p.name)}</span><small>${esc(p.brand||'')}</small></span><b>${money(p.price)}</b></a>`).join('') + (hits.length>6?`<a class="sdd-all" href="products?q=${encodeURIComponent(inp.value.trim())}">הצגת כל ${hits.length} התוצאות</a>`:'')
+      ? hits.slice(0,6).map(p=>`<a class="sdd-i" role="option" href="${purl(p.id)}"><img src="${thumb(p.img)}" alt="" width="40" height="40"><span class="sdd-t"><span class="n">${esc(p.title||p.name)}</span><small>${esc(p.brand||'')}</small>${unitPriceHtml(p)}</span><b>${money(p.price)}</b></a>`).join('') + (hits.length>6?`<a class="sdd-all" href="products?q=${encodeURIComponent(inp.value.trim())}">הצגת כל ${hits.length} התוצאות</a>`:'')
       : '<div class="sdd-none">לא נמצאו מוצרים. נסו מילה אחרת.</div>';
     box.hidden=false;
   };
