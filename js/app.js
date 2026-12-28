@@ -389,7 +389,7 @@ function layout(active){
   const navCats=SHOP_CATS.map(c=>c.id===window.BUNDLE_CAT?`<a href="category/${c.id}" class="nav-deal"><span aria-hidden="true">★</span> ${c.name} <span aria-hidden="true">★</span></a>`:`<a href="category/${c.id}">${c.name}</a>`).join('');   // owner 21.12.2026: the deals tab stands out (pink, a star on each side)
   document.body.insertAdjacentHTML('afterbegin',`
   <a class="skip" href="${esc(location.pathname)}#main">דלג לתוכן</a>
-  ${(t=>active==='home'?`<div class="topbar tb-home"><span id="topbar">${t}</span><a class="tb-cxl" href="transaction-cancellation">ביטול עסקה</a></div>`:`<div class="topbar" id="topbar">${t}</div>`)(`🚀 <b>מחירי השקה</b> — משלוחים לכל הארץ · משלוח חינם בקנייה מעל ${money(SITE.freeShip)}`)}
+  ${(t=>active==='home'?`<div class="topbar tb-home"><span id="topbar">${t}</span><a class="tb-cxl" href="transaction-cancellation">ביטול עסקה</a></div>`:`<div class="topbar" id="topbar">${t}</div>`)(`🚀 משלוחים לכל הארץ · משלוח חינם בקנייה מעל ${money(SITE.freeShip)}`)}
   <header class="header"><div class="wrap">
     <button class="icon-btn burger" id="burger" aria-label="תפריט" aria-expanded="false">${ICON.menu}</button>
     <a class="logo" href="/" aria-label="פרוטאין סטוק"><img src="img/protein-stock-logo-blue.webp" alt="פרוטאין סטוק - PROTEIN STOCK" width="150" height="46"></a>
