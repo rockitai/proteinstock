@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/favicon-192.png" type="image/png" sizes="192x192">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261228a">
+<link rel="stylesheet" href="css/style.css?v=20261228b">
 <link rel="stylesheet" href="css/shop-pop.css?v=2">
 <link rel="stylesheet" href="css/bundles.css?v=4">
 </head>
@@ -20,7 +20,7 @@
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/demo-supps.js?v=5"></script>
-<script src="js/app.js?v=20261228a"></script>
+<script src="js/app.js?v=20261228b"></script>
 <script src="js/order-packs.js?v=20261227a"></script>
 <script>
 const host = document.getElementById('ck');
@@ -203,6 +203,7 @@ function buildForm() {
     <div class="ck-coupon" id="ck-coupon"><button type="button" class="ck-cp-toggle" id="cp-toggle" aria-expanded="false" aria-controls="cp-row">יש לך קוד קופון?</button>
       <div class="ck-cp-row" id="cp-row" hidden><label for="f-coupon" class="sr-only">קוד קופון</label><input id="f-coupon" type="text" placeholder="קוד קופון" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"><button type="button" id="cp-apply">החלה</button></div>
       <small class="ck-e" id="e-coupon" role="alert"></small><small class="ck-bnote" id="cp-bnote" hidden>המארזים במחירים משתלמים לא כוללים הנחות וקופונים — קופון יחול רק על שאר המוצרים בעגלה.</small></div>
+    <small class="ck-bnote ck-shipn" id="cp-shipn" hidden></small>
     <div class="ck-sl"><span>סכום ביניים:</span><b id="s-sub">${money(t.sub)}</b></div>
     <div class="ck-sl ck-disc" id="s-disc-row" hidden><span>הנחת קופון <b id="s-cp" dir="ltr"></b> <button type="button" class="ck-cp-x" id="cp-remove" aria-label="הסרת הקופון">הסרה</button></span><b id="s-disc">−${money(t.disc)}</b></div>
     <div class="ck-sl vat"><span>כולל מע"מ:</span><span id="s-vat">${money(t.vat)}</span></div>
@@ -242,7 +243,7 @@ function buildForm() {
   document.getElementById('f-coupon').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(e.target.value); } });
   document.getElementById('f-coupon').addEventListener('input', () => { document.getElementById('e-coupon').textContent = ''; });
   document.getElementById('cp-remove').addEventListener('click', removeCoupon);
-  { const bn = document.getElementById('cp-bnote'); if (bn) bn.hidden = !Cart.items.some(i => (byId(i.id) || {}).bundle); }   // deal bundles never take a coupon (16.12)
+  { const bn = document.getElementById('cp-bnote'); if (bn) bn.hidden = !Cart.items.some(i => (byId(i.id) || {}).bundle); } paintShipNote();   // deal bundles never take a coupon (16.12)
   paintCoupon();
   setMethod(method, true);
   paintLines(); paintBag();
@@ -284,10 +285,11 @@ document.getElementById('ck-bagl').href = CART_URL;
 function paintBag() { const n = Cart.count(); const b = document.getElementById('ck-bagn'); if (b) { b.textContent = n; b.style.display = n ? 'grid' : 'none'; } }
 
 /* live refresh of totals only (never rebuilds the form, so typing is not lost) */
+function paintShipNote() { const e = document.getElementById('cp-shipn'); if (e) { e.textContent = shipCouponNote(); e.hidden = !e.textContent; } }
 function refresh() {
   if (!built) { buildForm(); return; }
   if (!Cart.items.filter(i => byId(i.id)).length) { buildForm(); return; }
-  const t = totals();
+  const t = totals(); paintShipNote();
   document.getElementById('ck-items').innerHTML = itemsHtml();
   document.getElementById('s-sub').textContent = money(t.sub);
   document.getElementById('s-disc').textContent = '−' + money(t.disc);

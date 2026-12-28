@@ -48,6 +48,9 @@ function shipGap(after, list) {
 /* what the customer sees: one headline — "free shipping over 500" (the cart before discounts).
    The 400-after-discount minimum is mentioned only when it is what is still missing. */
 const freeShipFrom = () => (SHIP.free_over_list > 0 ? SHIP.free_over_list : SHIP.free_over);
+/* shipping lines (owner 28.12.2026): amounts come from the shipping settings; hidden where a free-shipping bundle makes them untrue */
+const shipLine = p => (SHIP.free_over > 0 && SHIP.fee > 0 && !window.FREE_SHIP_IDS.includes(p.id)) ? `<p class="shipline">משלוח ${SHIP.fee}\u00a0₪, חינם בקנייה מ-${freeShipFrom()}\u00a0₪</p>` : '';
+const shipCouponNote = () => (SHIP.free_over > 0 && SHIP.free_over_list > SHIP.free_over && !cartFreeShip()) ? `משלוח חינם רק אם נשארו לפחות ${SHIP.free_over}\u00a0₪ אחרי הקופון` : '';
 function shipMsg(after, list) {
   list = list ?? after;
   if (!(SHIP.free_over > 0) || shipCost(after, list) === 0) return '';
@@ -386,7 +389,7 @@ function layout(active){
   const navCats=SHOP_CATS.map(c=>c.id===window.BUNDLE_CAT?`<a href="category/${c.id}" class="nav-deal"><span aria-hidden="true">★</span> ${c.name} <span aria-hidden="true">★</span></a>`:`<a href="category/${c.id}">${c.name}</a>`).join('');   // owner 21.12.2026: the deals tab stands out (pink, a star on each side)
   document.body.insertAdjacentHTML('afterbegin',`
   <a class="skip" href="${esc(location.pathname)}#main">דלג לתוכן</a>
-  <div class="topbar" id="topbar">🚀 <b>מחירי השקה</b> — משלוחים לכל הארץ · משלוח חינם בקנייה מעל ${money(SITE.freeShip)}</div>
+  ${(t=>active==='home'?`<div class="topbar tb-home"><span id="topbar">${t}</span><a class="tb-cxl" href="transaction-cancellation">ביטול עסקה</a></div>`:`<div class="topbar" id="topbar">${t}</div>`)(`🚀 <b>מחירי השקה</b> — משלוחים לכל הארץ · משלוח חינם בקנייה מעל ${money(SITE.freeShip)}`)}
   <header class="header"><div class="wrap">
     <button class="icon-btn burger" id="burger" aria-label="תפריט" aria-expanded="false">${ICON.menu}</button>
     <a class="logo" href="/" aria-label="פרוטאין סטוק"><img src="img/protein-stock-logo-blue.webp" alt="פרוטאין סטוק - PROTEIN STOCK" width="150" height="46"></a>
@@ -399,6 +402,7 @@ function layout(active){
       <a href="event-bar" class="${active==='events'?'active':''}">בר חלבון לאירועים</a>
       <a href="business-wholesale" class="${active==='business'?'active':''}">לעסקים</a>
       <a href="contact" class="${active==='contact'?'active':''}">צור קשר</a>
+      <a href="transaction-cancellation" class="nav-cxl">ביטול עסקה</a>
     </nav>
     <form class="hsearch" action="products" role="search"><input type="search" name="q" value="${esc(q)}" placeholder="חיפוש מוצרים…" aria-label="חיפוש מוצרים">${ICON.search}</form>
     ${(()=>{let lbl='התחברות';try{const p=JSON.parse(localStorage.getItem('ps_profile')||'null');if(p&&p.name)lbl=esc(p.name.split(' ')[0]);}catch(e){}return `<a class="icon-btn acc-btn${active==='account'?' active':''}" href="account" aria-label="החשבון שלי: ${lbl}" title="החשבון שלי"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5"/></svg><span class="acc-lbl">${lbl}</span></a>`;})()}
@@ -418,7 +422,7 @@ function layout(active){
     <div><h4>קטגוריות</h4>${SHOP_CATS.slice(0,6).map(c=>`<a href="category/${c.id}">${c.name}</a>`).join('')}</div>
     <div><h4>מידע</h4><a href="why-protein-stock">למה פרוטאין סטוק</a><a href="global-brands">מותגים מכל העולם</a><a href="articles">מאמרים</a><a href="business-wholesale">לעסקים</a><a href="event-bar">בר חלבון לאירועים</a><a href="newsletter">הרשמה לניוזלטר</a><a href="shipping-policy">מדיניות משלוחים</a><a href="return-policy">מדיניות החזרות</a><a href="transaction-cancellation">ביטול עסקה</a><a href="privacy">מדיניות פרטיות</a><a href="terms">תנאי שימוש</a><a href="accessibility">הצהרת נגישות</a><a href="#cookies">הגדרות עוגיות</a></div>
     <div><h4>יצירת קשר</h4><a href="mailto:${SITE.email}">${SITE.email}</a><a href="tel:${SITE.phone}">טלפון: ${SITE.phone}</a><a href="https://wa.me/${SITE.wa}" target="_blank" rel="noopener">וואטסאפ: 0556650600</a><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.address)}" target="_blank" rel="noopener">${SITE.address}</a><p style="margin-top:8px">א׳–ה׳ 09:00–16:00<br>ו׳–שבת סגור</p></div>
-  </div><div class="fpay"><span>אפשר לשלם ב:</span>${PAY_MARKS}</div><div class="fbottom"><span>© ${new Date().getFullYear()} פרוטאין סטוק בע"מ (PROTEIN STOCK LTD) · ח.פ 517353256 — כל הזכויות שמורות</span><span>המחירים כוללים מע"מ</span></div></div></footer>`);
+  </div><div class="fcxl"><a class="fcxl-b" href="transaction-cancellation">ביטול עסקה</a><p>אפשר לבטל בטופס באתר, בטלפון <a href="tel:0556650400" dir="ltr">055-6650400</a>, במייל <a href="mailto:${SITE.email}" dir="ltr">${SITE.email}</a> או בדואר רשום לשדרות הראשונים 23, ראשון לציון 7559916.</p></div><div class="fpay"><span>אפשר לשלם ב:</span>${PAY_MARKS}</div><div class="fbottom"><span>© ${new Date().getFullYear()} פרוטאין סטוק בע"מ (PROTEIN STOCK LTD) · ח.פ 517353256 — כל הזכויות שמורות</span><span>המחירים כוללים מע"מ</span></div></div></footer>`);
 
   const nav=document.getElementById('nav'), burger=document.getElementById('burger');
   burger.onclick=()=>{const o=nav.classList.toggle('open');burger.setAttribute('aria-expanded',o);};

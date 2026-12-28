@@ -1228,3 +1228,18 @@ main{overflow-x:clip}@media (max-width:600px){.pstar{inset-inline-end:-4px}}
 .pfoot+.uprice{margin-top:2px}
 #uprice .uprice{margin-top:8px;font-weight:700}
 .sdd-t .uprice{display:block;color:#33475a}
+
+/* shipping lines + cancellation links (28.12.2026) */
+.shipline{margin:6px 0 0;font-size:var(--t-sm);font-weight:500;color:#33475a}
+.ck-shipn{margin:0 0 12px;font-size:.875rem}
+.tb-home{position:relative}
+.tb-cxl{position:absolute;inset-inline-end:var(--gut);top:50%;transform:translateY(-50%);color:#fff;font-size:1rem;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.tb-cxl:focus-visible,.fcxl a:focus-visible{outline:3px solid #ffe600;outline-offset:3px}
+.fcxl{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;padding:18px 0;border-top:1px solid rgba(255,255,255,.14)}
+.fcxl p{flex:1 1 280px;margin:0;font-size:1rem;line-height:1.6;color:#fff}
+footer .fcxl p a{display:inline-block;padding:0;color:#fff;text-decoration:underline}
+footer .fcxl a.fcxl-b{display:inline-block;padding:11px 22px;border-radius:8px;background:#fff;color:var(--navy);font-size:1rem;font-weight:800}
+footer .fcxl a.fcxl-b:hover{background:#dcebf8;color:var(--navy)}
+@media (min-width:901px){.nav a.nav-cxl{display:none}}
+@media (max-width:900px){.tb-cxl{position:static;transform:none;display:block;width:max-content;margin:2px auto 0;padding:4px 8px}}
+.ct-sum .ct-cpn{margin:6px 0 10px;padding:8px 12px;border-radius:8px;background:#fff;color:#0a1929;font-size:.95rem;font-weight:600}
