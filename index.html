@@ -46,7 +46,7 @@
     <div class="pop-head"><h2 id="deals-h">🎁 מארזים במחירים משתלמים</h2></div>
     <p class="hb-sub">מארזי 3 מוצרים וזוגות מארזים לבחירה – במחירים משתלמים</p>
     <div class="hb-grid" id="deals"></div>
-    <p class="hb-note">* החיסכון מחושב לעומת המחיר המלא באתר של המוצרים היקרים ביותר שאפשר לבחור בכל מארז.<br>מארזים במחירים משתלמים: לא ניתן לממש קופונים והנחות.</p>
+    <p class="hb-note">* החיסכון תלוי במוצרים שבוחרים, ומחושב לעומת המחיר שלהם באתר בקנייה בנפרד: מהבחירה הזולה ביותר ועד היקרה ביותר.<br>מארזים במחירים משתלמים: לא ניתן לממש קופונים והנחות.</p>
   </section>
 
   <div class="pop-promos">
@@ -121,11 +121,14 @@ document.getElementById('tpay').innerHTML = '<span>אפשר לשלם ב:</span>'
 function paintDeals(){
   const el=document.getElementById('deals'); if(!el||!window.DEAL_BUNDLES) return;
   el.innerHTML=DEAL_BUNDLES.map(b=>{
-    /* "worth up to": the dearest in-stock pick of each of the three choices */
-    const worth=bundleSlots(b.id).reduce((s,sl)=>s+Math.max(0,...sl.items.filter(x=>!x.out).map(x=>x.price)),0);
+    /* what the choices cost separately, from the cheapest to the dearest in-stock pick of each one; the saving is shown as that range */
+    const prices=bundleSlots(b.id).map(sl=>sl.items.filter(x=>!x.out).map(x=>x.price)), ok=prices.every(l=>l.length);
+    const worth=ok?prices.reduce((s,l)=>s+Math.max(...l),0):0, low=ok?prices.reduce((s,l)=>s+Math.min(...l),0):0;
+    const pct=w=>Math.floor((w-b.price)*100/w), range=(a,z)=>a===z?z:`בין ${a} ל-${z}`;
+    const saving=`חוסכים ${range(money(low-b.price),money(worth-b.price))} · ${range(pct(low)+'%',pct(worth)+'%')}*`;
     return `<a class="hb-card${(window.FREE_SHIP_IDS||[]).includes(b.id)?' has-free':''}" href="${purl(b.id)}"><img src="img/p/${b.id}_w.webp?v=4" alt="${esc(b.short||b.title.split(' – ')[0])}" loading="lazy" width="1600" height="900">
       <span class="hb-body"><b class="hb-name">${esc(b.short||b.title.split(' – ')[0])}</b>
-      <span class="hb-price"><strong>${money(b.price)}</strong>${worth>b.price?`<s>שווי עד ${money(worth)}</s><em>חוסכים עד ${money(worth-b.price)} · ${Math.floor((worth-b.price)*100/worth)}%*</em>`:''}</span>
+      <span class="hb-price"><strong>${money(b.price)}</strong>${worth>b.price&&low>b.price?`<s>שווי עד ${money(worth)}</s><em>${saving}</em>`:''}</span>
       ${unitPriceHtml(byId(b.id))}${b.pair?`<span class="hb-unit">יוצא ${money(b.price/(2*(b.units||12)))} ל${(b.unitW||['חטיף'])[0]}${b.unitW?` · סה"כ ${2*(b.units||12)} ${b.unitW[1]}`:''}</span>`:''}<span class="hb-go">בחרו את המארז ←</span></span>${(window.FREE_SHIP_IDS||[]).includes(b.id)?'<span class="pstar" aria-label="משלוח חינם"><b><i aria-hidden="true">🚚</i>משלוח<br>חינם</b></span>':''}</a>`; }).join('');
 }
 function paintHome(){
