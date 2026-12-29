@@ -9,13 +9,13 @@
 <link rel="canonical" href="https://proteinstock.co.il/account">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/favicon-192.png" type="image/png" sizes="192x192">
-<link rel="stylesheet" href="css/style.css?v=20261229a">
+<link rel="stylesheet" href="css/style.css?v=20261229b">
 </head>
 <body>
 <main id="main"><div class="wrap"><div class="acc" id="acc"><p class="acc-load">טוען…</p></div></div></main>
 <script src="js/data.js"></script>
 <script src="js/catalog.js"></script>
-<script src="js/app.js?v=20261229a"></script>
+<script src="js/app.js?v=20261229b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" crossorigin="anonymous"></script>
 <script>
 /* Customer account: sign in with a code sent by email (no password). Orders are matched by the verified email.
@@ -132,9 +132,14 @@ async function accountView(session) {
     </div>`;
   document.getElementById('acc-out').onclick = async () => { await C.signOut(); setProfile(null); loginView('', false); };
   box.querySelectorAll('.acc-again').forEach(b => b.onclick = () => {
-    const o = orders.find(x => x.number === b.dataset.n); let n = 0;
-    (o.items || []).forEach(i => { const p = byId(i.id); if (p && !p.out) { Cart.add(p.id, i.q); n++; } });
-    if (n) Cart.open();
+    const o = orders.find(x => x.number === b.dataset.n); let n = 0; const pick = [];
+    (o.items || []).forEach(i => { const p = byId(i.id); if (!p || p.out) return; if (p.bundle) { pick.push(p); return; } Cart.add(p.id, i.q); n++; });
+    const card = b.closest('.acc-order'), old = card.querySelector('.acc-pick'); if (old) old.remove();
+    if (pick.length) {   // a bundle is chosen again on its own page: the order keeps no choice that can be repeated safely
+      const m = document.createElement('div'); m.className = 'acc-pick'; m.setAttribute('role', 'status');
+      m.innerHTML = `<p>${n ? 'שאר המוצרים נוספו לעגלה. ' : ''}${pick.length > 1 ? 'במארזים האלה צריך לבחור מחדש מה יהיה בהם:' : 'במארז הזה צריך לבחור מחדש מה יהיה בו:'}</p>${pick.map(p => `<a href="${purl(p.id)}">${esc(p.name)}</a>`).join('')}`;
+      card.appendChild(m); m.scrollIntoView({ block: 'nearest' });
+    } else if (n) Cart.open();
   });
 }
 

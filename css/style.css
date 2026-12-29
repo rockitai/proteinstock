@@ -1243,3 +1243,10 @@ footer .fcxl a.fcxl-b:hover{background:#dcebf8;color:var(--navy)}
 @media (min-width:901px){.nav a.nav-cxl{display:none}}
 @media (max-width:900px){.tb-cxl{position:static;transform:none;display:block;width:max-content;margin:2px auto 0;padding:4px 8px}}
 .ct-sum .ct-cpn{margin:6px 0 10px;padding:8px 12px;border-radius:8px;background:#fff;color:#0a1929;font-size:.95rem;font-weight:600}
+
+/* bundles need a choice (29.12.2026) */
+.need-pick{display:block;margin-top:6px;padding:7px 10px;border-radius:8px;background:#fff3c4;color:#4a2b00;font-size:.9rem;font-weight:600;line-height:1.45}
+.need-pick a{color:#06558f;text-decoration:underline;font-weight:800}
+.acc-pick{margin-top:12px;padding:12px 14px;border-radius:10px;background:#fff3c4;color:#4a2b00}
+.acc-pick p{margin:0 0 6px;font-weight:700}
+.acc-pick a{display:block;padding:4px 0;color:#06558f;text-decoration:underline;font-weight:700}

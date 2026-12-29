@@ -207,13 +207,17 @@ const ICON = {
 };
 
 /* ---------- cart ---------- */
+/* a bundle or a pair goes to the cart only with the customer's choice (owner 29.12.2026). A line without one (from before this rule)
+   shows a link to choose, and does not pass the checkout. */
+const needsPick = i => !!((byId(i.id)||{}).bundle && !i.v);
+const pickMsg = i => needsPick(i) ? `<span class="need-pick" role="note">עוד לא בחרתם מה יהיה במארז. <a href="${purl(i.id)}">לבחירת המוצרים</a></span>` : '';
 const Cart = {
   items: [],
   stored: [],
   load(){ try{ this.stored=JSON.parse(localStorage.getItem('ps_cart')||'[]'); if(!Array.isArray(this.stored)) this.stored=[]; this.items=this.stored.filter(i=>byId(i.id)); }catch(e){ this.stored=[]; this.items=[]; } },
   save(){ this.stored=this.items.concat(this.stored.filter(s=>!byId(s.id))); try{ localStorage.setItem('ps_cart',JSON.stringify(this.stored)); }catch(e){} this.orderId=null; this.render(); },
   /* v = optional pack composition chosen on the product page (e.g. "8 שוקולד + 4 גולדן סירופ"); same product, same price */
-  add(id,q=1,v='',ids){ const p=byId(id); if(!p||p.out) return; const it=this.items.find(i=>i.id===id&&(i.v||'')===v); it?(it.q+=q,ids&&ids.length&&(it.ids=ids)):this.items.push(v?(ids&&ids.length?{id,q,v,ids}:{id,q,v}):{id,q}); this.save(); toast('נוסף לעגלה ✓'); if(window.PSTrack) PSTrack.addToCart(p,q,v); },
+  add(id,q=1,v='',ids){ const p=byId(id); if(!p||p.out) return; if(p.bundle&&v){ const w=this.items.findIndex(x=>x.id===id&&!x.v); if(w>=0){ this.items[w].q-=q; if(this.items[w].q<=0) this.items.splice(w,1); } }   /* the choice replaces a line that had none */ const it=this.items.find(i=>i.id===id&&(i.v||'')===v); it?(it.q+=q,ids&&ids.length&&(it.ids=ids)):this.items.push(v?(ids&&ids.length?{id,q,v,ids}:{id,q,v}):{id,q}); this.save(); toast('נוסף לעגלה ✓'); if(window.PSTrack) PSTrack.addToCart(p,q,v); },
   set(idx,q){ const it=this.items[idx]; if(!it) return; it.q=q; if(q<=0) this.items.splice(idx,1); this.save(); },
   count(){ return this.items.reduce((s,i)=>s+i.q,0); },
   total(){ return this.items.reduce((s,i)=>s+byId(i.id).price*i.q,0); },
@@ -226,7 +230,7 @@ const Cart = {
     if(!this.items.length&&this.stored.length&&!window.__liveReady){ body.innerHTML='<div class="d-empty"><p>טוען…</p></div>'; document.getElementById('d-foot').style.display='none'; return; }
     if(!this.items.length){ body.innerHTML='<div class="d-empty"><p style="font-size:2.4rem">🛒</p><p>העגלה ריקה</p><p style="margin-top:14px"><a class="btn btn-dark btn-sm" href="products">לקטלוג המוצרים</a></p></div>'; document.getElementById('d-foot').style.display='none'; return; }
     document.getElementById('d-foot').style.display='';
-    body.innerHTML=this.items.map((i,k)=>{const p=byId(i.id);return `<div class="ci"><img src="${thumb(p.img)}" alt="" loading="lazy"><div><h4>${esc(p.name)}</h4>${i.v?`<small class="ci-v">הרכב: ${esc(i.v)}</small>`:''}${p.bundle?`<small class="ci-v" style="color:#b0005a;font-weight:700">מחיר משתלם: לא ניתן לממש קופונים והנחות</small>`:''}<div class="q"><button aria-label="הפחת" data-q="${k}:-1">−</button><span>${i.q}</span><button aria-label="הוסף" data-q="${k}:1">+</button></div><button class="rm" data-q="${k}:rm">הסר</button></div><b>${money(p.price*i.q)}</b></div>`}).join('');
+    body.innerHTML=this.items.map((i,k)=>{const p=byId(i.id);return `<div class="ci"><img src="${thumb(p.img)}" alt="" loading="lazy"><div><h4>${esc(p.name)}</h4>${i.v?`<small class="ci-v">הרכב: ${esc(i.v)}</small>`:''}${pickMsg(i)}${p.bundle?`<small class="ci-v" style="color:#b0005a;font-weight:700">מחיר משתלם: לא ניתן לממש קופונים והנחות</small>`:''}<div class="q"><button aria-label="הפחת" data-q="${k}:-1">−</button><span>${i.q}</span><button aria-label="הוסף" data-q="${k}:1">+</button></div><button class="rm" data-q="${k}:rm">הסר</button></div><b>${money(p.price*i.q)}</b></div>`}).join('');
     const t=this.total(); const left=shipGap(t,t);
     document.getElementById('d-total').textContent=money(t);
     document.getElementById('d-ship').textContent= SHIP.free_over<=0 ? '' : left>0 ? shipMsg(t,t) : '🎉 המשלוח אצלנו!';
@@ -366,7 +370,7 @@ function card(p){
   <button class="like${liked?' on':''}" type="button" data-like="${p.id}" aria-pressed="${liked}" aria-label="אהבתי: ${esc(p.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg><span class="lc">${n?n:''}</span></button>
   <div class="pbody">${p.bundle?`<div class="ptags ptags-b">${tags.join('')}</div>`:''}<span class="pbrand">${esc(brandOf(p))}</span><a class="pname" href="${purl(p.id)}">${esc(p.name)}</a>${rateHtml(p.id)}${prot}${(k=>k?`<span class="ppack">מארז ${k.n} ${k.many}</span>`:'')(packInfo(p))}${p.pair?`<span class="ppack punit">רק <b>${money(p.price/(2*(p.units||12)))}</b> ל${uW(p)[0]}${uW(p)[1]==="פחיות"?` · סה"כ ${2*(p.units||12)} ${uW(p)[1]}`:''}</span>`:''}
   <div class="pfoot"><span class="price">${money(p.price)}${p.sale?`<s>${money(p.old)}</s>`:''}</span>
-  ${p.out?`<a class="notify" href="${purl(p.id)}#soa">עדכנו אותי</a>`:`<button class="add" data-add="${p.id}" aria-label="הוסף לעגלה: ${esc(p.name)}">${ICON.plus}</button>`}</div>${unitPriceHtml(p)}</div></article>`;
+  ${p.out?`<a class="notify" href="${purl(p.id)}#soa">עדכנו אותי</a>`:p.bundle?`<a class="add" href="${purl(p.id)}" aria-label="בחירת המוצרים במארז: ${esc(p.name)}">${ICON.plus}</a>`:`<button class="add" data-add="${p.id}" aria-label="הוסף לעגלה: ${esc(p.name)}">${ICON.plus}</button>`}</div>${unitPriceHtml(p)}</div></article>`;
 }
 /* review stars on the cards: average and count of visible reviews from /api/reviews (summary), shown only once a product has one */
 const RATES={};
@@ -414,7 +418,7 @@ function layout(active){
   <div class="overlay" id="overlay"></div>
   <aside class="drawer" id="drawer" aria-label="עגלת קניות"><header><h2>העגלה שלי</h2><button class="icon-btn" id="d-close" aria-label="סגור">${ICON.close}</button></header>
     <div class="d-body" id="d-body"></div>
-    <div class="d-foot" id="d-foot"><div class="tot"><span>סה"כ ביניים</span><span id="d-total"></span></div><p class="ship" id="d-ship"></p><p class="pay-note" style="margin:0 0 4px">משלוח ומיסים מחושבים בקופה. המחירים כוללים מע"מ.</p><a class="btn btn-primary" href="${CHECKOUT_URL}" id="d-checkout">לתשלום</a><a class="btn btn-outline" href="${CART_URL}">צפייה בעגלה</a></div></aside>
+    <div class="d-foot" id="d-foot"><div class="tot"><span>סה"כ ביניים</span><span id="d-total"></span></div><p class="ship" id="d-ship"></p><p class="pay-note" style="margin:0 0 4px">המחירים כוללים מע"מ. המשלוח מחושב בקופה.</p><a class="btn btn-primary" href="${CHECKOUT_URL}" id="d-checkout">לתשלום</a><a class="btn btn-outline" href="${CART_URL}">צפייה בעגלה</a></div></aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <a class="wa" href="https://wa.me/${SITE.wa}" target="_blank" rel="noopener" aria-label="וואטסאפ">${ICON.wa}</a>`);
 
@@ -435,7 +439,7 @@ function layout(active){
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'){Cart.close(); if(nav.classList.contains('open')){nav.classList.remove('open');burger.setAttribute('aria-expanded','false');burger.focus();}} });
   document.addEventListener('click',e=>{
     if(nav.classList.contains('open')&&!e.target.closest('#nav,#burger')){nav.classList.remove('open');burger.setAttribute('aria-expanded','false');}
-    const a=e.target.closest('[data-add]'); if(a){ Cart.add(a.dataset.add); return; }
+    const a=e.target.closest('[data-add]'); if(a){ if((byId(a.dataset.add)||{}).bundle){ location.href=purl(a.dataset.add); return; } Cart.add(a.dataset.add); return; }
     const q=e.target.closest('[data-q]'); if(q){ const [k,op]=q.dataset.q.split(':'); const it=Cart.items[+k]; if(!it) return; Cart.set(+k, op==='rm'?0:it.q+parseInt(op)); }
   });
   Cart.load(); Cart.render();
