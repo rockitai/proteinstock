@@ -147,6 +147,9 @@
   window.PSTrack = T;
 
   /* ---- cookie banner ---- */
+  /* checkout: room below the page while the notice is open, so the pay button can always be scrolled above it (on phones it was stuck behind it) */
+  const room = () => { if (!/\/checkout(\.html)?$/.test(location.pathname.replace(/\/+$/, ''))) return; const b = document.getElementById('ps-cc'); document.body.style.paddingBottom = b ? (b.offsetHeight + 40) + 'px' : ''; };
+  window.addEventListener('resize', () => room());
   const banner = (custom) => {
     const old = document.getElementById('ps-cc'); if (old) old.remove();
     const c = consent || { a: true, m: true };
@@ -166,9 +169,9 @@
       if (k === 'all') applyConsent({ a: true, m: true });
       else if (k === 'min' || k === 'x') applyConsent({ a: false, m: false });
       else if (k === 'save') applyConsent({ a: !!el.querySelector('[data-k=a]').checked, m: !!el.querySelector('[data-k=m]').checked });
-      el.remove();
+      el.remove(); room();
     };
-    document.body.appendChild(el);
+    document.body.appendChild(el); room();
   };
   window.PSConsent = { open: () => banner(true), get: () => consent };
 

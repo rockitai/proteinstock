@@ -9,7 +9,7 @@ const LEGACY_SB = { url:'https://yplzliqpohqehypllxdq.supabase.co', key:'sb_publ
 /* Marketing & analytics tags (Meta Pixel, GA4, Cloudflare, store events, cart abandonment): js/track.js.
    The paid order is read now, before order-success clears it, for the Purchase event. */
 try{ if(/order-success/.test(location.pathname)){ const l=JSON.parse(sessionStorage.getItem('ps_last')||'null'), o=(new URLSearchParams(location.search).get('order')||'').toUpperCase(); if(l&&String(l.number).toUpperCase()===o) window.__psLastOrder=l; } }catch(e){}
-(function(){ const s=document.createElement('script'); s.src='/js/track.js?v=7'; s.async=true; document.head.appendChild(s); })();
+(function(){ const s=document.createElement('script'); s.src='/js/track.js?v=8'; s.async=true; document.head.appendChild(s); })();
 /* The store's own visit statistics for the admin (no cookies, no personal data): js/stats.js */
 window.__psLand=location.search;   /* kept now: some pages tidy the address before stats.js has loaded, and the ad's campaign is in it */
 (function(){ if(/\/admin/.test(location.pathname)) return; const s=document.createElement('script'); s.src='/js/stats.js?v=6'; s.async=true; document.head.appendChild(s); })();
@@ -315,7 +315,9 @@ const UPRICE_HOLD=new Set(['0zpa50','s5r79f','bndwar','bndsmm','bndapp','bndpwd'
 const UNIT_SIZE={'0k7r7a':'57 גרם', vdx2p0:'64 גרם', yakth3:'64 גרם', dwu0pp:'64 גרם', '2n052s':'64 גרם'};
 function sizeOf(p){   // {kind:'g'|'ml', one, units, total}, or null when the quantity is missing, zero or unreadable
   const src=String(p&&p.title||''), t=(p&&UNIT_SIZE[p.id]?src+' | '+UNIT_SIZE[p.id]:src).replace(/[\u200e\u200f\u202a-\u202e]/g,'').replace(/[״”“]|''|׳׳/g,'"').replace(/[׳’‘]/g,"'");
-  const m=t.match(/(?<![\d.,])(?<!לכל )(?<!ל-)(\d+(?:[.,]\d+)*)\s*(ק"ג|קילוגרם|קילו|קג|גרם|גר'|גר(?![א-ת])|ג'|מ"ל|מיליליטר|מל(?![א-ת])|ליטר|kg(?![a-z])|ml(?![a-z]))(?!\s*(?:חלבון|סוכר|קריאטין|שומן|סיבים|פחמימ|למנה|במנה))/i);
+  /* no lookbehind in regular expressions: iPhones before iOS 16.4 cannot read it and then the whole file, so the whole site, stops working */
+  const re=/(\d+(?:[.,]\d+)*)\s*(ק"ג|קילוגרם|קילו|קג|גרם|גר'|גר(?![א-ת])|ג'|מ"ל|מיליליטר|מל(?![א-ת])|ליטר|kg(?![a-z])|ml(?![a-z]))(?!\s*(?:חלבון|סוכר|קריאטין|שומן|סיבים|פחמימ|למנה|במנה))/ig; let m;
+  while((m=re.exec(t))){ const b=t.slice(0,m.index); if(!/([\d.,]|לכל |ל-)$/.test(b)) break; re.lastIndex=m.index+1; }   // not the middle of a number, not "לכל 100 גרם" / "ל-100 גרם"
   if(!m) return null;
   const num=/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(m[1])?m[1].replace(/,/g,''):m[1].replace(',','.'), u=m[2].toLowerCase();
   const one=Number(num)*(/^(ק|kg|ליטר)/.test(u)?1000:1);
