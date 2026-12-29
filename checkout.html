@@ -68,7 +68,7 @@ const save = () => {
     if (keep && keep.checked) localStorage.setItem(FKEY, JSON.stringify(o)); else localStorage.removeItem(FKEY);
     // cart abandonment: keep the draft (phone or email + cart) so the store can follow up if no order comes
     if (window.PSTrack && Cart.items.length) PSTrack.draft({ name: o.name, phone: o.phone, email: o.email, step: String(openStep), total: totals().total,
-      items: Cart.items.filter(i => byId(i.id)).map(i => ({ id: i.id, q: i.q, v: i.v || undefined, name: byId(i.id).name.slice(0, 120), price: byId(i.id).price })) });
+      items: Cart.items.filter(i => byId(i.id)).map(i => ({ id: i.id, q: i.q, v: i.v || undefined, ids: i.v && i.ids && i.ids.length ? i.ids : undefined, name: byId(i.id).name.slice(0, 120), price: byId(i.id).price })) });
   } catch (e) { /* ignore */ }
 };
 const note = () => { try { return sessionStorage.getItem('ps_note') || ''; } catch (e) { return ''; } };
@@ -78,8 +78,9 @@ const CP_ERR = { coupon_try_later: 'יותר מדי ניסיונות. נסו ש�
 const cpMsg = d => d.error === 'coupon_min_order' ? CP_ERR.coupon_min_order + money(d.min || 0) : (CP_ERR[d.error] || 'לא הצלחנו לבדוק את הקופון, נסו שוב');
 const savedCoupon = () => { try { return sessionStorage.getItem('ps_coupon') || ''; } catch (e) { return ''; } };
 const keepCoupon = c => { try { c ? sessionStorage.setItem('ps_coupon', c) : sessionStorage.removeItem('ps_coupon'); } catch (e) { /* ignore */ } };
-setTimeout(() => { giveUp = true; if (!built) buildForm(); }, 4000);
-const pending = () => Cart.stored.length > Cart.items.filter(i => byId(i.id)).length && !window.__liveReady && !giveUp;
+setTimeout(() => { giveUp = true; if (!built && !waBusy) buildForm(); }, 4000);
+let waBusy = false;   // the cart of a WhatsApp link is on its way
+const pending = () => waBusy || Cart.stored.length > Cart.items.filter(i => byId(i.id)).length && !window.__liveReady && !giveUp;
 
 const I = {
   user: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><rect x="15.5" y="9" width="6" height="8" rx="1"/><path d="M17 12h3M17 14.5h3"/></svg>',
@@ -391,8 +392,47 @@ window.addEventListener('pageshow', (ev) => {
 
 document.addEventListener('change', (e) => { if (e.target && e.target.id === 'f-inv') { document.getElementById('ck-invf').hidden = !e.target.checked; document.getElementById('e-inv').textContent = ''; } });
 
+/* checkout?wa=<ref>: the WhatsApp bot's link opens the customer's own cart, on any device (api/_lib/cart-link.js: products, quantities and
+   choices only). It replaces the cart kept in this browser, which stays one click away. */
+const waRef = (new URLSearchParams(location.search).get('wa') || '').slice(0, 40);
+function waNote(html) {
+  let n = document.getElementById('ck-wa');
+  if (!n) { n = document.createElement('div'); n.id = 'ck-wa'; n.className = 'ck-wa'; n.setAttribute('role', 'status'); host.before(n); }
+  n.innerHTML = html;
+}
+async function openWaCart() {
+  let r = null, d = {};
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+  try { r = await fetch('/api/cart-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: waRef }), signal: ctl.signal }); d = await r.json(); } catch (e) { /* no answer */ }
+  clearTimeout(t);
+  for (let i = 0; i < 40 && !window.__liveReady; i++) await new Promise(o => setTimeout(o, 100));   // today's stock first
+  waBusy = false;
+  if (r && r.status < 429) { const u = new URL(location.href); u.searchParams.delete('wa'); history.replaceState(history.state, '', u); }   // a refresh must not undo later changes to the cart
+  const mine = Cart.items.slice(), other = mine.length ? ' מוצגת העגלה ששמורה במכשיר הזה.' : '';
+  if (!r || !r.ok || !Array.isArray(d.items)) {
+    waNote(d.state === 'paid' ? `<b>ההזמנה הזאת כבר שולמה. תודה!</b>${other}` : r && r.status === 404 ? `<b>העגלה מהקישור כבר לא שמורה.</b>${other}` : `<b>לא הצלחנו לפתוח את העגלה מהקישור.</b>${other} <button type="button" onclick="location.reload()">לנסות שוב</button>`);
+    return refresh();
+  }
+  const gone = [], items = [];
+  d.items.forEach(i => {
+    const p = byId(i.id); if (!p || p.out) { gone.push(p ? p.name : ''); return; }
+    const l = { id: i.id, q: i.q };
+    if (i.v && !(p.bundle && (i.ids || []).some(x => !byId(x) || byId(x).out))) { l.v = i.v; if (i.ids) l.ids = i.ids; }   // a chosen product that ran out: the customer chooses again
+    items.push(l);
+  });
+  const key = a => a.map(i => [i.id, i.q, i.v || ''].join('|')).sort().join('~');
+  if (items.length) { Cart.items = items; Cart.save(); }
+  const names = gone.filter(Boolean).map(n => esc(n)).join(', ');
+  const out = gone.length ? ` ${names ? 'אזלו מהמלאי ולא נכנסו לעגלה: ' + names + '.' : 'חלק מהמוצרים כבר לא נמכרים ולא נכנסו לעגלה.'}` : '';
+  const swap = items.length && mine.length && key(mine) !== key(items);
+  waNote(items.length ? `<b>העגלה שלכם מוכנה, אפשר להמשיך מכאן.</b>${out}${swap ? ' <button type="button" id="ck-wa-back">לחזור לעגלה שהייתה במכשיר הזה</button>' : ''}` : `<b>המוצרים שהיו בעגלה אזלו מהמלאי.</b>${other}`);
+  if (swap) document.getElementById('ck-wa-back').onclick = () => { Cart.items = mine; Cart.save(); waNote('<b>חזרנו לעגלה שהייתה במכשיר הזה.</b>'); refresh(); requote(); };
+  refresh(); requote();
+}
 Cart.load();
+waBusy = !!waRef;
 buildForm();
+if (waRef) openWaCart();
 window.__rerender = () => { refresh(); requote(); };
 initLive();
 </script>

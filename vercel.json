@@ -3111,6 +3111,10 @@
       "destination": "/api/ops?fn=activetrail"
     },
     {
+      "source": "/api/cart-link",
+      "destination": "/api/ops?fn=cart-link"
+    },
+    {
       "source": "/api/ads-ingest",
       "destination": "/api/ops?fn=ads-ingest"
     },
