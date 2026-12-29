@@ -1,5 +1,5 @@
 // Health check: is the database reachable and which services are configured (no secret values are returned).
-// ?check=mail asks Brevo whether the key and sender are accepted (sends nothing).
+// ?check=mail asks Resend whether the key is accepted (sends nothing).
 // ?check=payplus also asks PayPlus whether the saved keys are accepted (creates a 1 ILS payment link that nobody pays
 // and returns only ok/error, never the link), at most once a minute.
 import { q, one, isLive } from './_lib/db.js';
@@ -7,7 +7,7 @@ import { json, handler } from './_lib/http.js';
 import { getProvider, webhookUrl } from './_lib/payplus.js';
 import { checkMail, mailProvider } from './_lib/mail.js';
 
-// mail key check, at most once a minute (calls Brevo)
+// mail key check, at most once a minute (calls Resend)
 async function mailCheck() {
   await q('create table if not exists mail_checks (at timestamptz not null default now())');
   if ((await q(`select 1 from mail_checks where at > now() - interval '1 minute'`)).length) return { ok: null, error: 'too_soon' };

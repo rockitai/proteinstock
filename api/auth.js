@@ -1,5 +1,5 @@
 // Admin login with a 6-digit code sent by email (replaces Supabase Auth).
-// Env: SESSION_SECRET, BREVO_API_KEY (or RESEND_API_KEY), MAIL_FROM (e.g. "פרוטאין סטוק <admin@proteinstock.co.il>").
+// Env: SESSION_SECRET, RESEND_API_KEY, MAIL_FROM (e.g. "פרוטאין סטוק <admin@proteinstock.co.il>").
 // POST {action:'send', email} | {action:'verify', email, token} | {action:'logout'};  GET -> current session.
 // scope:'customer' (POST body, or ?scope=customer on GET): the same flow for store customers (/account), any email, own cookie.
 import crypto from 'node:crypto';
@@ -23,7 +23,7 @@ async function sendMail(to, code, customer) {
   });
 }
 
-// Without a mail key (BREVO_API_KEY / RESEND_API_KEY) the code is sent and checked by Supabase Auth (the store's Supabase
+// Without a mail key (RESEND_API_KEY) the code is sent and checked by Supabase Auth (the store's Supabase
 // project, which already emails admin codes). Only the public (publishable) key is used; the admins list in our database still decides access.
 const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SB_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_Gcr_7r00CovbMZj-tJin8g_Jp8B1JcB';
@@ -72,7 +72,7 @@ export default handler(['GET', 'POST'], async (req, res) => {
     await q(`insert into admin_otps (email, code_hash, expires_at) values ($1, $2, now() + interval '10 minutes')`, [email, sha256(email + ':' + code)]);
     try { await sendMail(email, code, cust); } catch (e) {
       console.error(e);
-      return err(res, e.code || 'mail_failed', e.code === 'mail_not_configured' ? 'שליחת מיילים עדיין לא הוגדרה בשרת (BREVO_API_KEY).' : 'שליחת המייל נכשלה', 500);
+      return err(res, e.code || 'mail_failed', e.code === 'mail_not_configured' ? 'שליחת מיילים עדיין לא הוגדרה בשרת (RESEND_API_KEY).' : 'שליחת המייל נכשלה', 500);
     }
     await q(`delete from admin_otps where created_at < now() - interval '1 day'`);
     return json(res, { ok: true });
