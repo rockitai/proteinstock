@@ -33,6 +33,7 @@
   .nlp-x{position:absolute;top:10px;inset-inline-end:10px;width:44px;height:44px;border:3px solid #16121f;border-radius:50%;background:#fff;color:#16121f;font-size:1.15rem;font-weight:900;line-height:1;cursor:pointer}
   .nlp iframe{display:block;width:100%;height:400px;border:0;background:#d1006a}
   .nlp-f{padding:0 16px 14px;font-size:.88rem}
+  .nlp-s{margin:0 0 6px;font-size:.92rem;font-weight:500;line-height:1.35;color:#fff}
   .nlp-f button{min-height:44px;padding:0 16px;border:0;background:none;color:#fff;font:inherit;font-size:1rem;font-weight:700;text-decoration:underline;cursor:pointer}
   .nlp-f a{color:#fff;text-decoration:underline}
   .nlp :focus-visible{outline:3px solid #1565ff;outline-offset:2px}
@@ -49,9 +50,9 @@
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     d.className = 'nlp'; d.dir = 'rtl'; d.tabIndex = -1; d.autofocus = true; d.setAttribute('aria-labelledby', 'nlp-t');
     d.innerHTML = `<div class="nlp-h"><button type="button" class="nlp-x" aria-label="סגירת החלון">✕</button>
-        <h2 id="nlp-t"><b>25% הנחה</b>על כל האתר</h2><p>נרשמים לניוזלטר וקוד הקופון נשלח אליכם במייל וב-SMS</p></div>
+        <h2 id="nlp-t"><b>25% הנחה</b>על כל האתר*</h2><p>נרשמים לניוזלטר וקוד הקופון נשלח אליכם במייל וב-SMS</p></div>
       <iframe src="/nl-form-25?popup=1" title="טופס הרשמה לניוזלטר"></iframe>
-      <div class="nlp-f"><button type="button" class="nlp-no">לא תודה, להמשיך לאתר</button><div><a href="/privacy#marketing">מדיניות הפרטיות</a></div></div>`;
+      <div class="nlp-f"><p class="nlp-s">*לא כולל מארזים וזוגות במחיר משתלם</p><button type="button" class="nlp-no">לא תודה, להמשיך לאתר</button><div><a href="/privacy#marketing">מדיניות הפרטיות</a></div></div>`;
     const fr = d.querySelector('iframe');
     const onMsg = e => {
       if (e.origin !== location.origin || e.source !== fr.contentWindow || !e.data) return;
