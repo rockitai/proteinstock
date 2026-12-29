@@ -13,7 +13,8 @@ try{ if(/order-success/.test(location.pathname)){ const l=JSON.parse(sessionStor
 /* The store's own visit statistics for the admin (no cookies, no personal data): js/stats.js */
 window.__psLand=location.search;   /* kept now: some pages tidy the address before stats.js has loaded, and the ad's campaign is in it */
 (function(){ if(/\/admin/.test(location.pathname)) return; const s=document.createElement('script'); s.src='/js/stats.js?v=6'; s.async=true; document.head.appendChild(s); })();
-/* Newsletter popup removed 7.12.2026 (owner's decision): visitors sign up only by clicking the newsletter banner/link (js/news-popup.js kept but no longer loaded) */
+/* Newsletter popup (25% form) for visitors who are not signed up; removed 7.12.2026, back 29.12.2026 at the owner's request: js/news-popup.js */
+(function(){ if(/\/admin/.test(location.pathname)) return; const s=document.createElement('script'); s.src='/js/news-popup.js?v=5'; s.async=true; document.head.appendChild(s); })();
 /* Accessibility menu: js/a11y.js */
 (function(){ if(/\/admin/.test(location.pathname)) return; const s=document.createElement('script'); s.src='/js/a11y.js?v=1'; s.async=true; document.head.appendChild(s); })();
 /* Read rows from the public data API: apiRead('products', 'id,title', [['eq','key','x']]) -> array, or null on failure. */

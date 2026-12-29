@@ -52,11 +52,34 @@
 				//Do this when the popup gets closed by the user
 				break;
 			case 'submit':
-				//Do this when popup gets submitted and the user doesn't get redirected to a URL
+				// signed up: this browser doesn't get the newsletter popup again (js/news-popup.js)
+				try { localStorage.setItem('ps_nl_sub', '1'); } catch (e) { /* ignore */ }
+				if (window.parent !== window) window.parent.postMessage({ psnl: 'sub' }, location.origin);
 				break;
 		}
 	}
 </script>
 <!-- AT Popup END -->
+<!-- ?popup=1: inside the site's popup (js/news-popup.js). The popup has its own heading, so the picture is hidden; its height follows the form. -->
+<style>
+html.in-pop,html.in-pop body{background:#d1006a;overflow:hidden}
+html.in-pop .bl-block-imagepopup,html.in-pop .bl-block-content-item-title{display:none!important}
+html.in-pop #_atPopupSU,html.in-pop #template-body,html.in-pop .bl-block-signuptextpage{width:100%!important;max-width:100%!important;min-width:0!important}
+html.in-pop input.signup-field{font-size:16px!important}
+html.in-pop .bl-signup-container,html.in-pop .bl-signup-container .bl-padding-columns,html.in-pop .bl-content-wrapper{padding-inline:0!important}
+html.in-pop .confirm-emails label{font-size:13px!important;line-height:1.4!important}
+html.in-pop .bl-block-content-item-button span{font-size:18px!important}
+</style>
+<script>
+(function () {
+	if (!/[?&]popup=1/.test(location.search) || window.parent === window) return;
+	document.documentElement.classList.add('in-pop');
+	var l = document.querySelector('.confirm-emails label');
+	if (l) l.textContent = 'אני מאשר/ת לקבל מפרוטאין סטוק פרסומות, הטבות ועדכונים במייל וב-SMS. אפשר להסיר בכל עת*';
+	var box = document.getElementById('_atPopupSU');
+	var send = function () { window.parent.postMessage({ psnl: 'h', h: box.getBoundingClientRect().height }, location.origin); };
+	new ResizeObserver(send).observe(box); window.addEventListener('load', send); send();
+})();
+</script>
 </body>
 </html>

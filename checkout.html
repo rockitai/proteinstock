@@ -371,6 +371,7 @@ async function submit(e) {
   }
   const pay = typeof d.payment_url === 'string' && d.payment_url.startsWith('https://') ? d.payment_url : '';
   try { sessionStorage.setItem('ps_last', JSON.stringify({ number: d.order_number, total: d.total, name: body.name, paid: !!pay, coupon: d.coupon || undefined, shipping: d.shipping, items: body.items.map(i => ({ id: i.id, q: i.qty })) })); sessionStorage.removeItem('ps_note'); if (!pay) sessionStorage.removeItem('ps_coupon'); } catch (x) { /* ignore */ }
+  if (body.marketing || /^WELCOME/i.test(d.coupon || body.coupon || '')) { try { localStorage.setItem('ps_nl_sub', '1'); } catch (x) { /* ignore */ } }   // already on the newsletter: no sign-up popup
   if (pay) { t.textContent = 'מעבירים לתשלום…'; location.href = pay; return; }   // the cart stays until the payment succeeds
   Cart.items = []; Cart.stored = []; try { localStorage.setItem('ps_cart', '[]'); } catch (x) { /* ignore */ }
   location.href = 'order-success?status=received&order=' + encodeURIComponent(d.order_number);
