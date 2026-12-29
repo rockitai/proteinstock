@@ -57,7 +57,7 @@ async function ownHold(code, phone, email, sql = q) {
 }
 
 // The newsletter's code has no limit of its own and everyone gets the same one, so it is good for one PAID order per customer (same phone or email).
-const ONCE_PER_CUSTOMER = ['WELCOME25'];
+const ONCE_PER_CUSTOMER = ['WELCOME25', 'BACK'];
 async function usedBefore(code, phone, email) {
   const ph = String(phone || '').replace(/\D/g, '').slice(-9), em = String(email || '').trim().toLowerCase();
   if (!ONCE_PER_CUSTOMER.includes(code) || (ph.length < 9 && !em)) return false;
