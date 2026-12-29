@@ -56,6 +56,17 @@ async function ownHold(code, phone, email, sql = q) {
   return coupon;
 }
 
+// The newsletter's code has no limit of its own and everyone gets the same one, so it is good for one PAID order per customer (same phone or email).
+const ONCE_PER_CUSTOMER = ['WELCOME25'];
+async function usedBefore(code, phone, email) {
+  const ph = String(phone || '').replace(/\D/g, '').slice(-9), em = String(email || '').trim().toLowerCase();
+  if (!ONCE_PER_CUSTOMER.includes(code) || (ph.length < 9 && !em)) return false;
+  return !!(await one(
+    `select 1 x from orders o where o.coupon_code = $1 and o.status = 'paid'
+        and ((length($2::text) = 9 and right(regexp_replace(coalesce(o.phone, ''), '[^0-9]', '', 'g'), 9) = $2::text)
+             or ($3::text <> '' and lower(trim(coalesce(o.email, ''))) = $3::text)) limit 1`, [code, ph, em]));
+}
+
 export default handler(['POST'], async (req, res) => {
   const body = await readJson(req, 20000);
   const quote = body.action === 'quote';
@@ -127,6 +138,8 @@ export default handler(['POST'], async (req, res) => {
     if (c.error === 'coupon_used_up') c = (await ownHold(code, phone, email)) || c;
     if (c.error) return json(res, { error: c.error }, 400);
     await couponOk(ipHash, code);
+    // a price check may ask about up to 15 different customers in 10 minutes from one address (so it can't be used to look people up); the order itself is always checked
+    if ((!quote || await couponTry(sha256('once|' + ipHash), sha256(phone + '|' + email))) && await usedBefore(c.code, phone, email)) return json(res, { error: 'coupon_once' }, 400);
     // deal bundles (category deal-bundles, owner's rule 16.12.2026) never take a coupon: price the coupon on the other lines only
     const couponLines = lines.filter((l) => l.category !== 'deal-bundles');
     if (!couponLines.length) return json(res, { error: 'coupon_not_on_bundles' }, 400);
