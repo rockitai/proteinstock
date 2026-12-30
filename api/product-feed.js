@@ -19,7 +19,7 @@ const hd = (u) => { const n = String(u || '').split('/').pop(); if (/^\/?img\/p\
 // a product without one keeps its photo as before.
 // Pair deals (owner 21.12.2026): a clean picture for Google Shopping – the packs only, on white, no text (the site keeps its designed banners).
 // Kept apart from FEED_IMG because tools/feed-images.py rewrites that list and its folder.
-const PAIR_IMG = { bpwsm: 'img/p/feed-pairs/bpwsm.jpg?v=1', bpmoo: 'img/p/feed-pairs/bpmoo.jpg?v=1', bpapp: 'img/p/feed-pairs/bpapp.jpg?v=1', bpdub: 'img/p/feed-pairs/bpdub.jpg?v=1' };
+const PAIR_IMG = { bpwsm: 'img/p/feed-pairs/bpwsm.jpg?v=1', bpmoo: 'img/p/feed-pairs/bpmoo.jpg?v=1', bpapp: 'img/p/feed-pairs/bpapp.jpg?v=1', bpdub: 'img/p/feed-pairs/bpdub.jpg?v=1', bpgum: 'img/p/feed-pairs/bpgum.jpg?v=1', bpwbc: 'img/p/feed-pairs/bpwbc.jpg?v=1' };
 const feedImages = (p) => {
   const photos = [p.image, ...(Array.isArray(p.images) ? p.images : []).filter((u) => u && u !== p.image)].filter(Boolean).map((u) => abs(hd(u)));
   const main = PAIR_IMG[p.id] ? abs(PAIR_IMG[p.id]) : FEED_IMG[p.id] ? abs(FEED_IMG[p.id]) : photos.shift() || '';

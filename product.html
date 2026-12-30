@@ -255,6 +255,7 @@ function suppHtml(p){
   return `<div class="info supp-info">${h}</div>`;
 }
 function productSpecs(p){
+  if(p.pair&&p.packSize) return [['2','אריזות בזוג'],[p.packSize,'בכל אריזה'],[money(p.price/2),'מחיר לאריזה']];
   if(p.pair) return [['2','מארזים לבחירה'],[String(p.units||12),'יחידות בכל מארז'],[money(p.price/(2*(p.units||12))),'מחיר ל'+uW(p)[0]]];
   if(p.id==='bndpwc') return [['2','מוצרים במארז'],['לבחירה','אבקת חלבון וקריאטין'],['חינם','משלוח עד הבית']];
   if(p.powder) return [['3','מוצרים במארז'],['לבחירה','אבקה, קריאטין וחטיפים או משקה'],['חינם','משלוח עד הבית']];
