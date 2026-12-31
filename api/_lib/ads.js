@@ -1,5 +1,6 @@
 // Advertising data (admin → "פרסום"): daily numbers per campaign from Meta, Google Ads and TikTok, next to the shop's own orders and visits.
 //   adsReport(b), adsSettings(b, email), adsSync(b)   admin only, called from api/reports.js
+//   adNames(b)         names of campaigns and ads by their numbers, for the source label on orders (admin only, api/reports.js)
 //   ingest(req, res)   POST /api/ads-ingest (rewrite → /api/ops?fn=ads-ingest): { network, from, to, rows } from the Google Ads script
 //                      (x-ads-key header) or from a signed-in admin. The rows sent replace what was stored for those days.
 //                      { network, from, to, kind, detail } = Google's numbers per keyword ('kw'), search ('term') or Shopping product ('prod'),
@@ -37,7 +38,8 @@ function ensureTable() {
       network text not null, kind text not null, campaign_id text not null, key text not null, day date not null, label text not null,
       spend numeric(12,2) not null default 0, impressions int not null default 0, clicks int not null default 0,
       conversions numeric(12,2) not null default 0, conv_value numeric(12,2) not null default 0, primary key (network, kind, campaign_id, key, day));
-    create index if not exists ad_detail_day on ad_detail (day);`).catch((e) => { ready = null; throw e; });
+    create index if not exists ad_detail_day on ad_detail (day);
+    create table if not exists ad_names (network text not null, id text not null, name text not null, updated_at timestamptz not null default now(), primary key (network, id));`).catch((e) => { ready = null; throw e; });
   return ready;
 }
 const KINDS = ['kw', 'term', 'prod'];
@@ -156,6 +158,44 @@ export async function adsSync(b = {}) {
   }
   const n = await getCfg();
   return { ...publicCfg(n), synced: !n.meta_error };
+}
+
+/* ---------- names by number ----------
+   Meta and Google links carry the campaign's and the ad's numbers, and orders keep them as they came. Campaign names are already in ad_stats.
+   Other Meta numbers (ads) are read from Meta with the saved ads_read token and kept in ad_names for a week. Google does not name its ads.
+   { meta: [ids], google: [ids], tiktok: [ids] } → { names: { 'meta|123': 'name' } }; a number without a name is simply missing from the answer. */
+const AD_ID = /^\d{6,25}$/;
+const noName = new Map();   // per instance: numbers Meta did not name, not asked again for 10 minutes
+async function metaName(token, id) {
+  const r = await fetch(`${META_API}/${id}?fields=name,account_id`, { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(6000) });
+  const j = await r.json().catch(() => ({}));
+  return r.ok && String(j.account_id) === META_ACCOUNT && typeof j.name === 'string' ? j.name.trim().slice(0, 200) : '';
+}
+export async function adNames(b) {
+  const want = [...new Set(NETS.flatMap((n) => (Array.isArray(b[n]) ? b[n] : []).map(String).filter((id) => AD_ID.test(id)).map((id) => n + '|' + id)))].slice(0, 100);
+  const names = {};
+  if (!want.length) return { names };
+  await ensureTable();
+  const [kept, camps] = await Promise.all([
+    q(`select network || '|' || id k, name, updated_at > now() - interval '7 days' fresh from ad_names where network || '|' || id = any($1::text[])`, [want]),
+    q(`select distinct on (network, campaign_id) network || '|' || campaign_id k, campaign as name from ad_stats
+       where network || '|' || campaign_id = any($1::text[]) and campaign <> campaign_id order by network, campaign_id, day desc`, [want]),
+  ]);
+  const fresh = new Set();
+  for (const r of kept) { names[r.k] = r.name; if (r.fresh) fresh.add(r.k); }
+  for (const r of camps) { names[r.k] = r.name; fresh.add(r.k); }
+  const ask = want.filter((k) => k.startsWith('meta|') && !fresh.has(k) && !(noName.get(k) > Date.now() - 6e5)).map((k) => k.slice(5));
+  const token = ask.length ? (await getCfg()).meta_token : null;
+  if (token) for (let i = 0; i < ask.length; i += 20) {
+    await Promise.all(ask.slice(i, i + 20).map(async (id) => {
+      const name = await metaName(token, id).catch(() => '');
+      if (!name) { noName.set('meta|' + id, Date.now()); return; }
+      names['meta|' + id] = name;
+      await q(`insert into ad_names (network, id, name) values ('meta', $1, $2) on conflict (network, id) do update set name = excluded.name, updated_at = now()`, [id, name])
+        .catch((e) => console.error('ad_names', e.message));
+    }));
+  }
+  return { names };
 }
 
 export async function adsSettings(b, email) {

@@ -336,6 +336,9 @@ button.bo-code{cursor:pointer}button.bo-code:hover{border-color:var(--line2)}
 .sh-panel{scrollbar-gutter:stable both-edges;overflow-anchor:none}.bo-chart{overflow:hidden}.bo-chart svg{width:100%;height:auto}#bo-body,#bo-list,#bo-clist,#bo-ubody{min-height:60vh}
 
 .bo-ref{display:inline-block;margin-inline-start:6px;font-size:11px;font-weight:600;padding:0 6px;border-radius:6px;background:#e0f2fe;color:#075985;vertical-align:middle;white-space:nowrap}
+/* the source label can be a long campaign + ad name: it wraps inside its own space and never runs under the total */
+.bo-oh .bo-ref{white-space:normal;overflow-wrap:anywhere;max-width:100%;margin-inline-start:0;line-height:1.6}
+.bo-orders .bo-num .bo-ref{display:block;width:fit-content;max-width:280px;margin:4px 0 0;white-space:normal;overflow-wrap:break-word;line-height:1.5;letter-spacing:0}
 .bo-src{display:inline-block;margin-inline-start:6px;font-size:11px;font-weight:650;padding:0 6px;border-radius:6px;background:#fde7f3;color:#9d174d;vertical-align:middle}
 .badge.ful-pending{background:var(--chip);color:var(--mute)}.badge.ful-processing{background:var(--infobg);color:var(--info)}.badge.ful-ready{background:#fff1dc;color:#a35a00}.badge.ful-shipped{background:#e9e3ff;color:#4b2fb3}.badge.ful-completed{background:var(--okbg);color:var(--ok)}.badge.ful-cancelled{background:var(--badbg);color:var(--bad)}
 .bo-stc{white-space:nowrap}.bo-stsel{min-height:28px;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:650;border:1px solid var(--line);cursor:pointer;background:var(--chip);color:var(--ink)}.bo-stsel.ful-pending{background:var(--warnbg);color:var(--warn);border-color:transparent}.bo-stsel.ful-processing{background:var(--infobg);color:var(--info);border-color:transparent}.bo-stsel.ful-ready{background:#fff1dc;color:#a35a00;border-color:transparent}.bo-stsel.ful-shipped{background:#e9e3ff;color:#4b2fb3;border-color:transparent}.bo-stsel.ful-completed{background:var(--okbg);color:var(--ok);border-color:transparent}.bo-stsel:disabled{opacity:.6}
@@ -529,6 +532,9 @@ button.bo-tile:not(:disabled):hover{transform:translateY(-3px);box-shadow:var(--
   table.bo-cards.bo-orders tbody tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"num tot" "cu dt" "st pay" "cp cp";gap:6px 12px;padding:12px 14px;align-items:center}
   table.bo-cards.bo-orders td::before{display:none}
   table.bo-cards.bo-orders td.bo-num{grid-area:num;grid-column:auto;flex-direction:row;align-items:center;font-size:15px;font-weight:750;letter-spacing:.02em}
+  table.bo-cards.bo-orders td.bo-num{flex-wrap:wrap;align-self:start}
+  table.bo-cards.bo-orders td.bo-num .bo-ref{max-width:100%;margin:0;font-size:12px}
+  table.bo-cards.bo-orders td.bo-tot{align-self:start}
   table.bo-cards.bo-orders td.bo-tot{grid-area:tot;align-items:flex-end;text-align:end!important;font-size:16px}
   table.bo-cards.bo-orders td.bo-cu{grid-area:cu;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
   table.bo-cards.bo-orders td.bo-cu .bo-name{font-weight:650;font-size:14px}

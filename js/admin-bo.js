@@ -109,14 +109,35 @@ const BO_AD_NAME = { win240: 'WIN 240', bpdub: 'WIN דובאי 365', bpmoo: 'Din
 /* the customer ticked the marketing box at checkout (21.12.2026) and was sent to the ActiveTrail newsletter */
 const boMkt = o => o.marketing_consent ? `<span class="bo-ref" title="אישר/ה קבלת דיוור במייל, SMS ווואטסאפ בקופה">📬 אישר דיוור</span>` : '';
 function boRef(o) { return boRef1(o) + boMkt(o); }
+/* Meta and Google links carry numbers instead of names: BO_REFN keeps the names already looked up ('meta|123' → name, '' = there is none).
+   A label is drawn at once with what is known; the missing names are asked for once and the label is updated in place. The order itself is never changed. */
+const BO_REFN = {};
+const boRefNet = s => /^(ig|fb|an|msg|meta)$|facebook|instagram/i.test(s) ? 'meta' : /tiktok/i.test(s) ? 'tiktok' : /google/i.test(s) ? 'google' : '';
+const boRefIds = main => { const p = main.split(' / '), n = boRefNet(p[0]); return n ? p.slice(2, 4).filter(v => /^\d{6,25}$/.test(v)).map(v => n + '|' + v) : []; };
+function boRefTxt(main) {
+  const p = main.split(' / ').map(v => v.trim()), n = boRefNet(p[0]), name = v => BO_REFN[n + '|' + v] || v;
+  const net = /^ig$/i.test(p[0]) ? 'אינסטגרם' : /^fb$/i.test(p[0]) ? 'פייסבוק' : /facebook|instagram|meta/i.test(main) ? 'פייסבוק/אינסטגרם' : /tiktok/i.test(main) ? 'טיקטוק' : /google/i.test(main) ? 'גוגל' : /newsletter|email/i.test(main) ? 'ניוזלטר' : /sms/i.test(main) ? 'SMS' : p[0];
+  const ad = (p[3] || '').match(/^(color|white)_(.+)$/);
+  return net + (p[2] ? ' · ' + name(p[2]) : '') + (p[3] ? ' · ' + (ad ? BO_AD_KIND[ad[1]] + ' – ' + (BO_AD_NAME[ad[2]] || ad[2]) : name(p[3])) : '');
+}
 function boRef1(o) {
   if (!o.ref_src) return '';
   const [main, when] = String(o.ref_src).split(' · ');
-  const p = main.split(' / ');
-  const net = /facebook|instagram|meta/i.test(main) ? 'פייסבוק/אינסטגרם' : /tiktok/i.test(main) ? 'טיקטוק' : /google/i.test(main) ? 'גוגל' : /newsletter|email/i.test(main) ? 'ניוזלטר' : /sms/i.test(main) ? 'SMS' : p[0];
-  const ad = (p[3] || '').match(/^(color|white)_(.+)$/);
-  const txt = net + (p[2] ? ' · ' + p[2] : '') + (p[3] ? ' · ' + (ad ? BO_AD_KIND[ad[1]] + ' – ' + (BO_AD_NAME[ad[2]] || ad[2]) : p[3]) : '');
-  return `<span class="bo-ref" title="${esc(main)}${when ? ' · הגיע ' + esc(when) : ''}">📣 ${esc(txt)}</span>`;
+  const ask = boRefIds(main).some(k => BO_REFN[k] === undefined);
+  if (ask) { clearTimeout(boRefFill.t); boRefFill.t = setTimeout(boRefFill, 0); }
+  return `<span class="bo-ref"${ask ? ` data-ref="${esc(main)}"` : ''} title="${esc(main)}${when ? ' · הגיע ' + esc(when) : ''}">📣 ${esc(boRefTxt(main))}</span>`;
+}
+async function boRefFill() {
+  const els = () => [...document.querySelectorAll('.bo-ref[data-ref]')];
+  const ids = [...new Set(els().flatMap(e => boRefIds(e.dataset.ref)))].filter(k => BO_REFN[k] === undefined);
+  for (let i = 0; i < ids.length; i += 100) {
+    const part = ids.slice(i, i + 100), ask = {};
+    part.forEach(k => { const [n, id] = k.split('|'); (ask[n] = ask[n] || []).push(id); });
+    const { data, error } = await boApi('ad_names', ask);
+    if (error || !data) return;   // the numbers stay; asked again the next time a list is drawn
+    part.forEach(k => { BO_REFN[k] = data.names[k] || ''; });
+  }
+  els().forEach(e => { if (boRefIds(e.dataset.ref).some(k => BO_REFN[k] === undefined)) return; e.textContent = '📣 ' + boRefTxt(e.dataset.ref); e.removeAttribute('data-ref'); });
 }
 const boBadge = s => `<span class="badge ${esc(s)}">${esc(STATUS[s] || s)}</span>`;
 const BO_PRESETS = [['today', 'היום'], ['yesterday', 'אתמול'], ['7d', '7 הימים האחרונים'], ['30d', '30 הימים האחרונים'], ['90d', '90 הימים האחרונים'], ['month', 'החודש הנוכחי'], ['lastmonth', 'החודש הקודם'], ['year', 'השנה הנוכחית'], ['all', 'כל הזמנים'], ['custom', 'טווח מותאם…']];
